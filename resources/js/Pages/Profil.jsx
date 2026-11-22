@@ -93,7 +93,7 @@ export default function Profil({ auth }) {
                                 <img
                                     src="https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=900&q=80"
                                     alt="Kepala Sekolah SMPN 2 Soreang"
-                                    className="w-full h-[420px] sm:h-[480px] object-cover object-top"
+                                    className="w-full h-[420px] sm:h-[480px] object-cover object-top ui-content-image"
                                 />
                                 <div className="absolute inset-0 bg-gradient-to-t from-[#0a241b] via-[#0a241b]/40 to-transparent" />
                                 <div className="absolute bottom-4 left-4 right-4 p-4 rounded-xl bg-black/60 backdrop-blur-md border border-white/10 text-white">

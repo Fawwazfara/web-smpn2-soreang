@@ -153,7 +153,7 @@ export default function Galeri({ auth }) {
                         {filteredItems.map((item) => (
                             <div
                                 key={item.id}
-                                className={`relative rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition-all duration-300 group border border-gray-100 bg-black ${
+                                className={`relative rounded-[24px] overflow-hidden shadow-border hover:shadow-border-hover transition-shadow duration-150 ease-out group border border-[#C5CEE3] bg-[#111C2D] ${
                                     item.featured ? 'md:col-span-2' : ''
                                 }`}
                                 style={{ aspectRatio: item.featured ? '16/9' : '4/3' }}

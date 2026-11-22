@@ -210,7 +210,7 @@ export default function Berita({ auth, berita = [], filters = {} }) {
                                 return (
                                     <article
                                         key={article.id}
-                                        className="group relative bg-white rounded-2xl border border-slate-100 shadow-xs hover:shadow-md hover:-translate-y-0.5 overflow-hidden flex flex-col transition-all duration-200 ease-out h-full cursor-pointer"
+                                        className="group relative bg-[#E8EEFF] rounded-[24px] border border-[#C5CEE3] shadow-border hover:shadow-border-hover motion-safe:hover:-translate-y-0.5 overflow-hidden flex flex-col transition-[transform,box-shadow] duration-150 ease-out h-full cursor-pointer"
                                         onClick={() => setActiveArticle(article)}
                                     >
                                         {/* Image Container 16:10 */}
@@ -226,7 +226,7 @@ export default function Berita({ auth, berita = [], filters = {} }) {
                                                 src={displayImageUrl}
                                                 alt={article.judul}
                                                 loading="lazy"
-                                                className="relative z-10 w-full h-full object-contain object-center transition-transform duration-300 ease-out group-hover:scale-105"
+                                                className="relative z-10 w-full h-full object-contain object-center transition-transform duration-200 ease-out motion-safe:group-hover:scale-105 ui-content-image"
                                                 onError={(e) => {
                                                     if (e.target.src !== placeholderUrl) {
                                                         e.target.src = placeholderUrl;
@@ -291,23 +291,23 @@ export default function Berita({ auth, berita = [], filters = {} }) {
             {/* ARTICLE DETAIL MODAL */}
             {activeArticle && (
                 <div
-                    className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs overflow-y-auto"
+                    className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#111C2D]/70 backdrop-blur-[2px] overflow-y-auto overscroll-contain"
                     onClick={() => setActiveArticle(null)}
                 >
                     <div
-                        className="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-gray-200 my-8"
+                        className="bg-[#F5F8FF] rounded-[24px] max-w-3xl w-full max-h-[90vh] overflow-y-auto overscroll-contain shadow-border border border-[#C5CEE3] my-8"
                         onClick={(e) => e.stopPropagation()}
                     >
                         {/* Modal Header Image */}
-                        <div className="relative w-full bg-slate-900" style={{ aspectRatio: '16/9' }}>
+                        <div className="relative w-full bg-[#111C2D]" style={{ aspectRatio: '16/9' }}>
                             <img
                                 src={activeArticle.gambar_path || placeholderUrl}
                                 alt={activeArticle.judul}
-                                className="w-full h-full object-contain"
+                                className="w-full h-full object-contain ui-content-image"
                             />
                             <button
                                 onClick={() => setActiveArticle(null)}
-                                className="absolute top-4 right-4 p-2 bg-black/60 hover:bg-black/80 rounded-full text-white transition z-20"
+                                className="absolute top-4 right-4 p-2 bg-black/60 hover:bg-black/80 rounded-full text-white transition-[transform,background-color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96] z-20"
                                 aria-label="Tutup"
                             >
                                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

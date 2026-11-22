@@ -1,6 +1,7 @@
 export default function PrimaryButton({
     className = '',
     disabled,
+    static: isStatic = false,
     children,
     ...props
 }) {
@@ -8,8 +9,8 @@ export default function PrimaryButton({
         <button
             {...props}
             className={
-                `inline-flex items-center rounded-md border border-transparent bg-gray-800 px-4 py-2 text-xs font-semibold uppercase tracking-widest text-white transition duration-150 ease-in-out hover:bg-gray-700 focus:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 active:bg-gray-900 ${
-                    disabled && 'opacity-25'
+                `inline-flex items-center justify-center rounded-lg border border-transparent bg-[#002114] px-4 py-2 text-xs font-semibold uppercase tracking-wider text-white transition-[transform,background-color,box-shadow] duration-150 ease-out hover:bg-[#143823] focus:bg-[#143823] focus:outline-none focus:ring-2 focus:ring-[#006C4A] focus:ring-offset-2 disabled:opacity-45 disabled:cursor-not-allowed ${
+                    !isStatic ? 'motion-safe:enabled:active:scale-[0.96]' : ''
                 } ` + className
             }
             disabled={disabled}

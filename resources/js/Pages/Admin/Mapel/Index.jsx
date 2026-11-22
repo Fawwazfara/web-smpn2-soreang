@@ -421,7 +421,7 @@ export default function Index({
                 <div className="flex border-b border-outline-variant/40 mb-space-lg">
                     <div className="flex gap-space-sm" role="tablist">
                         <button
-                            className={`flex items-center gap-space-sm px-space-lg py-space-md text-sm transition-all border-b-2 font-semibold ${
+                            className={`flex items-center gap-space-sm px-space-lg py-space-md text-sm transition-[transform,color,border-color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96] border-b-2 font-semibold ${
                                 activeTab === 'mapel'
                                     ? 'border-primary text-primary'
                                     : 'border-transparent text-secondary hover:text-on-surface'
@@ -434,7 +434,7 @@ export default function Index({
                             <span>Mata Pelajaran</span>
                         </button>
                         <button
-                            className={`flex items-center gap-space-sm px-space-lg py-space-md text-sm transition-all border-b-2 ${
+                            className={`flex items-center gap-space-sm px-space-lg py-space-md text-sm transition-[transform,color,border-color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96] border-b-2 ${
                                 activeTab === 'jam'
                                     ? 'border-primary text-primary font-semibold'
                                     : 'border-transparent text-secondary hover:text-on-surface'
@@ -463,7 +463,7 @@ export default function Index({
                                         search
                                     </span>
                                     <input
-                                        className="w-full h-10 pl-9 pr-space-md bg-surface-container-low border border-outline-variant/60 rounded-lg text-sm text-on-surface placeholder:text-secondary focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-all"
+                                        className="w-full h-10 pl-9 pr-space-md bg-surface-container-low border border-outline-variant/60 rounded-lg text-sm text-on-surface placeholder:text-secondary focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-[border-color,box-shadow] duration-150"
                                         placeholder="Cari kode atau nama mata pelajaran..."
                                         type="text"
                                         value={searchMapel}
@@ -476,7 +476,7 @@ export default function Index({
                                 </div>
                                 <div className="relative min-w-[200px]">
                                     <select
-                                        className="w-full h-10 px-3 pr-8 bg-surface-container-low border border-outline-variant/60 rounded-lg text-sm text-on-surface appearance-none focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-all cursor-pointer"
+                                        className="w-full h-10 px-3 pr-8 bg-surface-container-low border border-outline-variant/60 rounded-lg text-sm text-on-surface appearance-none focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-[border-color,box-shadow] duration-150 cursor-pointer"
                                         value={kelompokFilter}
                                         onChange={(e) =>
                                             setKelompokFilter(
@@ -714,7 +714,7 @@ export default function Index({
                                     <select
                                         value={selectedSesi}
                                         onChange={(e) => handleSesiChange(e.target.value)}
-                                        className="w-auto h-10 px-3 pr-8 bg-surface-container-low border border-outline-variant/60 rounded-lg text-sm text-on-surface appearance-none focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-all cursor-pointer"
+                                        className="w-auto h-10 px-3 pr-8 bg-surface-container-low border border-outline-variant/60 rounded-lg text-sm text-on-surface appearance-none focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-[border-color,box-shadow] duration-150 cursor-pointer"
                                     >
                                         {SESI_OPTIONS.map(opt => (
                                             <option key={opt.value} value={opt.value}>
@@ -729,7 +729,7 @@ export default function Index({
                                     <select
                                         value={selectedHari}
                                         onChange={(e) => handleHariChange(Number(e.target.value))}
-                                        className="w-auto h-10 px-3 pr-8 bg-surface-container-low border border-outline-variant/60 rounded-lg text-sm text-on-surface appearance-none focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-all cursor-pointer"
+                                        className="w-auto h-10 px-3 pr-8 bg-surface-container-low border border-outline-variant/60 rounded-lg text-sm text-on-surface appearance-none focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-[border-color,box-shadow] duration-150 cursor-pointer"
                                     >
                                         {HARI_OPTIONS.map(opt => (
                                             <option key={opt.value} value={opt.value}>
@@ -987,7 +987,7 @@ export default function Index({
                                 </label>
                                 <input
                                     id="input-kode"
-                                    className="w-full h-10 px-3 bg-surface-container-lowest border border-outline-variant rounded-lg text-sm text-on-surface placeholder:text-outline focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-all"
+                                    className="w-full h-10 px-3 bg-surface-container-lowest border border-outline-variant rounded-lg text-sm text-on-surface placeholder:text-outline focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-[border-color,box-shadow] duration-150"
                                     placeholder="contoh: MAT-01"
                                     required
                                     type="text"
@@ -1014,7 +1014,7 @@ export default function Index({
                                 </label>
                                 <input
                                     id="input-nama"
-                                    className="w-full h-10 px-3 bg-surface-container-lowest border border-outline-variant rounded-lg text-sm text-on-surface placeholder:text-outline focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-all"
+                                    className="w-full h-10 px-3 bg-surface-container-lowest border border-outline-variant rounded-lg text-sm text-on-surface placeholder:text-outline focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-[border-color,box-shadow] duration-150"
                                     placeholder="contoh: Pendidikan Pancasila"
                                     required
                                     type="text"
@@ -1042,7 +1042,7 @@ export default function Index({
                                 <div className="relative">
                                     <select
                                         id="select-kelompok"
-                                        className="w-full h-10 px-3 pr-8 bg-surface-container-lowest border border-outline-variant rounded-lg text-sm text-on-surface appearance-none focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-all cursor-pointer"
+                                        className="w-full h-10 px-3 pr-8 bg-surface-container-lowest border border-outline-variant rounded-lg text-sm text-on-surface appearance-none focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-[border-color,box-shadow] duration-150 cursor-pointer"
                                         required
                                         value={mapelForm.data.kelompok_kurikulum}
                                         onChange={(e) =>
@@ -1149,7 +1149,7 @@ export default function Index({
                                 <div className="relative">
                                     <select
                                         id="select-jam-sesi"
-                                        className="w-full h-10 px-3 pr-8 bg-surface-container-lowest border border-outline-variant rounded-lg text-sm text-on-surface appearance-none focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-all cursor-pointer"
+                                        className="w-full h-10 px-3 pr-8 bg-surface-container-lowest border border-outline-variant rounded-lg text-sm text-on-surface appearance-none focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-[border-color,box-shadow] duration-150 cursor-pointer"
                                         required
                                         value={jamForm.data.sesi}
                                         onChange={(e) =>
@@ -1185,7 +1185,7 @@ export default function Index({
                                 <div className="relative">
                                     <select
                                         id="select-jam-hari"
-                                        className="w-full h-10 px-3 pr-8 bg-surface-container-lowest border border-outline-variant rounded-lg text-sm text-on-surface appearance-none focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-all cursor-pointer"
+                                        className="w-full h-10 px-3 pr-8 bg-surface-container-lowest border border-outline-variant rounded-lg text-sm text-on-surface appearance-none focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-[border-color,box-shadow] duration-150 cursor-pointer"
                                         required
                                         value={jamForm.data.hari}
                                         onChange={(e) =>
@@ -1221,7 +1221,7 @@ export default function Index({
                                 <div className="relative">
                                     <select
                                         id="select-jenis-kegiatan"
-                                        className="w-full h-10 px-3 pr-8 bg-surface-container-lowest border border-outline-variant rounded-lg text-sm text-on-surface appearance-none focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-all cursor-pointer"
+                                        className="w-full h-10 px-3 pr-8 bg-surface-container-lowest border border-outline-variant rounded-lg text-sm text-on-surface appearance-none focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-[border-color,box-shadow] duration-150 cursor-pointer"
                                         required
                                         value={jamForm.data.jenis_kegiatan}
                                         onChange={(e) =>
@@ -1256,7 +1256,7 @@ export default function Index({
                                 </label>
                                 <input
                                     id="input-jam-ke"
-                                    className="w-full h-10 px-3 bg-surface-container-lowest border border-outline-variant rounded-lg text-sm text-on-surface placeholder:text-outline focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-all"
+                                    className="w-full h-10 px-3 bg-surface-container-lowest border border-outline-variant rounded-lg text-sm text-on-surface placeholder:text-outline focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-[border-color,box-shadow] duration-150"
                                     min="1"
                                     max="20"
                                     required
@@ -1283,7 +1283,7 @@ export default function Index({
                                     </label>
                                     <input
                                         id="input-mulai"
-                                        className="w-full h-10 px-3 bg-surface-container-lowest border border-outline-variant rounded-lg text-sm text-on-surface focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-all"
+                                        className="w-full h-10 px-3 bg-surface-container-lowest border border-outline-variant rounded-lg text-sm text-on-surface focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-[border-color,box-shadow] duration-150"
                                         required
                                         type="time"
                                         value={jamForm.data.mulai}
@@ -1302,7 +1302,7 @@ export default function Index({
                                     </label>
                                     <input
                                         id="input-selesai"
-                                        className="w-full h-10 px-3 bg-surface-container-lowest border border-outline-variant rounded-lg text-sm text-on-surface focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-all"
+                                        className="w-full h-10 px-3 bg-surface-container-lowest border border-outline-variant rounded-lg text-sm text-on-surface focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-[border-color,box-shadow] duration-150"
                                         required
                                         type="time"
                                         value={jamForm.data.selesai}

@@ -38,7 +38,7 @@ export default function ArticleImage({
     if (lightboxOpen) {
         return (
             <div
-                className="fixed inset-0 z-50 flex items-center justify-center bg-black/90"
+                className="fixed inset-0 z-50 flex items-center justify-center bg-[#111C2D]/90 overscroll-contain"
                 onClick={() => setLightboxOpen(false)}
                 onKeyDown={handleKeyDown}
                 role="dialog"
@@ -47,7 +47,7 @@ export default function ArticleImage({
             >
                 <button
                     onClick={() => setLightboxOpen(false)}
-                    className="absolute top-4 right-4 z-10 p-2 bg-white/10 hover:bg-white/20 rounded-full text-white transition"
+                    className="absolute top-4 right-4 z-10 p-2 bg-white/10 hover:bg-white/20 rounded-full text-white transition-[transform,background-color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96]"
                     aria-label="Tutup pratinjau"
                 >
                     <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -57,7 +57,7 @@ export default function ArticleImage({
                 <img
                     src={src}
                     alt={alt}
-                    className="max-w-[90vw] max-h-[90vh] object-contain"
+                    className="max-w-[90vw] max-h-[90vh] object-contain ui-content-image rounded-lg"
                     onClick={(e) => e.stopPropagation()}
                 />
             </div>
@@ -66,7 +66,7 @@ export default function ArticleImage({
 
     return (
         <div
-            className={`relative overflow-hidden rounded-2xl ${className}`}
+            className={`relative overflow-hidden rounded-2xl ui-content-image ${className}`}
             style={{ aspectRatio }}
             onClick={handleClick}
             role={enableLightbox || onClick ? 'button' : undefined}
@@ -101,7 +101,7 @@ export default function ArticleImage({
             {/* Badge kategori di pojok kiri atas */}
             {showBadge && badgeText && (
                 <div className="absolute top-3 left-3 z-20">
-                    <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-600 text-white uppercase tracking-wider shadow-sm">
+                    <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#002114]/90 text-[#82F5C1] border border-[#82F5C1]/25 uppercase tracking-wider shadow-sm">
                         {badgeText}
                     </span>
                 </div>
