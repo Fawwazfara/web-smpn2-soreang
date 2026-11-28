@@ -461,15 +461,15 @@ export default function AuthenticatedLayout({ header, children }) {
     );
 
     return (
-        <div className="min-h-screen bg-[#CFD9F0] text-[#111C2D] flex">
+        <div className="min-h-screen bg-[#CFD9F0] text-[#111C2D] flex print:bg-white print:block">
             {/* Desktop Floating Forest Command Rail */}
-            <aside className="hidden lg:flex lg:flex-col lg:w-[260px] lg:fixed lg:inset-y-3.5 lg:left-3.5 lg:z-30 rounded-[26px] bg-[#143823] border border-[#002114] overflow-hidden shadow-border">
+            <aside className="hidden lg:flex lg:flex-col lg:w-[260px] lg:fixed lg:inset-y-3.5 lg:left-3.5 lg:z-30 rounded-[26px] bg-[#143823] border border-[#002114] overflow-hidden shadow-border print:hidden">
                 {renderSidebarContent()}
             </aside>
 
             {/* Mobile Sidebar Drawer */}
             {sidebarOpen && (
-                <div className="fixed inset-0 z-40 lg:hidden">
+                <div className="fixed inset-0 z-40 lg:hidden print:hidden">
                     <div
                         className="fixed inset-0 bg-[#111C2D]/50 backdrop-blur-[2px] transition-opacity duration-150 ease-out"
                         onClick={() => setSidebarOpen(false)}
@@ -493,9 +493,9 @@ export default function AuthenticatedLayout({ header, children }) {
             )}
 
             {/* Main Workspace Canvas */}
-            <div className="flex-1 lg:pl-[274px] flex flex-col min-h-screen min-w-0">
+            <div className="flex-1 lg:pl-[274px] flex flex-col min-h-screen min-w-0 print:pl-0 print:m-0">
                 {/* Floating Bento Topbar */}
-                <div className="sticky top-3 z-20 px-4 sm:px-6 lg:px-7 pt-3.5">
+                <div className="sticky top-3 z-20 px-4 sm:px-6 lg:px-7 pt-3.5 print:hidden">
                     <header className="flex h-[60px] shrink-0 items-center justify-between rounded-[20px] border border-[#C5CEE3] bg-[#E8EEFF]/95 backdrop-blur-md px-3.5 sm:px-5 shadow-border">
                         {/* Left Area */}
                         <div className="flex items-center gap-3 flex-1 min-w-0">
@@ -635,7 +635,7 @@ export default function AuthenticatedLayout({ header, children }) {
 
                 {/* Optional Header Banner */}
                 {header && (
-                    <div className="px-4 sm:px-6 lg:px-7 pt-4">
+                    <div className="px-4 sm:px-6 lg:px-7 pt-4 print:hidden">
                         <div className="rounded-[20px] bg-[#E8EEFF] border border-[#C5CEE3] px-5 py-4 shadow-border">
                             {header}
                         </div>
@@ -643,7 +643,7 @@ export default function AuthenticatedLayout({ header, children }) {
                 )}
 
                 {/* Main Canvas */}
-                <main className="flex-1 px-4 pt-5 pb-24 sm:px-6 lg:px-7 lg:pb-8">
+                <main className="flex-1 px-4 pt-5 pb-24 sm:px-6 lg:px-7 lg:pb-8 print:p-0">
                     {children}
                 </main>
 
@@ -651,7 +651,7 @@ export default function AuthenticatedLayout({ header, children }) {
                 {mobileQuickLinks.length > 0 && (
                     <nav
                         aria-label="Navigasi Cepat Mobile"
-                        className="lg:hidden fixed bottom-3 inset-x-4 z-30 flex items-center justify-around rounded-full border border-[#C5CEE3] bg-[#E8EEFF]/95 backdrop-blur-md px-2 py-1.5 shadow-border"
+                        className="lg:hidden fixed bottom-3 inset-x-4 z-30 flex items-center justify-around rounded-full border border-[#C5CEE3] bg-[#E8EEFF]/95 backdrop-blur-md px-2 py-1.5 shadow-border print:hidden"
                     >
                         {mobileQuickLinks.map((item, idx) => {
                             const active = isRouteActive(item);
