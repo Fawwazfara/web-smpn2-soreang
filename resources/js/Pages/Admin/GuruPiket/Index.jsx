@@ -190,10 +190,10 @@ export default function Index({
                                         key={h.id}
                                         type="button"
                                         onClick={() => setSelectedDayTab(h.id)}
-                                        className={`px-4 py-2.5 rounded-[12px] text-xs font-semibold flex items-center gap-2 transition-all ${
+                                        className={`px-4 py-2.5 rounded-lg text-xs font-semibold flex items-center gap-2 transition-[transform,background-color,color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96] ${
                                             isActive
-                                                ? 'bg-[#002114] text-white shadow-sm'
-                                                : 'bg-[#E8EEFF] text-[#3F463F] hover:bg-white hover:text-[#111C2D] border border-[#C5CEE3]'
+                                                ? 'bg-[#002114] text-white shadow-border'
+                                                : 'bg-[#E8EEFF] text-[#3F463F] hover:bg-[#F5F8FF] hover:text-[#111C2D] border border-[#C5CEE3]'
                                         }`}
                                     >
                                         <span>{h.nama}</span>
@@ -225,7 +225,7 @@ export default function Index({
                                 <button
                                     type="button"
                                     onClick={() => openAddModal(selectedDayTab)}
-                                    className="bg-[#143823] hover:bg-[#002114] text-[#82F5C1] text-xs font-semibold rounded-[8px] px-3.5 py-2 flex items-center gap-1.5 transition-colors"
+                                    className="bg-[#143823] hover:bg-[#002114] text-[#82F5C1] text-xs font-semibold rounded-[8px] ps-3 pe-3.5 py-2 flex items-center gap-1.5 transition-[transform,background-color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96]"
                                 >
                                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
@@ -249,7 +249,7 @@ export default function Index({
                                     {activeDayPikets.map((item) => (
                                         <div
                                             key={item.id}
-                                            className="bg-white rounded-[16px] border border-[#C5CEE3] p-4 flex flex-col justify-between hover:shadow-sm transition-all"
+                                            className="bg-[#F5F8FF] rounded-[16px] border border-[#C5CEE3] p-4 flex flex-col justify-between shadow-border hover:shadow-border-hover transition-shadow duration-150 ease-out"
                                         >
                                             <div className="space-y-2">
                                                 <div className="flex items-start justify-between gap-2">

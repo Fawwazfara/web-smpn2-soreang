@@ -147,7 +147,7 @@ export default function Rekap({
                     <div className="flex flex-wrap items-center gap-2.5">
                         {isKepsek && (
                             <span className="inline-flex items-center gap-2 rounded-xl border border-[#CBE9DA] bg-[#E6F5EE] px-3.5 py-2 text-xs font-bold text-[#0E7452]">
-                                <span className="h-2 w-2 rounded-full bg-[#10B981] animate-pulse" />
+                                <span className="h-2 w-2 rounded-full bg-[#006C4A] motion-safe:animate-pulse" />
                                 Mode Pemantauan Read-Only
                             </span>
                         )}
@@ -505,7 +505,7 @@ export default function Rekap({
                             <img
                                 src={selectedSelfie.foto_url}
                                 alt={`Selfie ${selectedSelfie.nama}`}
-                                className="h-full w-full object-cover"
+                                className="h-full w-full object-cover ui-content-image"
                             />
                             <div className="absolute inset-x-3 bottom-3 rounded-xl border border-white/15 bg-[#0A241B]/80 px-3 py-2 text-white backdrop-blur-xs text-[11px] font-mono">
                                 {selectedSelfie.keterangan}

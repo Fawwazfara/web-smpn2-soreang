@@ -552,10 +552,10 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
                                                 key={sesi}
                                                 type="button"
                                                 onClick={() => handleSesiChange(sesi)}
-                                                className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition-all duration-200 flex items-center gap-1.5 ${
+                                                className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition-[transform,background-color,color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96] flex items-center gap-1.5 ${
                                                     selectedSesi === sesi
-                                                        ? 'bg-white text-[#143823] shadow-sm'
-                                                        : 'text-slate-600 hover:text-slate-800'
+                                                        ? 'bg-[#002114] text-white shadow-border'
+                                                        : 'text-[#3F463F] hover:text-[#111C2D]'
                                                 }`}
                                                 role="radio"
                                                 aria-checked={selectedSesi === sesi}
@@ -654,7 +654,7 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
                                                                 <button
                                                                     type="button"
                                                                     onClick={onCellClick}
-                                                                    className="border-2 border-dashed border-slate-200 p-2.5 rounded-2xl w-full h-full min-h-[74px] text-left flex flex-col items-center justify-center gap-1.5 text-slate-400 hover:border-emerald-500 hover:bg-emerald-50/50 hover:text-emerald-600 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 cursor-pointer"
+                                                                    className="border-2 border-dashed border-[#C5CEE3] p-2.5 rounded-2xl w-full h-full min-h-[74px] text-left flex flex-col items-center justify-center gap-1.5 text-[#3F463F] hover:border-[#006C4A] hover:bg-[#82F5C1]/15 hover:text-[#002114] transition-[transform,border-color,background-color,color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96] focus:outline-none focus:ring-2 focus:ring-[#006C4A]/30 cursor-pointer"
                                                                     title="+ Tambah Jadwal"
                                                                 >
                                                                     <svg className="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -951,7 +951,7 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
 
                     <div>
                         <InputLabel htmlFor="target_kelas_ids" value="Kelas Tujuan (bisa pilih beberapa)" />
-                        <div className="mt-1 max-h-40 overflow-y-auto border border-[#C5CEE3] rounded-xl bg-white p-2 space-y-1.5">
+                        <div className="mt-1 max-h-40 overflow-y-auto overscroll-contain border border-[#C5CEE3] rounded-xl bg-[#F5F8FF] p-2 space-y-1.5">
                             {kelasList.filter(k => k.id !== bulkCopyForm.data.source_kelas_id).map(k => (
                                 <label key={k.id} className="flex items-center gap-2 cursor-pointer">
                                     <input
@@ -997,7 +997,7 @@ const SlotCard = ({ slot, jam, hari, onClick, onDelete, mapelList, isSpecial = f
     if (isSpecial && specialType) {
         const style = SPECIAL_SLOT_TYPES[specialType];
         return (
-            <div className={`${style.bg} ${style.border} ${style.text} border p-2 rounded-xl w-full h-full text-left flex flex-col items-start justify-center gap-1.5 transition-all duration-200 hover:shadow-md hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-[#006C4A]/30`}>
+            <div className={`${style.bg} ${style.border} ${style.text} border p-2 rounded-xl w-full h-full text-left flex flex-col items-start justify-center gap-1.5 transition-[transform,box-shadow] duration-150 ease-out hover:shadow-border-hover motion-safe:hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-[#006C4A]/30`}>
                 <div className="flex items-center gap-1.5">
                     <span className="text-base">{style.icon}</span>
                     <span className="font-semibold text-xs">{style.label}</span>
@@ -1011,7 +1011,7 @@ const SlotCard = ({ slot, jam, hari, onClick, onDelete, mapelList, isSpecial = f
 
     if (!slot) {
         return (
-            <div className="border-2 border-dashed border-slate-200 p-2 rounded-xl w-full h-full text-left flex flex-col items-center justify-center gap-2 text-slate-400 hover:border-emerald-500 hover:bg-emerald-50/50 hover:text-emerald-600 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/30">
+            <div className="border-2 border-dashed border-[#C5CEE3] p-2 rounded-xl w-full h-full text-left flex flex-col items-center justify-center gap-2 text-[#3F463F] hover:border-[#006C4A] hover:bg-[#82F5C1]/15 hover:text-[#002114] transition-[border-color,background-color,color] duration-150 ease-out focus:outline-none focus:ring-2 focus:ring-[#006C4A]/30">
                 <svg className="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
                 </svg>
@@ -1046,7 +1046,7 @@ const SlotCard = ({ slot, jam, hari, onClick, onDelete, mapelList, isSpecial = f
     return (
         <div className="relative group h-full" onClick={onClick}>
             <div
-                className={`${style.bg} ${style.border} ${style.text} border p-2.5 rounded-2xl w-full h-full shadow-xs hover:shadow-md transition-all duration-200 relative overflow-hidden flex flex-col justify-between cursor-pointer`}
+                className={`${style.bg} ${style.border} ${style.text} border p-2.5 rounded-2xl w-full h-full shadow-border hover:shadow-border-hover transition-shadow duration-150 ease-out relative overflow-hidden flex flex-col justify-between cursor-pointer`}
                 style={{
                     borderLeft: `4px solid ${borderColor}`,
                     minHeight: rowspan > 1 ? `${rowspan * 72}px` : '74px',
@@ -1099,7 +1099,7 @@ const SlotCard = ({ slot, jam, hari, onClick, onDelete, mapelList, isSpecial = f
                 <button
                     type="button"
                     onClick={(e) => { e.stopPropagation(); onDelete(); }}
-                    className="absolute top-1.5 right-1.5 opacity-0 group-hover:opacity-100 p-1 bg-white/95 hover:bg-rose-50 text-rose-600 rounded-full shadow-md transition-all duration-200 focus:opacity-100 focus:outline-none focus:ring-2 focus:ring-rose-500/30 cursor-pointer"
+                    className="absolute top-1.5 right-1.5 opacity-0 group-hover:opacity-100 p-1 bg-[#F5F8FF] hover:bg-[#C41E1E]/10 text-[#C41E1E] rounded-full shadow-border transition-[opacity,background-color,transform] duration-150 ease-out motion-safe:enabled:active:scale-[0.96] focus:opacity-100 focus:outline-none focus:ring-2 focus:ring-[#C41E1E]/30 cursor-pointer"
                     title={`Hapus slot ini${durasi > 1 ? ` (${durasi} JP)` : ''}`}
                     aria-label="Hapus slot"
                 >

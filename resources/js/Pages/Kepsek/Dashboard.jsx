@@ -162,55 +162,56 @@ export default function Dashboard({
             <Head title="Dashboard Monitoring Kepala Sekolah (Read-Only) - SADA SMPN 2 Soreang" />
 
             <div className="space-y-6">
-                {/* 1. Executive Header */}
-                <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
-                    <div>
-                        <div className="flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
-                            <span>KEPSEK WORKSPACE</span>
-                            <span>›</span>
-                            <span>MONITORING MENYELURUH</span>
-                            <span>›</span>
-                            <span className="text-[#0E7452]">PEMANTAUAN REAL-TIME</span>
-                        </div>
-                        <div className="mt-2 border-l-4 border-[#0F382A] pl-4">
-                            <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
-                                Pemantauan Kehadiran & Operasional Sekolah
+                {/* 1. Executive Forest Hero Bento */}
+                <section className="relative overflow-hidden rounded-[26px] bg-[#143823] border border-[#002114] p-6 sm:p-7 text-white shadow-border">
+                    <div
+                        className="absolute inset-0 pointer-events-none opacity-35"
+                        style={{
+                            backgroundImage:
+                                'linear-gradient(to right, rgba(130, 245, 193, 0.07) 1px, transparent 1px), linear-gradient(to bottom, rgba(130, 245, 193, 0.07) 1px, transparent 1px)',
+                            backgroundSize: '36px 36px',
+                        }}
+                    />
+
+                    <div className="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+                        <div className="max-w-3xl">
+                            <div className="flex flex-wrap items-center gap-2">
+                                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#82F5C1] px-3 py-1 text-[11px] font-extrabold text-[#002114]">
+                                    <span className="h-2 w-2 rounded-full bg-[#002114]" />
+                                    Mode Eksekutif Read-Only
+                                </span>
+                                {tahunAjaran && (
+                                    <span className="inline-flex items-center rounded-full bg-[#002114] border border-white/15 px-3 py-1 text-[11px] font-bold text-[#E8EEFF]">
+                                        T.A. {tahunAjaran.nama} • {tahunAjaran.semester}
+                                    </span>
+                                )}
+                            </div>
+                            <h1 className="mt-3.5 text-2xl sm:text-[28px] font-extrabold tracking-tight text-white">
+                                Pemantauan Kehadiran &amp; Operasional Sekolah
                             </h1>
-                        </div>
-                        <p className="mt-2 text-xs sm:text-[13px] text-slate-600 max-w-3xl leading-relaxed">
-                            Selamat bertugas, <strong className="text-slate-900">{user.nama}</strong>. Dashboard ini menyajikan pemantauan menyeluruh presensi harian seluruh pegawai dan status pelaksanaan jam mengajar di setiap kelas SMPN 2 Soreang secara transparan dalam mode baca-saja (Read-Only).
-                        </p>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2.5">
-                        <span className="inline-flex items-center gap-2 rounded-xl border border-[#CBE9DA] bg-[#E6F5EE] px-3.5 py-2 text-xs font-bold text-[#0E7452] shadow-2xs">
-                            <span className="h-2 w-2 rounded-full bg-[#10B981] animate-pulse" />
-                            Mode Eksekutif Read-Only
-                        </span>
-
-                        <div className="inline-flex items-center gap-2 rounded-xl border border-[#E5ECE9] bg-white px-3.5 py-2 text-xs font-bold text-slate-800 shadow-2xs">
-                            <svg className="w-3.5 h-3.5 text-[#0E7452]" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
-                            </svg>
-                            <span className="font-mono">{liveClock} WIB</span>
-                            <span className="text-slate-300">•</span>
-                            <span className="text-slate-600">{formattedFullDate}</span>
+                            <p className="mt-1.5 text-xs sm:text-sm text-[#E8EEFF]/80 leading-relaxed">
+                                Selamat bertugas, <strong className="text-white">{user.nama}</strong>. Pantau presensi harian seluruh pegawai dan pelaksanaan KBM SMPN 2 Soreang secara real-time dalam mode baca-saja.
+                            </p>
                         </div>
 
-                        {tahunAjaran && (
-                            <span className="inline-flex items-center rounded-xl border border-[#E5ECE9] bg-white px-3.5 py-2 text-xs font-bold text-slate-800 shadow-2xs">
-                                T.A. {tahunAjaran.nama} • {tahunAjaran.semester}
-                            </span>
-                        )}
+                        <div className="shrink-0 rounded-2xl bg-[#002114] border border-white/15 px-4 py-3 text-left lg:text-right">
+                            <div className="text-[11px] font-bold uppercase tracking-wider text-[#82F5C1]">
+                                Waktu Server WIB
+                            </div>
+                            <div className="mt-0.5 font-mono text-lg font-extrabold text-white tabular-nums">
+                                {liveClock} WIB
+                            </div>
+                            <div className="text-[11px] text-[#E8EEFF]/75">{formattedFullDate}</div>
+                        </div>
                     </div>
-                </div>
+                </section>
 
                 {/* 2. Ringkasan Kehadiran Siswa Hari Ini (Widget Eksekutif) */}
-                <div className="bg-[#E8EEFF] border border-[#C5CEE3] rounded-[26px] p-6 shadow-sm">
-                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#C5CEE3]/80 pb-4">
+                <section className="rounded-[26px] border border-[#C5CEE3] bg-[#E8EEFF] p-5 sm:p-6 shadow-border">
+                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#C5CEE3] pb-4">
                         <div>
                             <div className="flex items-center gap-2">
-                                <span className="h-2.5 w-2.5 rounded-full bg-[#006C4A] animate-pulse" />
+                                <span className="h-2.5 w-2.5 rounded-full bg-[#006C4A]" />
                                 <h2 className="text-base font-extrabold text-[#111C2D]">
                                     Ringkasan Kehadiran Siswa Hari Ini
                                 </h2>
@@ -222,39 +223,39 @@ export default function Dashboard({
                         <div className="flex items-center gap-3">
                             <Link
                                 href={route('kepsek.rekap-absensi.siswa')}
-                                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#002114] hover:bg-[#143823] text-white text-xs font-bold transition shadow-sm"
+                                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#002114] hover:bg-[#143823] text-white text-xs font-bold transition-[transform,background-color] duration-150 ease-out motion-safe:active:scale-[0.96] shadow-border"
                             >
                                 <span>Lihat Rekap Selengkapnya</span>
-                                <span>→</span>
+                                <span aria-hidden="true">&rarr;</span>
                             </Link>
                         </div>
                     </div>
 
                     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5 mt-5">
                         {/* Rata-rata Kehadiran Siswa Hari Ini */}
-                        <div className="col-span-2 sm:col-span-1 lg:col-span-2 bg-[#143823] text-white rounded-2xl p-4 flex flex-col justify-between">
+                        <div className="col-span-2 sm:col-span-1 lg:col-span-2 bg-[#143823] text-white border border-[#002114] rounded-2xl p-4 flex flex-col justify-between">
                             <span className="text-[11px] font-bold text-[#82F5C1] uppercase tracking-wider">
                                 Kehadiran Siswa Hari Ini
                             </span>
-                            <div className="mt-2 flex items-baseline gap-2">
-                                <span className="text-3xl font-black text-white">
+                            <div className="mt-2 flex items-baseline gap-2 tabular-nums">
+                                <span className="text-3xl font-extrabold text-white">
                                     {ringkasanSiswaHariIni.persentase_kehadiran ?? 0}%
                                 </span>
-                                <span className="text-xs text-slate-300">rata-rata kehadiran</span>
+                                <span className="text-xs text-[#E8EEFF]/80">rata-rata kehadiran</span>
                             </div>
-                            <div className="mt-3 w-full bg-white/20 rounded-full h-2 overflow-hidden">
+                            <div className="mt-3 w-full bg-[#002114] rounded-full h-2 overflow-hidden">
                                 <div
-                                    className="bg-[#82F5C1] h-full rounded-full transition-all"
+                                    className="bg-[#82F5C1] h-full rounded-full transition-[width] duration-300 ease-out"
                                     style={{ width: `${Math.min(100, Math.max(0, ringkasanSiswaHariIni.persentase_kehadiran ?? 0))}%` }}
                                 />
                             </div>
                         </div>
 
                         {/* Hadir */}
-                        <div className="bg-white border border-[#C5CEE3] rounded-2xl p-4 flex flex-col justify-between">
+                        <div className="bg-[#F5F8FF] border border-[#C5CEE3] rounded-2xl p-4 flex flex-col justify-between">
                             <span className="text-[11px] font-bold text-[#006C4A] uppercase tracking-wider">Hadir (H)</span>
-                            <div className="mt-2">
-                                <span className="text-2xl font-black text-[#111C2D]">
+                            <div className="mt-2 tabular-nums">
+                                <span className="text-2xl font-extrabold text-[#111C2D]">
                                     {ringkasanSiswaHariIni.total_hadir ?? 0}
                                 </span>
                                 <span className="text-[11px] text-[#3F463F] block font-medium">siswa hadir</span>
@@ -262,10 +263,10 @@ export default function Dashboard({
                         </div>
 
                         {/* Sakit */}
-                        <div className="bg-white border border-[#C5CEE3] rounded-2xl p-4 flex flex-col justify-between">
+                        <div className="bg-[#F5F8FF] border border-[#C5CEE3] rounded-2xl p-4 flex flex-col justify-between">
                             <span className="text-[11px] font-bold text-[#111C2D] uppercase tracking-wider">Sakit (S)</span>
-                            <div className="mt-2">
-                                <span className="text-2xl font-black text-[#111C2D]">
+                            <div className="mt-2 tabular-nums">
+                                <span className="text-2xl font-extrabold text-[#111C2D]">
                                     {ringkasanSiswaHariIni.total_sakit ?? 0}
                                 </span>
                                 <span className="text-[11px] text-[#3F463F] block font-medium">izin sakit</span>
@@ -273,10 +274,10 @@ export default function Dashboard({
                         </div>
 
                         {/* Izin */}
-                        <div className="bg-white border border-[#C5CEE3] rounded-2xl p-4 flex flex-col justify-between">
+                        <div className="bg-[#F5F8FF] border border-[#C5CEE3] rounded-2xl p-4 flex flex-col justify-between">
                             <span className="text-[11px] font-bold text-[#263147] uppercase tracking-wider">Izin (I)</span>
-                            <div className="mt-2">
-                                <span className="text-2xl font-black text-[#111C2D]">
+                            <div className="mt-2 tabular-nums">
+                                <span className="text-2xl font-extrabold text-[#111C2D]">
                                     {ringkasanSiswaHariIni.total_izin ?? 0}
                                 </span>
                                 <span className="text-[11px] text-[#3F463F] block font-medium">keperluan izin</span>
@@ -284,10 +285,10 @@ export default function Dashboard({
                         </div>
 
                         {/* Alfa */}
-                        <div className="bg-white border border-[#C5CEE3] rounded-2xl p-4 flex flex-col justify-between">
+                        <div className="bg-[#F5F8FF] border border-[#C5CEE3] rounded-2xl p-4 flex flex-col justify-between">
                             <span className="text-[11px] font-bold text-[#C41E1E] uppercase tracking-wider">Alfa (A)</span>
-                            <div className="mt-2">
-                                <span className="text-2xl font-black text-[#C41E1E]">
+                            <div className="mt-2 tabular-nums">
+                                <span className="text-2xl font-extrabold text-[#C41E1E]">
                                     {ringkasanSiswaHariIni.total_alfa ?? 0}
                                 </span>
                                 <span className="text-[11px] text-[#3F463F] block font-medium">tanpa keterangan</span>
@@ -298,7 +299,7 @@ export default function Dashboard({
                     {/* Performa Kelas: Tertinggi & Terendah */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-5">
                         {/* Top Kehadiran Kelas */}
-                        <div className="bg-white/80 border border-[#C5CEE3] rounded-2xl p-4">
+                        <div className="bg-[#F5F8FF] border border-[#C5CEE3] rounded-2xl p-4">
                             <h3 className="text-xs font-bold text-[#111C2D] uppercase tracking-wider mb-3 flex items-center gap-1.5">
                                 <span className="h-2 w-2 rounded-full bg-[#006C4A]" />
                                 Kelas dengan Kehadiran Tertinggi Hari Ini
@@ -308,16 +309,16 @@ export default function Dashboard({
                             ) : (
                                 <div className="space-y-2">
                                     {ringkasanSiswaHariIni.kelas_tertinggi.map((k) => (
-                                        <div key={k.id} className="flex items-center justify-between text-xs py-1 border-b border-[#C5CEE3]/40 last:border-0">
+                                        <div key={k.id} className="flex items-center justify-between text-xs py-1.5 border-b border-[#C5CEE3]/60 last:border-0">
                                             <div className="flex items-center gap-2">
                                                 <span className="font-bold text-[#111C2D]">Kelas {k.nama}</span>
-                                                <span className="text-[11px] text-[#3F463F]">({k.total_hadir}/{k.total_absen} hadir)</span>
+                                                <span className="text-[11px] text-[#3F463F] tabular-nums">({k.total_hadir}/{k.total_absen} hadir)</span>
                                             </div>
-                                            <div className="flex items-center gap-2">
-                                                <span className="font-black text-[#006C4A]">{k.persentase}%</span>
+                                            <div className="flex items-center gap-2.5 tabular-nums">
+                                                <span className="font-extrabold text-[#006C4A]">{k.persentase}%</span>
                                                 <Link
                                                     href={`${route('kepsek.rekap-absensi.siswa')}?kelas_id=${k.id}`}
-                                                    className="text-[11px] text-[#143823] underline hover:text-[#006C4A]"
+                                                    className="text-[11px] font-bold text-[#143823] underline hover:text-[#006C4A]"
                                                 >
                                                     Intip
                                                 </Link>
@@ -329,9 +330,9 @@ export default function Dashboard({
                         </div>
 
                         {/* Kehadiran Terendah / Perlu Perhatian */}
-                        <div className="bg-white/80 border border-[#C5CEE3] rounded-2xl p-4">
+                        <div className="bg-[#F5F8FF] border border-[#C5CEE3] rounded-2xl p-4">
                             <h3 className="text-xs font-bold text-[#111C2D] uppercase tracking-wider mb-3 flex items-center gap-1.5">
-                                <span className="h-2 w-2 rounded-full bg-amber-500" />
+                                <span className="h-2 w-2 rounded-full bg-[#C41E1E]" />
                                 Kelas Perlu Perhatian (Kehadiran Terendah)
                             </h3>
                             {(!ringkasanSiswaHariIni.kelas_terendah || ringkasanSiswaHariIni.kelas_terendah.length === 0) ? (
@@ -339,16 +340,16 @@ export default function Dashboard({
                             ) : (
                                 <div className="space-y-2">
                                     {ringkasanSiswaHariIni.kelas_terendah.map((k) => (
-                                        <div key={k.id} className="flex items-center justify-between text-xs py-1 border-b border-[#C5CEE3]/40 last:border-0">
+                                        <div key={k.id} className="flex items-center justify-between text-xs py-1.5 border-b border-[#C5CEE3]/60 last:border-0">
                                             <div className="flex items-center gap-2">
                                                 <span className="font-bold text-[#111C2D]">Kelas {k.nama}</span>
-                                                <span className="text-[11px] text-[#3F463F]">({k.total_hadir}/{k.total_absen} hadir)</span>
+                                                <span className="text-[11px] text-[#3F463F] tabular-nums">({k.total_hadir}/{k.total_absen} hadir)</span>
                                             </div>
-                                            <div className="flex items-center gap-2">
-                                                <span className={`font-black ${k.persentase < 80 ? 'text-[#C41E1E]' : 'text-amber-600'}`}>{k.persentase}%</span>
+                                            <div className="flex items-center gap-2.5 tabular-nums">
+                                                <span className={`font-extrabold ${k.persentase < 80 ? 'text-[#C41E1E]' : 'text-amber-700'}`}>{k.persentase}%</span>
                                                 <Link
                                                     href={`${route('kepsek.rekap-absensi.siswa')}?kelas_id=${k.id}`}
-                                                    className="text-[11px] text-[#143823] underline hover:text-[#006C4A]"
+                                                    className="text-[11px] font-bold text-[#143823] underline hover:text-[#006C4A]"
                                                 >
                                                     Intip
                                                 </Link>
@@ -359,12 +360,12 @@ export default function Dashboard({
                             )}
                         </div>
                     </div>
-                </div>
+                </section>
 
                 {/* 3. Top 4 Executive KPI Cards */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
                     {/* KPI 1: Presensi Pegawai Hari Ini */}
-                    <div className="rounded-2xl border border-[#C5CEE3] bg-[#E8EEFF]/40 p-5 shadow-2xs flex flex-col justify-between hover:bg-[#E8EEFF]/70 transition">
+                    <div className="rounded-[24px] border border-[#C5CEE3] bg-[#E8EEFF] p-5 shadow-border flex flex-col justify-between hover:bg-[#F5F8FF] transition-colors duration-150 ease-out">
                         <div>
                             <div className="flex items-start justify-between">
                                 <span className="text-[10.5px] font-bold uppercase tracking-wider text-[#3F463F]">
@@ -411,35 +412,35 @@ export default function Dashboard({
                     </div>
 
                     {/* KPI 2: Status Sesi Mengajar Hari Ini */}
-                    <div className="rounded-2xl border border-[#C5CEE3] bg-[#E8EEFF]/40 p-5 shadow-2xs flex flex-col justify-between hover:bg-[#E8EEFF]/70 transition">
+                    <div className="rounded-[24px] border border-[#C5CEE3] bg-[#E8EEFF] p-5 shadow-border flex flex-col justify-between hover:bg-[#F5F8FF] transition-colors duration-150 ease-out">
                         <div>
                             <div className="flex items-start justify-between">
                                 <span className="text-[10.5px] font-bold uppercase tracking-wider text-[#3F463F]">
                                     SESI MENGAJAR HARI INI
                                 </span>
-                                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#EBF1FF] text-[#1E40AF]">
+                                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#CFD9F0] text-[#111C2D]">
                                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
                                         <path strokeLinecap="round" strokeLinejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
                                     </svg>
                                 </div>
                             </div>
                             <div className="mt-2 flex items-baseline gap-1.5">
-                                <span className="text-3xl font-extrabold text-[#111C2D]">{totalSesiHariIni}</span>
-                                <span className="text-xs font-semibold text-slate-500">Sesi Terjadwal</span>
+                                <span className="text-3xl font-extrabold text-[#111C2D] tabular-nums">{totalSesiHariIni}</span>
+                                <span className="text-xs font-semibold text-[#3F463F]">Sesi Terjadwal</span>
                             </div>
-                            <div className="mt-2 flex items-center gap-1.5 text-[11px] font-semibold text-slate-700">
-                                <span className="inline-flex items-center gap-1 text-emerald-700">
-                                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                            <div className="mt-2 flex items-center gap-1.5 text-[11px] font-semibold text-[#3F463F] tabular-nums">
+                                <span className="inline-flex items-center gap-1 text-[#006C4A]">
+                                    <span className="h-1.5 w-1.5 rounded-full bg-[#006C4A] motion-safe:animate-pulse" />
                                     {sesiBerlangsung} Aktif
                                 </span>
-                                <span className="text-slate-300">•</span>
-                                <span className="text-slate-600">{sesiSelesai} Selesai</span>
-                                <span className="text-slate-300">•</span>
+                                <span className="text-[#C5CEE3]">•</span>
+                                <span className="text-[#3F463F]">{sesiSelesai} Selesai</span>
+                                <span className="text-[#C5CEE3]">•</span>
                                 <span className="text-amber-700">{sesiDigantikan} Digantikan</span>
                             </div>
                         </div>
 
-                        <div className="mt-4 pt-3 border-t border-[#C5CEE3]/60 flex items-center justify-between text-[11px]">
+                        <div className="mt-4 pt-3 border-t border-[#C5CEE3] flex items-center justify-between text-[11px]">
                             <button
                                 type="button"
                                 onClick={() => setActiveTab('sesi')}
@@ -447,75 +448,75 @@ export default function Dashboard({
                             >
                                 Pantau Sesi Kelas →
                             </button>
-                            <span className="font-semibold text-slate-500">{totalKelas} Rombel Terpantau</span>
+                            <span className="font-semibold text-[#3F463F] tabular-nums">{totalKelas} Rombel Terpantau</span>
                         </div>
                     </div>
 
                     {/* KPI 3: Peserta Didik & Rombel */}
-                    <div className="rounded-2xl border border-[#C5CEE3] bg-[#E8EEFF]/40 p-5 shadow-2xs flex flex-col justify-between hover:bg-[#E8EEFF]/70 transition">
+                    <div className="rounded-[24px] border border-[#C5CEE3] bg-[#E8EEFF] p-5 shadow-border flex flex-col justify-between hover:bg-[#F5F8FF] transition-colors duration-150 ease-out">
                         <div>
                             <div className="flex items-start justify-between">
                                 <span className="text-[10.5px] font-bold uppercase tracking-wider text-[#3F463F]">
                                     PESERTA DIDIK
                                 </span>
-                                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#EDF6F1] text-[#143823]">
+                                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#143823] text-[#82F5C1]">
                                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
                                         <path strokeLinecap="round" strokeLinejoin="round" d="M4.26 10.147a60.438 60.438 0 00-.491 6.347A48.62 48.62 0 0112 20.904a48.62 48.62 0 018.232-4.41 60.46 60.46 0 00-.491-6.347M12 3.493a59.903 59.903 0 0110.399 5.84" />
                                     </svg>
                                 </div>
                             </div>
                             <div className="mt-2 flex items-baseline gap-1.5">
-                                <span className="text-3xl font-extrabold text-[#111C2D]">{totalSiswa}</span>
-                                <span className="text-xs font-semibold text-slate-500">Siswa Aktif</span>
+                                <span className="text-3xl font-extrabold text-[#111C2D] tabular-nums">{totalSiswa}</span>
+                                <span className="text-xs font-semibold text-[#3F463F]">Siswa Aktif</span>
                             </div>
-                            <p className="mt-2 text-[11px] text-slate-600">
+                            <p className="mt-2 text-[11px] text-[#3F463F]">
                                 Terdaftar pada {totalKelas} rombongan belajar (Tingkat VII, VIII, IX).
                             </p>
                         </div>
 
-                        <div className="mt-4 pt-3 border-t border-[#C5CEE3]/60 flex items-center justify-between text-[11px]">
+                        <div className="mt-4 pt-3 border-t border-[#C5CEE3] flex items-center justify-between text-[11px]">
                             <button
                                 type="button"
                                 onClick={() => setActiveTab('rombel')}
                                 className="font-bold text-[#006C4A] hover:underline"
                             >
-                                Daftar Rombel & Wali →
+                                Daftar Rombel &amp; Wali →
                             </button>
-                            <span className="font-semibold text-slate-500">T.A. Aktif</span>
+                            <span className="font-semibold text-[#3F463F]">T.A. Aktif</span>
                         </div>
                     </div>
 
                     {/* KPI 4: Guru Piket Bertugas Hari Ini */}
-                    <div className="rounded-2xl border border-[#C5CEE3] bg-[#E8EEFF]/40 p-5 shadow-2xs flex flex-col justify-between hover:bg-[#E8EEFF]/70 transition">
+                    <div className="rounded-[24px] border border-[#C5CEE3] bg-[#E8EEFF] p-5 shadow-border flex flex-col justify-between hover:bg-[#F5F8FF] transition-colors duration-150 ease-out">
                         <div>
                             <div className="flex items-start justify-between">
                                 <span className="text-[10.5px] font-bold uppercase tracking-wider text-[#3F463F]">
                                     GURU PIKET HARI INI
                                 </span>
-                                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FEF3E2] text-[#B45309]">
+                                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-100 text-amber-800">
                                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
                                         <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 5.25a3 3 0 013 3m3 0a6 6 0 01-7.029 5.912c-.563-.097-1.159.026-1.563.43L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.818" />
                                     </svg>
                                 </div>
                             </div>
                             <div className="mt-2 flex items-baseline gap-1.5">
-                                <span className="text-3xl font-extrabold text-[#111C2D]">{piketHariIni.length}</span>
-                                <span className="text-xs font-semibold text-slate-500">Personel Siaga</span>
+                                <span className="text-3xl font-extrabold text-[#111C2D] tabular-nums">{piketHariIni.length}</span>
+                                <span className="text-xs font-semibold text-[#3F463F]">Personel Siaga</span>
                             </div>
-                            <p className="mt-2 text-[11px] text-slate-600">
+                            <p className="mt-2 text-[11px] text-[#3F463F]">
                                 Bertugas mengawal kelas pengganti dengan kode unik 6-digit.
                             </p>
                         </div>
 
-                        <div className="mt-4 pt-3 border-t border-[#C5CEE3]/60 flex items-center justify-between text-[11px]">
+                        <div className="mt-4 pt-3 border-t border-[#C5CEE3] flex items-center justify-between text-[11px]">
                             <button
                                 type="button"
                                 onClick={() => setActiveTab('piket')}
                                 className="font-bold text-[#006C4A] hover:underline"
                             >
-                                Kontak & Status Piket →
+                                Kontak &amp; Status Piket →
                             </button>
-                            <span className="font-semibold text-amber-700">{sesiDigantikan} Sesi Terbuka</span>
+                            <span className="font-semibold text-amber-800 tabular-nums">{sesiDigantikan} Sesi Terbuka</span>
                         </div>
                     </div>
                 </div>
@@ -569,19 +570,19 @@ export default function Dashboard({
                             key={tab.id}
                             type="button"
                             onClick={() => setActiveTab(tab.id)}
-                            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition whitespace-nowrap ${
+                            className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-bold transition-[transform,background-color,color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96] whitespace-nowrap ${
                                 activeTab === tab.id
-                                    ? 'bg-[#002114] text-white shadow-sm'
-                                    : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
+                                    ? 'bg-[#002114] text-white shadow-border'
+                                    : 'text-[#3F463F] hover:text-[#111C2D] hover:bg-[#E8EEFF]'
                             }`}
                         >
                             {tab.icon}
                             <span>{tab.label}</span>
                             <span
-                                className={`rounded-full px-2 py-0.5 text-[10.5px] font-mono ${
+                                className={`rounded-full px-2 py-0.5 text-[10.5px] font-mono tabular-nums ${
                                     activeTab === tab.id
                                         ? 'bg-[#82F5C1] text-[#002114] font-extrabold'
-                                        : 'bg-slate-200/80 text-slate-700'
+                                        : 'bg-[#CFD9F0] text-[#111C2D]'
                                 }`}
                             >
                                 {tab.count}
@@ -594,10 +595,10 @@ export default function Dashboard({
                 {activeTab === 'sesi' && (
                     <div className="space-y-4">
                         {/* Control Bar: Filter Tingkat, Status Sesi & Search */}
-                        <div className="rounded-2xl border border-[#C5CEE3] bg-white p-4 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-3">
+                        <div className="rounded-[24px] border border-[#C5CEE3] bg-[#E8EEFF] p-4 shadow-border flex flex-col md:flex-row md:items-center justify-between gap-3">
                             <div className="flex flex-wrap items-center gap-2">
                                 {/* Tingkat Filter */}
-                                <div className="inline-flex items-center rounded-xl bg-[#F4F7F6] p-1 text-xs">
+                                <div className="inline-flex items-center rounded-xl bg-[#CFD9F0]/60 border border-[#C5CEE3] p-1 text-xs">
                                     {[
                                         { key: 'all', label: 'Semua Tingkat' },
                                         { key: '7', label: 'Kelas VII' },
@@ -608,10 +609,10 @@ export default function Dashboard({
                                             key={t.key}
                                             type="button"
                                             onClick={() => setSesiTingkatFilter(t.key)}
-                                            className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                                            className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-[transform,background-color,color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96] ${
                                                 sesiTingkatFilter === t.key
-                                                    ? 'bg-white text-slate-900 shadow-2xs font-bold'
-                                                    : 'text-slate-500 hover:text-slate-800'
+                                                    ? 'bg-[#002114] text-white shadow-2xs font-bold'
+                                                    : 'text-[#3F463F] hover:text-[#111C2D]'
                                             }`}
                                         >
                                             {t.label}
@@ -620,7 +621,7 @@ export default function Dashboard({
                                 </div>
 
                                 {/* Status Sesi Filter */}
-                                <div className="inline-flex items-center rounded-xl bg-[#F4F7F6] p-1 text-xs">
+                                <div className="inline-flex items-center rounded-xl bg-[#CFD9F0]/60 border border-[#C5CEE3] p-1 text-xs">
                                     {[
                                         { key: 'all', label: 'Semua Status' },
                                         { key: 'berlangsung', label: 'Berlangsung' },
@@ -632,10 +633,10 @@ export default function Dashboard({
                                             key={s.key}
                                             type="button"
                                             onClick={() => setSesiStatusFilter(s.key)}
-                                            className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
+                                            className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-[transform,background-color,color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96] ${
                                                 sesiStatusFilter === s.key
-                                                    ? 'bg-white text-slate-900 shadow-2xs font-bold'
-                                                    : 'text-slate-500 hover:text-slate-800'
+                                                    ? 'bg-[#002114] text-white shadow-2xs font-bold'
+                                                    : 'text-[#3F463F] hover:text-[#111C2D]'
                                             }`}
                                         >
                                             {s.label}
@@ -646,7 +647,7 @@ export default function Dashboard({
 
                             {/* Search Field */}
                             <div className="relative w-full md:w-72">
-                                <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                                <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#3F463F]">
                                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
                                         <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
                                     </svg>
@@ -655,8 +656,8 @@ export default function Dashboard({
                                     type="text"
                                     value={sesiSearch}
                                     onChange={(e) => setSesiSearch(e.target.value)}
-                                    placeholder="Cari kelas, mapel, atau guru..."
-                                    className="w-full rounded-xl border border-[#C5CEE3] bg-[#E8EEFF]/30 pl-9 pr-3 py-2 text-xs text-slate-800 placeholder-slate-400 focus:border-[#006C4A] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#006C4A]"
+                                    placeholder="Search kelas, mapel, atau guru..."
+                                    className="w-full rounded-lg border border-[#C5CEE3] bg-[#F5F8FF] pl-9 pr-3 py-2 text-xs text-[#111C2D] placeholder:text-[#3F463F]/60 focus:border-[#006C4A] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#006C4A] transition-[border-color,background-color] duration-150"
                                 />
                                 {sesiSearch && (
                                     <button
@@ -724,7 +725,7 @@ export default function Dashboard({
 
                                                     <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10.5px] font-bold ${badgeColor}`}>
                                                         {status === 'berlangsung' && (
-                                                            <span className="h-1.5 w-1.5 rounded-full bg-[#10B981] animate-pulse" />
+                                                            <span className="h-1.5 w-1.5 rounded-full bg-[#006C4A] motion-safe:animate-pulse" />
                                                         )}
                                                         {badgeLabel}
                                                     </span>
@@ -1177,12 +1178,12 @@ export default function Dashboard({
                                         </div>
 
                                         {piket.no_wa && (
-                                            <div className="mt-4 pt-3 border-t border-[#F0F4F2]">
+                                            <div className="mt-4 pt-3 border-t border-[#C5CEE3]">
                                                 <a
                                                     href={`https://wa.me/${piket.no_wa.replace(/[^0-9]/g, '').replace(/^0/, '62')}`}
                                                     target="_blank"
                                                     rel="noopener noreferrer"
-                                                    className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#006C4A] px-3 py-2 text-xs font-bold text-white hover:bg-[#143823] transition"
+                                                    className="w-full flex items-center justify-center gap-2 rounded-lg bg-[#006C4A] px-3 py-2 text-xs font-bold text-white hover:bg-[#143823] transition-[transform,background-color] duration-150 ease-out motion-safe:active:scale-[0.96]"
                                                 >
                                                     <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
                                                         <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.2.662.589 1.22.771 1.393.858.174.086.275.072.376-.044.101-.116.433-.506.549-.68.116-.173.231-.144.39-.086s1.011.477 1.184.564.289.13.332.203c.043.072.043.419-.101.824z" />
@@ -1200,20 +1201,20 @@ export default function Dashboard({
 
                 {/* 8. INSPEKSI FOTO SELFIE LIVE MODAL (READ-ONLY) */}
                 {inspeksiFoto && (
-                    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-                        <div className="relative w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl border border-[#C5CEE3] overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+                    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#111C2D]/60 backdrop-blur-[2px] overflow-y-auto overscroll-contain">
+                        <div className="relative w-full max-w-lg rounded-[24px] bg-[#E8EEFF] p-6 shadow-border border border-[#C5CEE3] overflow-hidden ui-stagger-item">
                             {/* Modal Header */}
-                            <div className="flex items-start justify-between pb-4 border-b border-[#EDF2F0]">
+                            <div className="flex items-start justify-between pb-4 border-b border-[#C5CEE3]">
                                 <div>
-                                    <div className="flex items-center gap-1.5 text-[10.5px] font-bold text-[#0E7452] uppercase tracking-wider">
+                                    <div className="flex items-center gap-1.5 text-[10.5px] font-bold text-[#006C4A] uppercase tracking-wider">
                                         <span>INSPEKSI EKSEKUTIF</span>
                                         <span>•</span>
                                         <span>READ-ONLY</span>
                                     </div>
-                                    <h3 className="text-lg font-serif font-bold text-slate-900 mt-1">
+                                    <h3 className="text-lg font-sans font-extrabold text-[#111C2D] mt-1">
                                         Bukti Presensi Live Selfie
                                     </h3>
-                                    <p className="text-xs text-slate-500">
+                                    <p className="text-xs text-[#3F463F]">
                                         {inspeksiFoto.nama} ({inspeksiFoto.username})
                                     </p>
                                 </div>
@@ -1221,7 +1222,7 @@ export default function Dashboard({
                                 <button
                                     type="button"
                                     onClick={() => setInspeksiFoto(null)}
-                                    className="rounded-xl p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition"
+                                    className="rounded-lg p-2 text-[#3F463F] hover:bg-[#CFD9F0]/60 hover:text-[#111C2D] transition-[transform,background-color,color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96]"
                                 >
                                     <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
                                         <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -1231,61 +1232,61 @@ export default function Dashboard({
 
                             {/* Modal Photo Frame */}
                             <div className="mt-4 flex flex-col items-center">
-                                <div className="relative w-full max-w-xs aspect-4/3 rounded-2xl overflow-hidden border-2 border-[#0E7452] bg-slate-950 shadow-inner flex items-center justify-center">
+                                <div className="relative w-full max-w-xs aspect-4/3 rounded-2xl overflow-hidden border-2 border-[#006C4A] bg-[#111C2D] flex items-center justify-center">
                                     <img
                                         src={inspeksiFoto.foto_url}
                                         alt={`Foto Presensi ${inspeksiFoto.nama}`}
-                                        className="h-full w-full object-cover"
+                                        className="h-full w-full object-cover ui-content-image"
                                     />
-                                    <div className="absolute top-2 left-2 rounded-md bg-black/60 px-2 py-0.5 text-[10px] font-mono text-[#82F5C1]">
+                                    <div className="absolute top-2 left-2 rounded-md bg-black/65 px-2 py-0.5 text-[10px] font-mono text-[#82F5C1]">
                                         LIVE CAPTURE
                                     </div>
-                                    <div className="absolute bottom-2 right-2 rounded-md bg-black/60 px-2 py-0.5 text-[10px] font-mono text-white">
+                                    <div className="absolute bottom-2 right-2 rounded-md bg-black/65 px-2 py-0.5 text-[10px] font-mono text-white tabular-nums">
                                         {inspeksiFoto.jam_masuk || '--:--'}
                                     </div>
                                 </div>
                             </div>
 
                             {/* Metadata Details */}
-                            <div className="mt-4 rounded-2xl bg-[#F8FAF9] p-4 border border-[#EDF2F0] space-y-2 text-xs">
+                            <div className="mt-4 rounded-2xl bg-[#F5F8FF] p-4 border border-[#C5CEE3] space-y-2 text-xs">
                                 <div className="flex items-center justify-between">
-                                    <span className="text-slate-500">Status Kehadiran:</span>
+                                    <span className="text-[#3F463F]">Status Kehadiran:</span>
                                     <span
                                         className={`rounded-full px-2.5 py-0.5 font-bold text-[10.5px] ${
                                             inspeksiFoto.status === 'tepat waktu'
-                                                ? 'bg-[#E6F5EE] text-[#0E7452]'
-                                                : 'bg-[#FEF3E2] text-[#B45309]'
+                                                ? 'bg-[#82F5C1]/50 text-[#002114]'
+                                                : 'bg-amber-100 text-amber-800'
                                         }`}
                                     >
                                         {inspeksiFoto.status === 'tepat waktu' ? 'Tepat Waktu' : 'Terlambat'}
                                     </span>
                                 </div>
                                 <div className="flex items-center justify-between">
-                                    <span className="text-slate-500">Jam Masuk (Server):</span>
-                                    <span className="font-mono font-bold text-slate-800">
+                                    <span className="text-[#3F463F]">Jam Masuk (Server):</span>
+                                    <span className="font-mono font-bold text-[#111C2D] tabular-nums">
                                         {inspeksiFoto.jam_masuk || '-'}
                                     </span>
                                 </div>
                                 {inspeksiFoto.jam_pulang && (
                                     <div className="flex items-center justify-between">
-                                        <span className="text-slate-500">Jam Pulang:</span>
-                                        <span className="font-mono font-bold text-slate-800">
+                                        <span className="text-[#3F463F]">Jam Pulang:</span>
+                                        <span className="font-mono font-bold text-[#111C2D] tabular-nums">
                                             {inspeksiFoto.jam_pulang}
                                         </span>
                                     </div>
                                 )}
                                 {inspeksiFoto.waktu_ambil && (
                                     <div className="flex items-center justify-between">
-                                        <span className="text-slate-500">Waktu Jepret Kamera:</span>
-                                        <span className="font-mono text-slate-700">
+                                        <span className="text-[#3F463F]">Waktu Jepret Kamera:</span>
+                                        <span className="font-mono text-[#111C2D] tabular-nums">
                                             {inspeksiFoto.waktu_ambil}
                                         </span>
                                     </div>
                                 )}
                                 {inspeksiFoto.ip_address && (
                                     <div className="flex items-center justify-between">
-                                        <span className="text-slate-500">IP Address:</span>
-                                        <span className="font-mono text-slate-600">
+                                        <span className="text-[#3F463F]">IP Address:</span>
+                                        <span className="font-mono text-[#3F463F] tabular-nums">
                                             {inspeksiFoto.ip_address}
                                         </span>
                                     </div>
@@ -1297,7 +1298,7 @@ export default function Dashboard({
                                 <button
                                     type="button"
                                     onClick={() => setInspeksiFoto(null)}
-                                    className="rounded-xl bg-[#002114] px-4 py-2 text-xs font-bold text-white hover:bg-[#143823] transition"
+                                    className="rounded-lg bg-[#002114] px-4 py-2 text-xs font-bold text-white hover:bg-[#143823] transition-[transform,background-color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96]"
                                 >
                                     Tutup Pratinjau
                                 </button>

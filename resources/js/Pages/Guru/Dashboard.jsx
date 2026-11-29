@@ -545,52 +545,52 @@ export default function Dashboard({
 
             <div className="space-y-6">
                 {/* 1. Dark Forest Green Hero Banner */}
-                <div className="rounded-2xl bg-gradient-to-br from-[#082B1F] via-[#0D392A] to-[#0A2F22] p-6 text-white shadow-sm">
+                <div className="rounded-[24px] bg-[#143823] border border-[#002114] p-6 text-white shadow-border">
                     <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
                         <div>
-                            <span className="inline-flex items-center rounded-md border border-[#2D8866] bg-[#1B6B4D] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#9BF6C8]">
+                            <span className="inline-flex items-center rounded-md border border-[#82F5C1]/25 bg-[#002114] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#82F5C1]">
                                 {tahunAjaranAktif
                                     ? `T.A. ${tahunAjaranAktif.nama} ${tahunAjaranAktif.semester}`
                                     : 'T.A. 2025/2026 GANJIL'}
                             </span>
-                            <h1 className="mt-2.5 text-xl sm:text-2xl font-bold tracking-tight text-white">
+                            <h1 className="mt-2.5 text-xl sm:text-2xl font-extrabold tracking-tight text-white">
                                 {sundaGreeting}, {user.nama}!
                             </h1>
-                            <p className="mt-1 text-xs text-[#A7D7C5]">
+                            <p className="mt-1 text-xs text-[#E8EEFF]/80">
                                 {jenisLabel} • NIP: {user.username} • Unit Penugasan: Wilayah Soreang
                             </p>
                         </div>
 
                         {/* Live Clock Box */}
-                        <div className="flex items-center gap-3.5 rounded-xl border border-white/10 bg-white/[0.06] px-4 py-3 self-start lg:self-auto">
-                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#18543E] text-[#6EE7B7]">
+                        <div className="flex items-center gap-3.5 rounded-xl border border-white/15 bg-[#002114]/70 px-4 py-3 self-start lg:self-auto">
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#006C4A] text-[#82F5C1]">
                                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" strokeWidth="1.9" stroke="currentColor">
                                     <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
                                 </svg>
                             </div>
                             <div>
                                 <div className="flex items-baseline gap-1.5">
-                                    <span className="font-mono text-lg font-extrabold tracking-tight text-white">
+                                    <span className="font-mono text-lg font-extrabold tracking-tight text-white tabular-nums">
                                         {wibTimeStr}
                                     </span>
-                                    <span className="text-[10.5px] font-bold text-[#6EE7B7]">WIB</span>
+                                    <span className="text-[10.5px] font-bold text-[#82F5C1]">WIB</span>
                                 </div>
-                                <p className="text-[11px] text-[#9ED1BE]">{formattedFullDate}</p>
+                                <p className="text-[11px] text-[#E8EEFF]/75">{formattedFullDate}</p>
                             </div>
                         </div>
                     </div>
 
                     {/* Hero Footer Strip */}
                     <div className="mt-5 pt-3.5 border-t border-white/10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                        <div className="flex items-center gap-2.5 text-xs text-[#D5EFE4]">
-                            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#34D399] text-[#064E3B]">
+                        <div className="flex items-center gap-2.5 text-xs text-[#E8EEFF]/90">
+                            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#82F5C1] text-[#002114]">
                                 <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor">
                                     <path strokeLinecap="round" strokeLinejoin="round" d="M12 10.5a2.25 2.25 0 100-4.5 2.25 2.25 0 000 4.5z" />
                                     <path strokeLinecap="round" strokeLinejoin="round" d="M12 19.5s6-5.25 6-10.125a6 6 0 10-12 0C6 14.25 12 19.5 12 19.5z" />
                                 </svg>
                             </span>
                             <span>
-                                <strong className="text-[#8CE9BE]">Status Presensi Hari Ini:</strong>{' '}
+                                <strong className="text-[#82F5C1]">Status Presensi Hari Ini:</strong>{' '}
                                 {absenHariIni
                                     ? `Tercatat pukul ${absenHariIni.jam_masuk}${
                                           absenHariIni.jam_pulang
@@ -604,21 +604,21 @@ export default function Dashboard({
                         <div className="flex items-center gap-2">
                             <Link
                                 href={route('absen-harian.index')}
-                                className="inline-flex items-center gap-1.5 rounded-lg border border-[#2A7E5F] bg-[#166246] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#1D7756] transition"
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-[#82F5C1]/25 bg-[#006C4A] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#002114] transition-[transform,background-color] duration-150 ease-out motion-safe:active:scale-[0.96]"
                             >
                                 Presensi Mandiri
                             </Link>
                             <button
                                 type="button"
                                 onClick={() => setShowPiketModal(true)}
-                                className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/20 transition"
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/10 ps-3 pe-3.5 py-1.5 text-xs font-semibold text-white hover:bg-white/20 transition-[transform,background-color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96]"
                             >
-                                <svg className="w-3.5 h-3.5 text-[#8CE9BE]" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
+                                <svg className="w-3.5 h-3.5 text-[#82F5C1]" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
                                     <path strokeLinecap="round" strokeLinejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0z" />
                                 </svg>
                                 Guru Piket Hari Ini
                                 {piketHariIni.length > 0 && (
-                                    <span className="px-1.5 py-0.2 rounded-full bg-[#34D399] text-[#064E3B] text-[10px] font-bold">
+                                    <span className="px-1.5 py-0.2 rounded-full bg-[#82F5C1] text-[#002114] text-[10px] font-bold tabular-nums">
                                         {piketHariIni.length}
                                     </span>
                                 )}
@@ -631,23 +631,23 @@ export default function Dashboard({
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                     {/* Left Column (5 cols): Presensi Pagi Mandiri (Clean Live Camera + Real Submission) */}
                     <div className="lg:col-span-5">
-                        <div className="rounded-2xl border border-[#E5ECE9] bg-white p-5 sm:p-6 shadow-2xs">
+                        <div className="rounded-[24px] border border-[#C5CEE3] bg-[#E8EEFF] p-5 sm:p-6 shadow-border">
                             <div className="flex items-center justify-between gap-2">
                                 <div className="flex items-center gap-2">
-                                    <svg className="w-5 h-5 text-[#0E7452]" fill="none" viewBox="0 0 24 24" strokeWidth="1.9" stroke="currentColor">
+                                    <svg className="w-5 h-5 text-[#006C4A]" fill="none" viewBox="0 0 24 24" strokeWidth="1.9" stroke="currentColor">
                                         <rect x="5" y="4" width="14" height="16.5" rx="2" />
                                         <circle cx="12" cy="10" r="2" />
                                         <path strokeLinecap="round" strokeLinejoin="round" d="M8.75 16.5a3.25 3.25 0 016.5 0" />
                                     </svg>
-                                    <h2 className="text-base font-bold text-slate-900">
+                                    <h2 className="text-base font-bold text-[#111C2D]">
                                         Presensi Pagi Mandiri
                                     </h2>
                                 </div>
                                 <span
                                     className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
                                         absenHariIni
-                                            ? 'bg-[#E6F5EE] text-[#0E7452]'
-                                            : 'bg-[#FEF3E2] text-[#B45309]'
+                                            ? 'bg-[#82F5C1]/60 text-[#002114]'
+                                            : 'bg-amber-100 text-amber-800'
                                     }`}
                                 >
                                     {absenHariIni?.jam_pulang
@@ -687,17 +687,17 @@ export default function Dashboard({
                                     <img
                                         src={capturedPreview || absenHariIni?.foto_url}
                                         alt="Foto Presensi Live"
-                                        className="h-full w-full object-cover"
+                                        className="h-full w-full object-cover ui-content-image"
                                     />
                                 )}
 
                                 {!cameraActive && !capturedPreview && !absenHariIni?.foto_url && (
-                                    <div className="absolute inset-0 flex flex-col items-center justify-center p-5 pb-14 text-center bg-gradient-to-b from-[#0E2F24] to-[#081C15]">
+                                    <div className="absolute inset-0 flex flex-col items-center justify-center p-5 pb-14 text-center bg-[#002114]">
                                         <button
                                             type="button"
                                             onClick={startLiveCamera}
                                             disabled={cameraLoading}
-                                            className="inline-flex items-center gap-2 rounded-xl bg-[#10B981] px-4 py-2.5 text-xs font-extrabold text-[#052E1F] hover:bg-[#34D399] transition shadow-xs"
+                                            className="inline-flex items-center gap-2 rounded-lg bg-[#82F5C1] ps-3.5 pe-4 py-2.5 text-xs font-extrabold text-[#002114] hover:bg-white transition-[transform,background-color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96] shadow-border"
                                         >
                                             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2.1" stroke="currentColor">
                                                 <path strokeLinecap="round" strokeLinejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z" />
@@ -721,17 +721,17 @@ export default function Dashboard({
                             </div>
 
                             {/* Compact Face Recognition Status Row */}
-                            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#E5ECE9] bg-[#F8FBF9] px-3 py-2 text-[10.5px]">
+                            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#C5CEE3] bg-[#F5F8FF] px-3 py-2 text-[11px]">
                                 <span
                                     className={`font-bold ${
                                         faceProfile?.registered
-                                            ? 'text-[#0E7452]'
+                                            ? 'text-[#006C4A]'
                                             : 'text-[#B45309]'
                                     }`}
                                 >
                                     {faceProfile?.registered
-                                        ? '🔒 Face ID Terkunci'
-                                        : '◉ Wajah Belum Terdaftar'}
+                                        ? 'Face ID Terkunci'
+                                        : 'Wajah Belum Terdaftar'}
                                 </span>
                                 {cameraActive && !capturedPreview && (
                                     <span
@@ -1063,26 +1063,26 @@ export default function Dashboard({
                         })()}
 
                         {/* Jadwal Mengajar Hari Ini Card + Dapodik Footer */}
-                        <div className="rounded-2xl border border-[#E5ECE9] bg-white p-6 shadow-2xs">
+                        <div className="rounded-[24px] border border-[#C5CEE3] bg-[#E8EEFF] p-6 shadow-border">
                             <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
                                 <div className="flex items-center gap-2">
-                                    <svg className="w-5 h-5 text-[#0E7452]" fill="none" viewBox="0 0 24 24" strokeWidth="1.9" stroke="currentColor">
+                                    <svg className="w-5 h-5 text-[#006C4A]" fill="none" viewBox="0 0 24 24" strokeWidth="1.9" stroke="currentColor">
                                         <rect x="3.5" y="4.5" width="17" height="16" rx="2" />
                                         <path strokeLinecap="round" strokeLinejoin="round" d="M8 3v3m8-3v3M3.5 9.5h17" />
                                     </svg>
-                                    <h3 className="text-base font-bold text-slate-900">
+                                    <h3 className="text-base font-bold text-[#111C2D]">
                                         Jadwal Sesi Mengajar Hari Ini
                                     </h3>
                                     {hasPendingReplacement && (
-                                        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E6F5EE] px-2.5 py-0.5 text-[10px] font-bold text-[#0E7452]">
-                                            <span className="h-1.5 w-1.5 rounded-full bg-[#10B981] animate-ping" />
+                                        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#82F5C1]/50 px-2.5 py-0.5 text-[10px] font-bold text-[#002114]">
+                                            <span className="h-1.5 w-1.5 rounded-full bg-[#006C4A] motion-safe:animate-ping" />
                                             Polling Status Pengganti
                                         </span>
                                     )}
                                 </div>
-                                <div className="text-[11px] font-medium text-slate-500">
+                                <div className="text-[11px] font-medium text-[#3F463F]">
                                     {formattedShortDate} •{' '}
-                                    <span className="font-bold text-[#0E7452]">
+                                    <span className="font-bold text-[#006C4A] tabular-nums">
                                         Total: {sesiHariIni.length} Sesi Terjadwal
                                     </span>
                                 </div>
@@ -1114,7 +1114,7 @@ export default function Dashboard({
                                         return (
                                             <div
                                                 key={sesi.id}
-                                                className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-[#F0F4F2] bg-white p-3.5 hover:border-[#34D399] transition"
+                                                className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-[#C5CEE3] bg-[#F5F8FF] p-3.5 hover:border-[#006C4A] transition-colors duration-150"
                                             >
                                                 <div className="flex items-center gap-3.5 min-w-0">
                                                     <div className="flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-xl bg-[#0D3124] text-white leading-none">
@@ -1139,7 +1139,7 @@ export default function Dashboard({
                                                                 </span>
                                                             ) : sesi.active_kode ? (
                                                                 <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FEF3E2] border border-[#B45309]/30 px-2.5 py-0.5 text-[10px] font-bold text-[#B45309]">
-                                                                    <span className="h-1.5 w-1.5 rounded-full bg-[#B45309] animate-pulse" />
+                                                                    <span className="h-1.5 w-1.5 rounded-full bg-[#B45309] motion-safe:animate-pulse" />
                                                                     Kode: {sesi.active_kode.kode} (Sisa: {getRemainingTime(sesi.active_kode.berlaku_sampai)})
                                                                 </span>
                                                             ) : (
@@ -1604,7 +1604,7 @@ export default function Dashboard({
 
             {/* Toast Notifikasi Berhasil Digantikan Guru Piket */}
             {replacementToast && (
-                <div className="fixed bottom-6 right-6 z-50 max-w-sm bg-[#002114] border-2 border-[#82F5C1] text-white p-4 rounded-[16px] shadow-lg animate-bounce sm:animate-none">
+                <div className="fixed bottom-6 right-6 z-50 max-w-sm bg-[#002114] border-2 border-[#82F5C1] text-white p-4 rounded-2xl shadow-border ui-stagger-item">
                     <div className="flex items-start gap-3">
                         <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#82F5C1] text-[#002114]">
                             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">

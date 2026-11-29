@@ -55,7 +55,7 @@ export default function JadwalIndex({
                             <button
                                 type="button"
                                 onClick={handlePrint}
-                                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-sm font-semibold transition-colors border border-white/15"
+                                className="inline-flex items-center gap-2 ps-3.5 pe-4 py-2.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-sm font-semibold transition-[transform,background-color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96] border border-white/15"
                             >
                                 <svg className="w-4 h-4 text-[#82F5C1]" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
                                     <path strokeLinecap="round" strokeLinejoin="round" d="M6.72 13.829c-.24-1.07-.34-2.18-.34-3.329 0-4.418 3.582-8 8-8s8 3.582 8 8c0 1.15-.1 2.26-.34 3.329m-15.32 0A9.004 9.004 0 0012 21a9.004 9.004 0 007.66-4.171m-15.32 0a8.96 8.96 0 010-6.658m15.32 6.658a8.96 8.96 0 000-6.658M9 13h6m-6 4h6" />
@@ -96,26 +96,26 @@ export default function JadwalIndex({
                                 return (
                                     <div
                                         key={piket.id}
-                                        className="bg-white rounded-2xl p-4 border border-[#C5CEE3] flex flex-col justify-between shadow-sm hover:border-[#006C4A] transition-all"
+                                        className="bg-[#F5F8FF] rounded-2xl p-4 border border-[#C5CEE3] flex flex-col justify-between shadow-border hover:border-[#006C4A] transition-[border-color,box-shadow] duration-150 ease-out"
                                     >
                                         <div className="flex items-start gap-3.5 mb-4">
-                                            <div className="w-11 h-11 rounded-full bg-[#143823] text-white flex items-center justify-center font-bold text-sm shrink-0">
+                                            <div className="w-11 h-11 rounded-full bg-[#143823] text-[#82F5C1] flex items-center justify-center font-bold text-sm shrink-0">
                                                 {piketUser?.nama ? piketUser.nama.slice(0, 2).toUpperCase() : 'GP'}
                                             </div>
                                             <div className="min-w-0 flex-1">
                                                 <h3 className="text-sm font-bold text-[#111C2D] truncate" title={piketUser?.nama}>
                                                     {piketUser?.nama ?? 'Nama Guru Piket'}
                                                 </h3>
-                                                <p className="text-xs text-slate-500 font-mono">
+                                                <p className="text-xs text-[#3F463F] font-mono">
                                                     NIP: {piketUser?.username ?? '—'}
                                                 </p>
                                                 <div className="mt-1 flex items-center gap-2">
                                                     <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#006C4A]">
-                                                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                                                        <span className="w-1.5 h-1.5 rounded-full bg-[#006C4A] motion-safe:animate-pulse"></span>
                                                         Piket Aktif
                                                     </span>
                                                     {piketUser?.no_wa && (
-                                                        <span className="text-[11px] text-slate-500">
+                                                        <span className="text-[11px] text-[#3F463F]">
                                                             • {piketUser.no_wa}
                                                         </span>
                                                     )}
@@ -128,7 +128,7 @@ export default function JadwalIndex({
                                                 href={waUrl}
                                                 target="_blank"
                                                 rel="noopener noreferrer"
-                                                className="inline-flex items-center justify-center gap-2 w-full py-2 px-3 rounded-xl bg-[#006C4A] hover:bg-[#143823] text-white text-xs font-semibold transition-colors shadow-sm"
+                                                className="inline-flex items-center justify-center gap-2 w-full py-2 ps-3 pe-3.5 rounded-lg bg-[#006C4A] hover:bg-[#143823] text-white text-xs font-semibold transition-[transform,background-color] duration-150 ease-out motion-safe:active:scale-[0.96] shadow-border"
                                             >
                                                 <svg className="w-4 h-4 text-[#82F5C1]" viewBox="0 0 24 24" fill="currentColor">
                                                     <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.007c.106.005.249-.04.39.299.144.347.491 1.199.534 1.286.043.087.072.188.014.303-.058.116-.087.188-.173.289l-.26.303c-.087.087-.179.182-.077.357.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86.174.086.275.072.376-.043.101-.116.433-.506.549-.679.116-.173.231-.145.39-.087.159.058 1.011.477 1.184.563.174.087.289.13.332.203.043.072.043.419-.101.824z" />
@@ -160,14 +160,14 @@ export default function JadwalIndex({
                 </div>
 
                 {/* Switcher Tab Tampilan */}
-                <div className="flex items-center gap-2 border-b border-[#C5CEE3] pb-2 print:hidden">
+                <div className="flex items-center gap-2 border-b border-[#C5CEE3] pb-3 print:hidden">
                     <button
                         type="button"
                         onClick={() => setTabAktif('hariIni')}
-                        className={`px-5 py-2.5 rounded-xl text-sm font-bold transition-all ${
+                        className={`px-5 py-2.5 rounded-lg text-sm font-bold transition-[transform,background-color,color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96] ${
                             tabAktif === 'hariIni'
-                                ? 'bg-[#002114] text-white shadow-sm'
-                                : 'bg-[#E8EEFF] text-[#111C2D] hover:bg-[#CFD9F0]'
+                                ? 'bg-[#002114] text-white shadow-border'
+                                : 'bg-[#E8EEFF] border border-[#C5CEE3] text-[#111C2D] hover:bg-[#F5F8FF]'
                         }`}
                     >
                         Jadwal Hari Ini ({namaHariIni})
@@ -175,10 +175,10 @@ export default function JadwalIndex({
                     <button
                         type="button"
                         onClick={() => setTabAktif('mingguan')}
-                        className={`px-5 py-2.5 rounded-xl text-sm font-bold transition-all ${
+                        className={`px-5 py-2.5 rounded-lg text-sm font-bold transition-[transform,background-color,color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96] ${
                             tabAktif === 'mingguan'
-                                ? 'bg-[#002114] text-white shadow-sm'
-                                : 'bg-[#E8EEFF] text-[#111C2D] hover:bg-[#CFD9F0]'
+                                ? 'bg-[#002114] text-white shadow-border'
+                                : 'bg-[#E8EEFF] border border-[#C5CEE3] text-[#111C2D] hover:bg-[#F5F8FF]'
                         }`}
                     >
                         Jadwal Mingguan (Senin – Jumat)
@@ -208,7 +208,7 @@ export default function JadwalIndex({
                                     return (
                                         <div
                                             key={slot.id}
-                                            className="bg-white rounded-3xl p-5 border border-[#C5CEE3] shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow"
+                                            className="bg-[#E8EEFF] rounded-[24px] p-5 border border-[#C5CEE3] shadow-border flex flex-col justify-between hover:shadow-border-hover transition-shadow duration-150 ease-out"
                                         >
                                             <div>
                                                 <div className="flex items-center justify-between mb-3">
@@ -280,10 +280,10 @@ export default function JadwalIndex({
                                 return (
                                     <div
                                         key={hari}
-                                        className={`rounded-3xl p-5 border flex flex-col justify-between transition-all ${
+                                        className={`rounded-[24px] p-5 border flex flex-col justify-between transition-[border-color,box-shadow] duration-150 ease-out ${
                                             isToday
-                                                ? 'bg-white border-[#006C4A] shadow-md ring-2 ring-[#006C4A]/20'
-                                                : 'bg-[#E8EEFF]/70 border-[#C5CEE3]'
+                                                ? 'bg-[#F5F8FF] border-[#006C4A] shadow-border-hover ring-2 ring-[#006C4A]/20'
+                                                : 'bg-[#E8EEFF] border-[#C5CEE3] shadow-border'
                                         }`}
                                     >
                                         <div>

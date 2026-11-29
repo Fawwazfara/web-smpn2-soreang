@@ -492,7 +492,7 @@ export default function Index({ berita, filters, kategoriList, flash }) {
                         </button>
                     </div>
 
-                    <div className="mt-4 space-y-4 max-h-[72vh] overflow-y-auto px-1 pr-2">
+                    <div className="mt-4 space-y-4 max-h-[72vh] overflow-y-auto overscroll-contain px-1 pr-2">
                         {/* Judul */}
                         <div>
                             <InputLabel htmlFor="judul" value="Judul Berita *" />
@@ -773,7 +773,7 @@ export default function Index({ berita, filters, kategoriList, flash }) {
                         </div>
 
                         {previewItem.ringkasan && (
-                            <div className="mt-4 p-3 bg-gray-50 rounded-lg text-sm text-gray-700 italic border-l-4 border-emerald-600">
+                            <div className="mt-4 p-3.5 bg-[#E8EEFF] rounded-xl text-sm text-[#3F463F] italic border border-[#C5CEE3]">
                                 {previewItem.ringkasan}
                             </div>
                         )}

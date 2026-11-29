@@ -19,14 +19,12 @@ export default function ForgotPassword({ status }) {
         <GuestLayout>
             <Head title="Forgot Password" />
 
-            <div className="mb-4 text-sm text-gray-600">
-                Forgot your password? No problem. Just let us know your email
-                address and we will email you a password reset link that will
-                allow you to choose a new one.
+            <div className="mb-4 text-sm text-[#3F463F] leading-relaxed">
+                Lupa kata sandi? Masukkan alamat email akun Anda dan kami akan mengirimkan tautan pengaturan ulang kata sandi.
             </div>
 
             {status && (
-                <div className="mb-4 text-sm font-medium text-green-600">
+                <div className="mb-4 rounded-xl border border-[#006C4A]/25 bg-[#82F5C1]/40 px-3.5 py-2.5 text-xs font-semibold text-[#002114]">
                     {status}
                 </div>
             )}

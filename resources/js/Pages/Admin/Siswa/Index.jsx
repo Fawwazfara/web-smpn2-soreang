@@ -1,5 +1,6 @@
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 
 export default function Index({
     auth,
@@ -21,11 +22,7 @@ export default function Index({
     const [selectedKelas, setSelectedKelas] = useState(filters.kelas_id || '');
 
     // State Layout & UI
-    const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
-    const [isProfileDropdownOpen, setIsProfileDropdownOpen] = useState(false);
     const [isSyncRotating, setIsSyncRotating] = useState(false);
-    const globalSearchInputRef = useRef(null);
-    const profileDropdownRef = useRef(null);
 
     // State Modals
     const [isFormModalOpen, setIsFormModalOpen] = useState(false);
@@ -57,29 +54,6 @@ export default function Index({
         no_hp_ortu: '',
         aktif: true,
     });
-
-    // Shortcut Ctrl+K untuk Global Search Input
-    useEffect(() => {
-        const handleKeyDown = (e) => {
-            if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-                e.preventDefault();
-                globalSearchInputRef.current?.focus();
-            }
-        };
-        window.addEventListener('keydown', handleKeyDown);
-        return () => window.removeEventListener('keydown', handleKeyDown);
-    }, []);
-
-    // Tutup profile dropdown saat klik di luar
-    useEffect(() => {
-        const handleClickOutside = (e) => {
-            if (profileDropdownRef.current && !profileDropdownRef.current.contains(e.target)) {
-                setIsProfileDropdownOpen(false);
-            }
-        };
-        document.addEventListener('mousedown', handleClickOutside);
-        return () => document.removeEventListener('mousedown', handleClickOutside);
-    }, []);
 
     // Filter Handler ke Inertia Router
     const handleFilterChange = (newSearch, newKelas) => {
@@ -254,317 +228,12 @@ export default function Index({
     };
 
     return (
-        <div className="bg-[#f8fafc] font-sans text-[15px] text-[#111c2d] antialiased min-h-screen">
+        <AuthenticatedLayout>
             <Head title="Master Data Siswa - SMPN 2 Soreang" />
 
-            {/* Backdrop Mobile Sidebar */}
-            <div
-                id="sidebarBackdrop"
-                className={`fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 transition-opacity lg:hidden ${
-                    isMobileSidebarOpen ? 'block opacity-100' : 'hidden opacity-0'
-                }`}
-                onClick={() => setIsMobileSidebarOpen(false)}
-            />
-
-            {/* Sidebar Navigasi Mandiri Stitch */}
-            <aside
-                id="mainSidebar"
-                className={`fixed left-0 top-0 h-full w-72 bg-[#0e2f1f] text-[#d1e7dd] z-50 transition-transform duration-200 flex flex-col justify-between shadow-2xl border-r border-[#18462f] ${
-                    isMobileSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
-                }`}
-            >
-                <div className="flex flex-col flex-1 overflow-y-auto px-4 py-5">
-                    {/* Brand Header */}
-                    <div className="flex items-center justify-between px-2 mb-6">
-                        <div className="flex items-center gap-3.5">
-                            <div className="w-16 h-16 rounded-2xl bg-white p-2 flex items-center justify-center shadow-lg flex-shrink-0 overflow-hidden ring-2 ring-white/20">
-                                <img
-                                    src="https://lh3.googleusercontent.com/aida-public/AB6AXuDH7E91zGtIEFfCaD-N6Zx_gqTjWkgrJQjQJHnPFaiOg5DS23-mRiDPGst-XmIGJKcvQzIgj_7TapT-KJEJrCkoMWpAdp7hOdiG645_u1W43csTz14_nhUTOkisyTvKozOLaMqC6uNZ7vz0ml68ydbbCeGZJFPZ3WuP8HRGd7uMbln2hMAsR7NRe9_-SWfdrYKJOYghFOmb0s-FWWSs0hqxY1xT__hyPbVYwOmIofvJVvsibRY8T_o_zA"
-                                    alt="Logo SMPN 2 Soreang"
-                                    className="w-full h-full object-contain"
-                                />
-                            </div>
-                            <div className="flex flex-col justify-center">
-                                <span className="text-[26px] text-white font-bold tracking-tight leading-tight">SISADA</span>
-                                <span className="text-[15px] text-[#74c69d] leading-snug font-bold">SMPN 2 Soreang</span>
-                            </div>
-                        </div>
-                        <button
-                            className="lg:hidden text-[#95d5b2] hover:text-white p-1 rounded-lg transition-colors cursor-pointer"
-                            onClick={() => setIsMobileSidebarOpen(false)}
-                            title="Tutup Navigasi"
-                        >
-                            <span className="material-symbols-outlined text-[20px]">close</span>
-                        </button>
-                    </div>
-
-                    {/* Badge Tahun Ajaran Aktif */}
-                    <div className="bg-[#143d28] border border-[#2d6a4f]/60 rounded-2xl p-3 flex items-center justify-between shadow-sm mb-4 mx-2">
-                        <div className="flex flex-col">
-                            <span className="text-[10px] text-[#74c69d] font-medium leading-none uppercase tracking-wider">
-                                Tahun Ajaran
-                            </span>
-                            <span className="text-[13px] text-white font-bold mt-1 leading-tight">
-                                {tahunAjaranAktif ? `${tahunAjaranAktif.nama} ${tahunAjaranAktif.semester}` : '2024/2025 Genap'}
-                            </span>
-                        </div>
-                        <span className="px-2 py-0.5 rounded-full bg-[#1b4332] border border-[#40916c] text-[#74c69d] font-bold text-[10px] tracking-wider uppercase shadow-xs">
-                            AKTIF
-                        </span>
-                    </div>
-
-                    {/* Navigasi Berkelompok */}
-                    <nav className="flex flex-col gap-5">
-                        {/* UTAMA / DASHBOARD */}
-                        <div className="flex flex-col gap-1">
-                            <span className="px-3 text-[10px] uppercase tracking-wider text-[#52b788] font-bold">DASHBOARD</span>
-                            <Link
-                                href={route('dashboard')}
-                                className="flex items-center gap-3 px-3 py-2 rounded-xl text-[#95d5b2] hover:bg-[#163f2b] hover:text-white transition-colors font-medium text-[14px]"
-                            >
-                                <span className="material-symbols-outlined text-[20px] text-[#52b788]">space_dashboard</span>
-                                <span>Dashboard Utama</span>
-                            </Link>
-                        </div>
-
-                        {/* KESISWAAN & SDM */}
-                        <div className="flex flex-col gap-1">
-                            <span className="px-3 text-[10px] uppercase tracking-wider text-[#52b788] font-bold">KESISWAAN &amp; SDM</span>
-                            <Link
-                                href={route('kelas.index')}
-                                className="flex items-center gap-3 px-3 py-2 rounded-xl text-[#95d5b2] hover:bg-[#163f2b] hover:text-white transition-colors font-medium text-[14px]"
-                            >
-                                <span className="material-symbols-outlined text-[20px] text-[#52b788]">meeting_room</span>
-                                <span>Master Kelas &amp; TA</span>
-                            </Link>
-                            <Link
-                                href={route('admin.siswa.index')}
-                                className="flex items-center gap-3 px-3 py-2 rounded-xl bg-[#17432d] border border-[#2d6a4f]/60 text-white font-semibold text-[14px] shadow-sm relative"
-                            >
-                                <span className="material-symbols-outlined text-[20px] text-[#74c69d]">group</span>
-                                <span className="flex-1">Master Data Siswa</span>
-                                <span className="w-1.5 h-1.5 rounded-full bg-[#10B981]"></span>
-                            </Link>
-                            <Link
-                                href={route('users.index')}
-                                className="flex items-center gap-3 px-3 py-2 rounded-xl text-[#95d5b2] hover:bg-[#163f2b] hover:text-white transition-colors font-medium text-[14px]"
-                            >
-                                <span className="material-symbols-outlined text-[20px] text-[#52b788]">manage_accounts</span>
-                                <span>Manajemen Akun</span>
-                            </Link>
-                        </div>
-
-                        {/* KURIKULUM & KBM */}
-                        <div className="flex flex-col gap-1">
-                            <span className="px-3 text-[10px] uppercase tracking-wider text-[#52b788] font-bold">KURIKULUM &amp; KBM</span>
-                            <Link
-                                href={route('mapel.index')}
-                                className="flex items-center gap-3 px-3 py-2 rounded-xl text-[#95d5b2] hover:bg-[#163f2b] hover:text-white transition-colors font-medium text-[14px]"
-                            >
-                                <span className="material-symbols-outlined text-[20px] text-[#52b788]">menu_book</span>
-                                <span>Master Mapel &amp; Jam</span>
-                            </Link>
-                            <a
-                                href="#"
-                                className="flex items-center gap-3 px-3 py-2 rounded-xl text-[#95d5b2] hover:bg-[#163f2b] hover:text-white transition-colors font-medium text-[14px]"
-                            >
-                                <span className="material-symbols-outlined text-[20px] text-[#52b788]">calendar_month</span>
-                                <span>Penjadwalan KBM</span>
-                            </a>
-                            <a
-                                href="#"
-                                className="flex items-center gap-3 px-3 py-2 rounded-xl text-[#95d5b2] hover:bg-[#163f2b] hover:text-white transition-colors font-medium text-[14px]"
-                            >
-                                <span className="material-symbols-outlined text-[20px] text-[#52b788]">assignment_ind</span>
-                                <span>Penugasan Guru Piket</span>
-                            </a>
-                        </div>
-
-                        {/* PRESENSI & LAPORAN */}
-                        <div className="flex flex-col gap-1">
-                            <span className="px-3 text-[10px] uppercase tracking-wider text-[#52b788] font-bold">PRESENSI &amp; LAPORAN</span>
-                            <a
-                                href="#"
-                                className="flex items-center gap-3 px-3 py-2 rounded-xl text-[#95d5b2] hover:bg-[#163f2b] hover:text-white transition-colors font-medium text-[14px]"
-                            >
-                                <span className="material-symbols-outlined text-[20px] text-[#52b788]">fact_check</span>
-                                <span>Monitoring Presensi Guru</span>
-                            </a>
-                            <a
-                                href="#"
-                                className="flex items-center gap-3 px-3 py-2 rounded-xl text-[#95d5b2] hover:bg-[#163f2b] hover:text-white transition-colors font-medium text-[14px]"
-                            >
-                                <span className="material-symbols-outlined text-[20px] text-[#52b788]">co_present</span>
-                                <span>Rekap Absensi Siswa</span>
-                            </a>
-                            <a
-                                href="#"
-                                className="flex items-center gap-3 px-3 py-2 rounded-xl text-[#95d5b2] hover:bg-[#163f2b] hover:text-white transition-colors font-medium text-[14px]"
-                            >
-                                <span className="material-symbols-outlined text-[20px] text-[#52b788]">chat</span>
-                                <span>Log Notifikasi WA</span>
-                            </a>
-                        </div>
-
-                        {/* CMS & INFORMASI */}
-                        <div className="flex flex-col gap-1">
-                            <span className="px-3 text-[10px] uppercase tracking-wider text-[#52b788] font-bold">CMS &amp; INFORMASI</span>
-                            <Link
-                                href={route('admin.berita.index')}
-                                className="flex items-center gap-3 px-3 py-2 rounded-xl text-[#95d5b2] hover:bg-[#163f2b] hover:text-white transition-colors font-medium text-[14px]"
-                            >
-                                <span className="material-symbols-outlined text-[20px] text-[#52b788]">campaign</span>
-                                <span>Pengumuman Sekolah</span>
-                            </Link>
-                        </div>
-                    </nav>
-                </div>
-
-                {/* Footer Sidebar: Tombol Keluar */}
-                <div className="p-4 border-t border-[#18462f]/60 flex flex-col gap-2.5">
-                    <Link
-                        method="post"
-                        as="button"
-                        href={route('logout')}
-                        className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-[#95d5b2] hover:text-white hover:bg-red-500/20 border border-transparent hover:border-red-500/30 text-[13px] font-semibold transition-colors cursor-pointer"
-                        title="Keluar dari Aplikasi"
-                    >
-                        <span className="material-symbols-outlined text-[18px] text-red-500">power_settings_new</span>
-                        <span className="text-red-500">Keluar Sesi</span>
-                    </Link>
-                </div>
-            </aside>
-
-            {/* Konten Utama & Header Topbar */}
-            <div className="pl-0 lg:pl-72">
-                {/* Header Topbar Stitch */}
-                <header className="fixed top-0 left-0 lg:left-72 right-0 h-16 bg-white/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between px-4 lg:px-8">
-                    {/* Kiri: Hamburger & Greeting */}
-                    <div className="flex items-center gap-3">
-                        <button
-                            className="p-2 rounded-lg text-slate-600 hover:bg-[#f8fafc] hover:text-[#002210] transition-colors flex items-center justify-center flex-shrink-0 lg:hidden cursor-pointer"
-                            onClick={() => setIsMobileSidebarOpen(true)}
-                            title="Menu Navigasi"
-                        >
-                            <span className="material-symbols-outlined text-[24px]">menu</span>
-                        </button>
-                        <div className="flex items-center gap-2 text-[15px] font-semibold text-[#0F172A] flex-shrink-0">
-                            <span className="material-symbols-outlined text-[20px] text-[#006c4a]">waving_hand</span>
-                            <span>Selamat datang, Admin!</span>
-                        </div>
-                    </div>
-
-                    {/* Tengah: Global Search Bar + Shortcut Ctrl+K */}
-                    <div className="flex items-center flex-1 justify-center max-w-md mx-4 lg:mx-6">
-                        <div className="relative w-full">
-                            <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[#64748B] text-[18px]">
-                                search
-                            </span>
-                            <input
-                                ref={globalSearchInputRef}
-                                type="text"
-                                value={search}
-                                onChange={(e) => {
-                                    setSearch(e.target.value);
-                                    handleFilterChange(e.target.value, selectedKelas);
-                                }}
-                                placeholder="Cari NISN, NIP, Kelas, Mapel..."
-                                className="w-full bg-[#f8fafc] border border-[#E2E8F0] pl-9 pr-14 py-1.5 rounded-lg text-[13px] text-[#0F172A] placeholder:text-[#64748B] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#006c4a] transition-all"
-                            />
-                            <kbd className="absolute right-2.5 top-1/2 -translate-y-1/2 px-1.5 py-0.5 text-[10px] font-semibold text-[#64748B] bg-white border border-[#E2E8F0] rounded shadow-xs pointer-events-none hidden sm:inline-block">
-                                Ctrl+K
-                            </kbd>
-                        </div>
-                    </div>
-
-                    {/* Kanan: Bantuan, Notifikasi, Profile Dropdown */}
-                    <div className="flex items-center gap-2 md:gap-3.5">
-                        <button
-                            onClick={() => triggerToast('Pusat Bantuan', 'Panduan operasional tata usaha SMPN 2 Soreang.')}
-                            className="text-slate-600 hover:text-[#0F172A] transition-colors p-1.5 rounded-lg hover:bg-[#f8fafc] cursor-pointer"
-                            title="Pusat Bantuan & Panduan TU"
-                        >
-                            <span className="material-symbols-outlined text-[20px]">help_outline</span>
-                        </button>
-                        <button
-                            onClick={() => triggerToast('Notifikasi Sistem', 'Tidak ada pemberitahuan baru yang belum dibaca.')}
-                            className="relative text-slate-600 hover:text-[#0F172A] transition-colors p-1.5 rounded-lg hover:bg-[#f8fafc] cursor-pointer"
-                            title="Notifikasi Sistem"
-                        >
-                            <span className="material-symbols-outlined text-[20px]">notifications</span>
-                            <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-red-500 ring-2 ring-white"></span>
-                        </button>
-
-                        <div className="h-6 w-px bg-[#E2E8F0] mx-0.5"></div>
-
-                        {/* Profile Dropdown */}
-                        <div className="relative" ref={profileDropdownRef}>
-                            <button
-                                onClick={() => setIsProfileDropdownOpen(!isProfileDropdownOpen)}
-                                className="flex items-center gap-2.5 pl-1 py-1 pr-1.5 rounded-xl hover:bg-[#f8fafc] transition-colors focus:outline-none text-left cursor-pointer"
-                            >
-                                <div className="w-8 h-8 rounded-full bg-[#002210] text-white flex items-center justify-center shadow-xs flex-shrink-0">
-                                    <span className="material-symbols-outlined text-[18px]">account_circle</span>
-                                </div>
-                                <div className="hidden md:flex flex-col text-right">
-                                    <span className="text-[13px] text-[#0F172A] font-semibold leading-tight">
-                                        {auth?.user?.nama || 'Hj. Endang S., S.AP'}
-                                    </span>
-                                </div>
-                                <span
-                                    className={`material-symbols-outlined text-[#64748B] text-[18px] transition-transform ${
-                                        isProfileDropdownOpen ? 'rotate-180' : ''
-                                    }`}
-                                >
-                                    expand_more
-                                </span>
-                            </button>
-
-                            {isProfileDropdownOpen && (
-                                <div className="absolute right-0 top-full mt-1.5 w-52 bg-white border border-[#E2E8F0] rounded-xl shadow-xl py-1.5 animate-in fade-in zoom-in-95 z-50">
-                                    <div className="px-3.5 py-2 border-b border-[#E2E8F0]">
-                                        <p className="text-[13px] font-bold text-[#0F172A] truncate">
-                                            {auth?.user?.nama || 'Hj. Endang S., S.AP'}
-                                        </p>
-                                        <p className="text-[11px] text-[#64748B] truncate">
-                                            {auth?.user?.email || 'endang.tu@smpn2soreang.sch.id'}
-                                        </p>
-                                    </div>
-                                    <Link
-                                        href={route('profile.edit')}
-                                        className="flex items-center gap-2 px-3.5 py-2 text-[13px] text-slate-700 hover:bg-[#f8fafc] hover:text-[#002210] transition-colors"
-                                    >
-                                        <span className="material-symbols-outlined text-[17px] text-[#64748B]">manage_accounts</span>
-                                        <span>Pengaturan Akun</span>
-                                    </Link>
-                                    <Link
-                                        href={route('profile.edit')}
-                                        className="flex items-center gap-2 px-3.5 py-2 text-[13px] text-slate-700 hover:bg-[#f8fafc] hover:text-[#002210] transition-colors"
-                                    >
-                                        <span className="material-symbols-outlined text-[17px] text-[#64748B]">security</span>
-                                        <span>Keamanan &amp; Sandi</span>
-                                    </Link>
-                                    <div className="h-px bg-[#E2E8F0] my-1"></div>
-                                    <Link
-                                        method="post"
-                                        as="button"
-                                        href={route('logout')}
-                                        className="w-full text-left flex items-center gap-2 px-3.5 py-2 text-[13px] text-red-600 hover:bg-red-50 transition-colors font-medium cursor-pointer"
-                                    >
-                                        <span className="material-symbols-outlined text-[17px]">logout</span>
-                                        <span>Keluar Aplikasi</span>
-                                    </Link>
-                                </div>
-                            )}
-                        </div>
-                    </div>
-                </header>
-
-                {/* Konten Halaman */}
-                <main className="w-full pt-16 bg-[#f8fafc] min-h-screen px-4 sm:px-6 lg:px-8 py-6">
-                    <div className="flex flex-col w-full gap-6">
+            <div className="max-w-7xl mx-auto flex flex-col w-full gap-6">
                         {/* Header Section with Title & CTAs */}
-                        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mt-3 -mb-1">
+                        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                             <div className="flex flex-col sm:flex-row sm:items-center gap-3.5 flex-wrap">
                                 <div>
                                     <div className="flex items-center gap-2.5 flex-wrap">
@@ -598,14 +267,14 @@ export default function Index({
                             <div className="flex items-center gap-2.5 flex-wrap">
                                 <button
                                     onClick={handleExport}
-                                    className="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-white hover:bg-[#f8fafc] text-[#0F172A] font-semibold text-[14px] shadow-sm border border-[#E2E8F0] transition-all active:scale-[0.98] cursor-pointer"
+                                    className="flex items-center gap-2 ps-3 pe-3.5 py-2 rounded-lg bg-[#E8EEFF] hover:bg-[#F5F8FF] text-[#111C2D] font-semibold text-[14px] shadow-border border border-[#C5CEE3] transition-[transform,background-color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96] cursor-pointer"
                                 >
-                                    <span className="material-symbols-outlined text-[18px] text-[#64748B]">download</span>
+                                    <span className="material-symbols-outlined text-[18px] text-[#3F463F]">download</span>
                                     <span>Export (.xlsx)</span>
                                 </button>
                                 <button
                                     onClick={openCreateModal}
-                                    className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[#002210] hover:bg-[#164E33] text-white font-semibold text-[14px] shadow-md transition-all active:scale-[0.98] cursor-pointer"
+                                    className="flex items-center gap-2 ps-3.5 pe-4 py-2 rounded-lg bg-[#002114] hover:bg-[#143823] text-white font-semibold text-[14px] shadow-border transition-[transform,background-color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96] cursor-pointer"
                                 >
                                     <span className="material-symbols-outlined text-[18px]">person_add</span>
                                     <span>+ Tambah Siswa</span>
@@ -616,100 +285,100 @@ export default function Index({
                         {/* Metric / Summary Cards Grid */}
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
                             {/* Card 1: Total Terdaftar */}
-                            <div className="bg-white border border-[#E2E8F0] p-4 md:p-5 rounded-xl shadow-sm flex flex-col justify-between relative overflow-hidden group hover:shadow-md transition-all">
+                            <div className="bg-[#E8EEFF] border border-[#C5CEE3] p-4 md:p-5 rounded-[24px] flex flex-col justify-between relative overflow-hidden">
                                 <div className="flex items-start justify-between">
                                     <div>
-                                        <span className="text-[11px] uppercase tracking-wider text-[#64748B] font-bold">Total Terdaftar</span>
+                                        <span className="text-[11px] uppercase tracking-wider text-[#3F463F] font-bold">Total Terdaftar</span>
                                         <div className="flex items-baseline gap-2 mt-2">
-                                            <span className="text-[32px] md:text-[48px] text-[#0F172A] leading-none font-bold">
+                                            <span className="text-[32px] md:text-[42px] text-[#111C2D] leading-none font-extrabold tabular-nums">
                                                 {metricSummary.total}
                                             </span>
-                                            <span className="text-[13px] text-[#64748B] hidden sm:inline">Siswa</span>
+                                            <span className="text-[13px] text-[#3F463F] hidden sm:inline">Siswa</span>
                                         </div>
                                     </div>
-                                    <div className="w-9 h-9 md:w-10 md:h-10 rounded-xl bg-[#f0f3ff] text-[#002210] flex items-center justify-center">
+                                    <div className="w-9 h-9 md:w-10 md:h-10 rounded-xl bg-[#143823] text-[#82F5C1] flex items-center justify-center">
                                         <span className="material-symbols-outlined text-[20px] md:text-[22px]">groups</span>
                                     </div>
                                 </div>
-                                <div className="mt-3 md:mt-4 pt-2 md:pt-3 flex items-center gap-1.5 md:gap-2 bg-[#f8fafc] -mx-4 md:-mx-5 -mb-4 md:-mb-5 px-4 md:px-5 py-2 md:py-2.5 border-t border-[#E2E8F0]">
-                                    <span className="material-symbols-outlined text-[#006c4a] text-[14px] md:text-[16px]">verified</span>
-                                    <span className="text-[12px] text-[#006c4a] font-medium truncate">100% Terverifikasi Dapodik</span>
+                                <div className="mt-3 md:mt-4 pt-2 md:pt-3 flex items-center gap-1.5 md:gap-2 bg-[#F5F8FF] -mx-4 md:-mx-5 -mb-4 md:-mb-5 px-4 md:px-5 py-2 md:py-2.5 border-t border-[#C5CEE3]">
+                                    <span className="material-symbols-outlined text-[#006C4A] text-[14px] md:text-[16px]">verified</span>
+                                    <span className="text-[12px] text-[#006C4A] font-semibold truncate">100% Terverifikasi Dapodik</span>
                                 </div>
                             </div>
 
                             {/* Card 2: Status Aktif */}
-                            <div className="bg-white border border-[#E2E8F0] p-4 md:p-5 rounded-xl shadow-sm flex flex-col justify-between relative overflow-hidden group hover:shadow-md transition-all">
+                            <div className="bg-[#E8EEFF] border border-[#C5CEE3] p-4 md:p-5 rounded-[24px] flex flex-col justify-between relative overflow-hidden">
                                 <div className="flex items-start justify-between">
                                     <div>
-                                        <span className="text-[11px] uppercase tracking-wider text-[#64748B] font-bold">Status Aktif</span>
+                                        <span className="text-[11px] uppercase tracking-wider text-[#3F463F] font-bold">Status Aktif</span>
                                         <div className="flex items-baseline gap-2 mt-2">
-                                            <span className="text-[32px] md:text-[48px] text-[#0F172A] leading-none font-bold">
+                                            <span className="text-[32px] md:text-[42px] text-[#111C2D] leading-none font-extrabold tabular-nums">
                                                 {metricSummary.aktif}
                                             </span>
-                                            <span className="text-[13px] text-[#64748B] hidden sm:inline">Siswa</span>
+                                            <span className="text-[13px] text-[#3F463F] hidden sm:inline">Siswa</span>
                                         </div>
                                     </div>
-                                    <div className="w-9 h-9 md:w-10 md:h-10 rounded-xl bg-[#E8F5E9] text-[#006c4a] flex items-center justify-center">
+                                    <div className="w-9 h-9 md:w-10 md:h-10 rounded-xl bg-[#82F5C1]/60 text-[#002114] flex items-center justify-center">
                                         <span className="material-symbols-outlined text-[20px] md:text-[22px]">check_circle</span>
                                     </div>
                                 </div>
-                                <div className="mt-3 md:mt-4 pt-2 md:pt-3 flex items-center gap-1.5 md:gap-2 bg-[#f8fafc] -mx-4 md:-mx-5 -mb-4 md:-mb-5 px-4 md:px-5 py-2 md:py-2.5 border-t border-[#E2E8F0]">
-                                    <span className="material-symbols-outlined text-[#006c4a] text-[14px] md:text-[16px]">trending_up</span>
-                                    <span className="text-[12px] text-[#006c4a] font-medium truncate">98.1% Partisipasi KBM</span>
+                                <div className="mt-3 md:mt-4 pt-2 md:pt-3 flex items-center gap-1.5 md:gap-2 bg-[#F5F8FF] -mx-4 md:-mx-5 -mb-4 md:-mb-5 px-4 md:px-5 py-2 md:py-2.5 border-t border-[#C5CEE3]">
+                                    <span className="material-symbols-outlined text-[#006C4A] text-[14px] md:text-[16px]">trending_up</span>
+                                    <span className="text-[12px] text-[#006C4A] font-semibold truncate">Partisipasi KBM Aktif</span>
                                 </div>
                             </div>
 
                             {/* Card 3: Nonaktif / Mutasi */}
-                            <div className="bg-white border border-[#E2E8F0] p-4 md:p-5 rounded-xl shadow-sm flex flex-col justify-between relative overflow-hidden group hover:shadow-md transition-all">
+                            <div className="bg-[#E8EEFF] border border-[#C5CEE3] p-4 md:p-5 rounded-[24px] flex flex-col justify-between relative overflow-hidden">
                                 <div className="flex items-start justify-between">
                                     <div>
-                                        <span className="text-[11px] uppercase tracking-wider text-[#64748B] font-bold">Nonaktif / Mutasi</span>
+                                        <span className="text-[11px] uppercase tracking-wider text-[#3F463F] font-bold">Nonaktif / Mutasi</span>
                                         <div className="flex items-baseline gap-2 mt-2">
-                                            <span className="text-[32px] md:text-[48px] text-[#0F172A] leading-none font-bold">
+                                            <span className="text-[32px] md:text-[42px] text-[#111C2D] leading-none font-extrabold tabular-nums">
                                                 {metricSummary.nonaktif}
                                             </span>
-                                            <span className="text-[13px] text-[#64748B] hidden sm:inline">Siswa</span>
+                                            <span className="text-[13px] text-[#3F463F] hidden sm:inline">Siswa</span>
                                         </div>
                                     </div>
-                                    <div className="w-9 h-9 md:w-10 md:h-10 rounded-xl bg-[#ffdad6] text-[#ba1a1a] flex items-center justify-center">
+                                    <div className="w-9 h-9 md:w-10 md:h-10 rounded-xl bg-[#C41E1E]/15 text-[#C41E1E] flex items-center justify-center">
                                         <span className="material-symbols-outlined text-[20px] md:text-[22px]">person_off</span>
                                     </div>
                                 </div>
-                                <div className="mt-3 md:mt-4 pt-2 md:pt-3 flex items-center gap-1.5 md:gap-2 bg-[#f8fafc] -mx-4 md:-mx-5 -mb-4 md:-mb-5 px-4 md:px-5 py-2 md:py-2.5 border-t border-[#E2E8F0]">
-                                    <span className="material-symbols-outlined text-[#64748B] text-[14px] md:text-[16px]">info</span>
-                                    <span className="text-[12px] text-[#64748B] truncate">Perlu sinkronisasi</span>
+                                <div className="mt-3 md:mt-4 pt-2 md:pt-3 flex items-center gap-1.5 md:gap-2 bg-[#F5F8FF] -mx-4 md:-mx-5 -mb-4 md:-mb-5 px-4 md:px-5 py-2 md:py-2.5 border-t border-[#C5CEE3]">
+                                    <span className="material-symbols-outlined text-[#3F463F] text-[14px] md:text-[16px]">info</span>
+                                    <span className="text-[12px] text-[#3F463F] truncate">Mutasi / Lulus</span>
                                 </div>
                             </div>
 
                             {/* Card 4: Kontak Wali Valid */}
-                            <div className="bg-white border border-[#E2E8F0] p-4 md:p-5 rounded-xl shadow-sm flex flex-col justify-between relative overflow-hidden group hover:shadow-md transition-all">
+                            <div className="bg-[#E8EEFF] border border-[#C5CEE3] p-4 md:p-5 rounded-[24px] flex flex-col justify-between relative overflow-hidden">
                                 <div className="flex items-start justify-between">
                                     <div>
-                                        <span className="text-[11px] uppercase tracking-wider text-[#64748B] font-bold">Kontak Wali Valid</span>
+                                        <span className="text-[11px] uppercase tracking-wider text-[#3F463F] font-bold">Kontak Wali Valid</span>
                                         <div className="flex items-baseline gap-2 mt-2">
-                                            <span className="text-[32px] md:text-[48px] text-[#0F172A] leading-none font-bold">
+                                            <span className="text-[32px] md:text-[42px] text-[#111C2D] leading-none font-extrabold tabular-nums">
                                                 {metricSummary.kontakValid}
                                             </span>
-                                            <span className="text-[13px] text-[#64748B] hidden sm:inline">Nomor</span>
+                                            <span className="text-[13px] text-[#3F463F] hidden sm:inline">Nomor</span>
                                         </div>
                                     </div>
-                                    <div className="w-9 h-9 md:w-10 md:h-10 rounded-xl bg-[#9af1c6] text-[#0b714e] flex items-center justify-center">
+                                    <div className="w-9 h-9 md:w-10 md:h-10 rounded-xl bg-[#006C4A] text-white flex items-center justify-center">
                                         <span className="material-symbols-outlined text-[20px] md:text-[22px]">mark_chat_read</span>
                                     </div>
                                 </div>
-                                <div className="mt-3 md:mt-4 pt-2 md:pt-3 flex items-center gap-1.5 md:gap-2 bg-[#f8fafc] -mx-4 md:-mx-5 -mb-4 md:-mb-5 px-4 md:px-5 py-2 md:py-2.5 border-t border-[#E2E8F0]">
-                                    <span className="material-symbols-outlined text-[#006c4a] text-[14px] md:text-[16px]">bolt</span>
-                                    <span className="text-[12px] text-[#006c4a] font-medium truncate">WhatsApp Siap</span>
+                                <div className="mt-3 md:mt-4 pt-2 md:pt-3 flex items-center gap-1.5 md:gap-2 bg-[#F5F8FF] -mx-4 md:-mx-5 -mb-4 md:-mb-5 px-4 md:px-5 py-2 md:py-2.5 border-t border-[#C5CEE3]">
+                                    <span className="material-symbols-outlined text-[#006C4A] text-[14px] md:text-[16px]">bolt</span>
+                                    <span className="text-[12px] text-[#006C4A] font-semibold truncate">WhatsApp Siap</span>
                                 </div>
                             </div>
                         </div>
 
                         {/* Control & Filter Bar */}
-                        <div className="bg-white border border-[#E2E8F0] p-4 rounded-xl shadow-sm flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+                        <div className="bg-[#E8EEFF] border border-[#C5CEE3] p-4 rounded-[24px] flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
                             <div className="flex flex-1 items-center gap-3 flex-wrap sm:flex-nowrap">
                                 {/* Search Input */}
                                 <div className="relative flex-1 min-w-[200px]">
-                                    <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-[#64748B] text-[18px]">
+                                    <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-[#3F463F] text-[18px]">
                                         search
                                     </span>
                                     <input
@@ -719,8 +388,8 @@ export default function Index({
                                             setSearch(e.target.value);
                                             handleFilterChange(e.target.value, selectedKelas);
                                         }}
-                                        placeholder="Cari berdasarkan NIS atau Nama siswa..."
-                                        className="w-full bg-[#f8fafc] border border-[#E2E8F0] pl-10 pr-4 py-2 rounded-lg text-[13px] text-[#111c2d] placeholder:text-[#64748B] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#006c4a] transition-all"
+                                        placeholder="Search berdasarkan NIS atau Nama siswa..."
+                                        className="w-full bg-[#F5F8FF] border border-[#C5CEE3] pl-10 pr-4 py-2 rounded-lg text-[13px] text-[#111C2D] placeholder:text-[#3F463F]/60 focus:outline-none focus:bg-white focus:border-[#006C4A] focus:ring-1 focus:ring-[#006C4A] transition-[border-color,background-color,box-shadow] duration-150"
                                     />
                                 </div>
 
@@ -732,7 +401,7 @@ export default function Index({
                                             setSelectedKelas(e.target.value);
                                             handleFilterChange(search, e.target.value);
                                         }}
-                                        className="w-full appearance-none bg-[#f8fafc] border border-[#E2E8F0] px-3.5 py-2 pr-9 rounded-lg text-[13px] text-[#111c2d] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#006c4a] cursor-pointer transition-all"
+                                        className="w-full appearance-none bg-[#F5F8FF] border border-[#C5CEE3] px-3.5 py-2 pr-9 rounded-lg text-[13px] text-[#111C2D] focus:outline-none focus:bg-white focus:border-[#006C4A] focus:ring-1 focus:ring-[#006C4A] cursor-pointer transition-[border-color,background-color,box-shadow] duration-150"
                                     >
                                         <option value="">Semua Rombel Kelas</option>
                                         {classes.map((k) => (
@@ -741,7 +410,7 @@ export default function Index({
                                             </option>
                                         ))}
                                     </select>
-                                    <span className="material-symbols-outlined pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#64748B] text-[18px]">
+                                    <span className="material-symbols-outlined pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#3F463F] text-[18px]">
                                         expand_more
                                     </span>
                                 </div>
@@ -749,13 +418,13 @@ export default function Index({
 
                             {/* Badge Total Counter & Sync Action */}
                             <div className="flex items-center gap-3 self-end md:self-auto">
-                                <div className="bg-[#E8F5E9] text-[#002210] font-semibold text-[14px] px-3 py-1.5 rounded-lg flex items-center gap-2 border border-[#006c4a]/20">
+                                <div className="bg-[#82F5C1]/50 text-[#002114] font-bold text-[13px] px-3 py-1.5 rounded-lg flex items-center gap-2 border border-[#006C4A]/20 tabular-nums">
                                     <span className="material-symbols-outlined text-[16px]">pie_chart</span>
                                     <span>Total: {studentData.total ?? studentList.length} Siswa</span>
                                 </div>
                                 <button
                                     onClick={handleSyncData}
-                                    className="p-2 rounded-lg bg-[#f8fafc] border border-[#E2E8F0] hover:bg-[#eaedff] text-slate-600 transition-colors flex items-center justify-center cursor-pointer"
+                                    className="p-2 rounded-lg bg-[#F5F8FF] border border-[#C5CEE3] hover:bg-white text-[#111C2D] transition-[transform,background-color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96] flex items-center justify-center cursor-pointer"
                                     title="Sinkron Ulang Data"
                                 >
                                     <span
@@ -770,11 +439,11 @@ export default function Index({
                         </div>
 
                         {/* Main Table Container */}
-                        <div className="bg-white border border-[#E2E8F0] rounded-xl shadow-sm overflow-hidden flex flex-col">
-                            <div className="overflow-x-auto">
+                        <div className="bg-[#E8EEFF] border border-[#C5CEE3] rounded-[24px] overflow-hidden flex flex-col">
+                            <div className="overflow-x-auto bg-[#F5F8FF]">
                                 <table className="w-full text-left border-collapse">
                                     <thead>
-                                        <tr className="bg-[#f8fafc] border-b border-[#E2E8F0] text-[#64748B] text-[11px] uppercase tracking-wider font-bold">
+                                        <tr className="bg-[#E8EEFF] border-b border-[#C5CEE3] text-[#3F463F] text-[11px] uppercase tracking-wider font-bold">
                                             <th className="py-3.5 px-6 font-semibold">NIS</th>
                                             <th className="py-3.5 px-6 font-semibold">Nama Siswa</th>
                                             <th className="py-3.5 px-6 font-semibold text-center">JK</th>
@@ -784,7 +453,7 @@ export default function Index({
                                             <th className="py-3.5 px-6 font-semibold text-right">Aksi</th>
                                         </tr>
                                     </thead>
-                                    <tbody className="divide-y divide-[#E2E8F0] text-[#111c2d]">
+                                    <tbody className="divide-y divide-[#C5CEE3]/60 text-[#111C2D]">
                                         {studentList.length > 0 ? (
                                             studentList.map((item) => {
                                                 const gender = getGender(item);
@@ -841,7 +510,7 @@ export default function Index({
                                                             <div className="flex items-center justify-end gap-2">
                                                                 <button
                                                                     onClick={() => openDetailModal(item)}
-                                                                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white hover:bg-[#E8F5E9] text-[#002210] hover:text-[#006c4a] border border-[#E2E8F0] font-semibold text-[14px] transition-all shadow-sm active:scale-95 cursor-pointer"
+                                                                    className="inline-flex items-center gap-1 ps-2.5 pe-3 py-1.5 rounded-lg bg-[#E8EEFF] hover:bg-[#82F5C1]/35 text-[#002114] border border-[#C5CEE3] font-semibold text-[14px] transition-[transform,background-color] duration-150 ease-out shadow-border motion-safe:enabled:active:scale-[0.96] cursor-pointer"
                                                                     title="Lihat Detail Siswa"
                                                                 >
                                                                     <span className="material-symbols-outlined text-[16px] text-[#006c4a]">visibility</span>
@@ -936,13 +605,11 @@ export default function Index({
                             )}
                         </div>
                     </div>
-                </main>
-            </div>
 
             {/* Modal Detail Lengkap Siswa */}
             {isDetailModalOpen && selectedSiswa && (
                 <div
-                    className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto"
+                    className="fixed inset-0 bg-[#111C2D]/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto overscroll-contain"
                     onClick={() => setIsDetailModalOpen(false)}
                 >
                     <div
@@ -973,7 +640,7 @@ export default function Index({
                         </div>
 
                         {/* Body Modal Detail */}
-                        <div className="p-6 overflow-y-auto flex flex-col gap-5">
+                        <div className="p-6 overflow-y-auto overscroll-contain flex flex-col gap-5">
                             {/* Profile Card */}
                             <div className="bg-[#f8fafc] p-4 rounded-xl flex flex-col sm:flex-row items-center sm:items-start gap-4 border border-[#E2E8F0]">
                                 <div className="relative flex-shrink-0 flex flex-col items-center">
@@ -1120,7 +787,7 @@ export default function Index({
                             </button>
                             <button
                                 onClick={() => setIsDetailModalOpen(false)}
-                                className="px-6 py-2 rounded-lg bg-[#002210] hover:bg-[#164E33] text-white font-medium text-[14px] shadow-sm transition-all active:scale-[0.98] cursor-pointer"
+                                className="px-6 py-2 rounded-lg bg-[#002114] hover:bg-[#143823] text-white font-medium text-[14px] shadow-border transition-[transform,background-color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96] cursor-pointer"
                             >
                                 Tutup
                             </button>
@@ -1132,7 +799,7 @@ export default function Index({
             {/* Modal Form Tambah / Edit Siswa */}
             {isFormModalOpen && (
                 <div
-                    className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto"
+                    className="fixed inset-0 bg-[#111C2D]/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto overscroll-contain"
                     onClick={() => setIsFormModalOpen(false)}
                 >
                     <div
@@ -1175,7 +842,7 @@ export default function Index({
                                         value={data.nis}
                                         onChange={(e) => setData('nis', e.target.value)}
                                         placeholder="Contoh: 24250801"
-                                        className="w-full bg-[#f8fafc] border border-[#E2E8F0] px-3.5 py-2.5 rounded-lg text-[13px] text-[#111c2d] placeholder:text-[#64748B] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#006c4a] transition-all"
+                                        className="w-full bg-[#f8fafc] border border-[#E2E8F0] px-3.5 py-2.5 rounded-lg text-[13px] text-[#111c2d] placeholder:text-[#64748B] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#006c4a] transition-[border-color,background-color,box-shadow] duration-150"
                                     />
                                     <span className="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-[#64748B] text-[18px]">
                                         badge
@@ -1201,7 +868,7 @@ export default function Index({
                                         value={data.nama}
                                         onChange={(e) => setData('nama', e.target.value)}
                                         placeholder="Masukkan nama lengkap siswa..."
-                                        className="w-full bg-[#f8fafc] border border-[#E2E8F0] px-3.5 py-2.5 rounded-lg text-[13px] text-[#111c2d] placeholder:text-[#64748B] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#006c4a] transition-all"
+                                        className="w-full bg-[#f8fafc] border border-[#E2E8F0] px-3.5 py-2.5 rounded-lg text-[13px] text-[#111c2d] placeholder:text-[#64748B] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#006c4a] transition-[border-color,background-color,box-shadow] duration-150"
                                     />
                                     <span className="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-[#64748B] text-[18px]">
                                         person
@@ -1220,7 +887,7 @@ export default function Index({
                                     <select
                                         value={data.jk}
                                         onChange={(e) => setData('jk', e.target.value)}
-                                        className="w-full appearance-none bg-[#f8fafc] border border-[#E2E8F0] px-3.5 py-2.5 pr-10 rounded-lg text-[13px] text-[#111c2d] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#006c4a] cursor-pointer transition-all"
+                                        className="w-full appearance-none bg-[#f8fafc] border border-[#E2E8F0] px-3.5 py-2.5 pr-10 rounded-lg text-[13px] text-[#111c2d] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#006c4a] cursor-pointer transition-[border-color,background-color,box-shadow] duration-150"
                                     >
                                         <option value="L">Laki-laki (L)</option>
                                         <option value="P">Perempuan (P)</option>
@@ -1242,7 +909,7 @@ export default function Index({
                                         required
                                         value={data.kelas_id}
                                         onChange={(e) => setData('kelas_id', e.target.value)}
-                                        className="w-full appearance-none bg-[#f8fafc] border border-[#E2E8F0] px-3.5 py-2.5 pr-10 rounded-lg text-[13px] text-[#111c2d] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#006c4a] cursor-pointer transition-all"
+                                        className="w-full appearance-none bg-[#f8fafc] border border-[#E2E8F0] px-3.5 py-2.5 pr-10 rounded-lg text-[13px] text-[#111c2d] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#006c4a] cursor-pointer transition-[border-color,background-color,box-shadow] duration-150"
                                     >
                                         <option value="" disabled>Pilih Rombel / Kelas</option>
                                         {classes.map((k) => (
@@ -1275,7 +942,7 @@ export default function Index({
                                             value={data.no_hp_ortu}
                                             onChange={(e) => setData('no_hp_ortu', e.target.value)}
                                             placeholder="8xxxxxxxxxx"
-                                            className="w-full bg-[#f8fafc] border border-[#E2E8F0] px-3.5 py-2.5 rounded-lg text-[13px] text-[#111c2d] placeholder:text-[#64748B] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#006c4a] transition-all"
+                                            className="w-full bg-[#f8fafc] border border-[#E2E8F0] px-3.5 py-2.5 rounded-lg text-[13px] text-[#111c2d] placeholder:text-[#64748B] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#006c4a] transition-[border-color,background-color,box-shadow] duration-150"
                                         />
                                         <span className="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-[#006c4a] text-[18px]">
                                             chat
@@ -1302,7 +969,7 @@ export default function Index({
                                         onChange={(e) => setData('aktif', e.target.checked)}
                                         className="sr-only peer"
                                     />
-                                    <div className="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#006c4a]"></div>
+                                    <div className="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-transform after:duration-150 after:ease-out peer-checked:bg-[#006c4a]"></div>
                                 </label>
                             </div>
 
@@ -1318,7 +985,7 @@ export default function Index({
                                 <button
                                     type="submit"
                                     disabled={processing}
-                                    className="px-5 py-2.5 rounded-lg bg-[#002210] hover:bg-[#164E33] text-white font-medium text-[14px] shadow-sm transition-all active:scale-[0.98] disabled:opacity-50 cursor-pointer"
+                                    className="px-5 py-2.5 rounded-lg bg-[#002114] hover:bg-[#143823] text-white font-medium text-[14px] shadow-border transition-[transform,background-color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96] disabled:opacity-50 cursor-pointer"
                                 >
                                     {processing ? 'Menyimpan...' : 'Simpan Data Siswa'}
                                 </button>
@@ -1364,7 +1031,7 @@ export default function Index({
                             <button
                                 type="button"
                                 onClick={handleConfirmDelete}
-                                className="px-5 py-2.5 rounded-lg bg-[#ba1a1a] hover:bg-[#93000a] text-white text-[14px] font-semibold shadow-sm transition-all cursor-pointer"
+                                className="px-5 py-2.5 rounded-lg bg-[#C41E1E] hover:bg-[#93000a] text-white text-[14px] font-semibold shadow-border transition-[transform,background-color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96] cursor-pointer"
                             >
                                 Ya, Hapus
                             </button>
@@ -1377,17 +1044,17 @@ export default function Index({
             {toast.show && (
                 <div
                     id="toastNotification"
-                    className="fixed bottom-6 right-6 z-50 bg-white p-4 rounded-xl shadow-xl border-l-4 border-l-[#006c4a] flex items-center gap-3 border border-[#E2E8F0] animate-in slide-in-from-bottom-5"
+                    className="fixed bottom-6 right-6 z-50 bg-[#F5F8FF] p-4 rounded-2xl shadow-lg flex items-center gap-3 border border-[#C5CEE3]"
                 >
-                    <div className="w-8 h-8 rounded-full bg-[#E8F5E9] text-[#006c4a] flex items-center justify-center flex-shrink-0">
+                    <div className="w-8 h-8 rounded-full bg-[#82F5C1]/50 text-[#002114] flex items-center justify-center flex-shrink-0">
                         <span className="material-symbols-outlined text-[18px]">check</span>
                     </div>
                     <div>
-                        <h4 className="text-[14px] font-semibold text-[#0F172A]">{toast.title}</h4>
-                        <p className="text-[13px] text-[#64748B]">{toast.desc}</p>
+                        <h4 className="text-[14px] font-bold text-[#111C2D]">{toast.title}</h4>
+                        <p className="text-[13px] text-[#3F463F]">{toast.desc}</p>
                     </div>
                 </div>
             )}
-        </div>
+        </AuthenticatedLayout>
     );
 }

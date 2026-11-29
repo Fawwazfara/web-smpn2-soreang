@@ -530,7 +530,7 @@ export default function Index({
                     {/* NTP Server Clock Box */}
                     <div className="inline-flex items-center gap-3 rounded-2xl border border-[#E5ECE9] bg-white px-5 py-3 shadow-2xs self-start lg:self-auto">
                         <span className="relative flex h-2.5 w-2.5">
-                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                            <span className="motion-safe:animate-ping absolute inline-flex h-full w-full rounded-full bg-[#82F5C1] opacity-75" />
                             <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#10B981]" />
                         </span>
                         <div>
@@ -693,7 +693,7 @@ export default function Index({
                                 <img
                                     src={capturedPreview || absenHariIni?.foto_url}
                                     alt="Hasil Tangkapan Kamera Live"
-                                    className="h-full w-full object-cover"
+                                    className="h-full w-full object-cover ui-content-image"
                                 />
                             )}
 
@@ -1407,7 +1407,7 @@ export default function Index({
                             <img
                                 src={previewFotoModal.foto_url}
                                 alt="Foto Selfie Presensi"
-                                className="w-full h-auto object-cover"
+                                className="w-full h-auto object-cover ui-content-image rounded-xl"
                             />
                         </div>
                         <div className="flex items-center justify-between text-xs text-slate-600">

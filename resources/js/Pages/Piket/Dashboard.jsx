@@ -247,7 +247,7 @@ export default function Dashboard({
                                 <button
                                     type="submit"
                                     disabled={processing}
-                                    className="w-full rounded-[8px] bg-[#002114] py-3 px-4 text-xs font-semibold text-white hover:bg-[#143823] transition flex items-center justify-center gap-2 shadow-sm disabled:opacity-60"
+                                    className="w-full rounded-[8px] bg-[#002114] py-3 ps-3.5 pe-4 text-xs font-semibold text-white hover:bg-[#143823] transition-[transform,background-color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96] flex items-center justify-center gap-2 shadow-border disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
                                     <svg className="w-4 h-4 text-[#82F5C1]" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
                                         <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 10.5V6.75a4.5 4.5 0 119 0v3.75M3.75 21.75h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H3.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
@@ -340,10 +340,10 @@ export default function Dashboard({
 
                             <Link
                                 href={route('absen-harian.index')}
-                                className={`w-full rounded-[8px] py-2.5 px-4 text-xs font-bold transition flex items-center justify-center gap-2 ${
+                                className={`w-full rounded-[8px] py-2.5 px-4 text-xs font-bold transition-[transform,background-color,color] duration-150 ease-out motion-safe:active:scale-[0.96] flex items-center justify-center gap-2 ${
                                     absenHariIni
-                                        ? 'border border-[#C5CEE3] bg-white text-[#006C4A] hover:bg-[#82F5C1]/20'
-                                        : 'bg-[#002114] text-white hover:bg-[#143823] shadow-xs'
+                                        ? 'border border-[#C5CEE3] bg-[#F5F8FF] text-[#006C4A] hover:bg-[#82F5C1]/25'
+                                        : 'bg-[#002114] text-white hover:bg-[#143823] shadow-border'
                                 }`}
                             >
                                 {absenHariIni?.jam_pulang
@@ -546,12 +546,12 @@ export default function Dashboard({
                                     return (
                                         <div
                                             key={sesi.id ?? `slot-${sesi.slot_id}-${idx}`}
-                                            className={`rounded-[20px] border p-4 flex flex-col justify-between transition-all ${
+                                            className={`rounded-[24px] border p-4 flex flex-col justify-between transition-[border-color,box-shadow] duration-150 ease-out ${
                                                 isLocked
                                                     ? isTargetSelected
-                                                        ? 'bg-white border-[#002114] ring-2 ring-[#002114]/20'
-                                                        : 'bg-white border-[#C5CEE3] shadow-xs'
-                                                    : 'bg-white border-[#006C4A] ring-2 ring-[#006C4A]/20'
+                                                        ? 'bg-[#F5F8FF] border-[#002114] ring-2 ring-[#002114]/20'
+                                                        : 'bg-[#F5F8FF] border-[#C5CEE3] shadow-border'
+                                                    : 'bg-[#F5F8FF] border-[#006C4A] ring-2 ring-[#006C4A]/20 shadow-border'
                                             }`}
                                         >
                                             <div className="space-y-3">
@@ -593,7 +593,7 @@ export default function Dashboard({
                                                 </div>
 
                                                 {/* Detail Mapel & Guru Pengampu */}
-                                                <div className="bg-[#E8EEFF]/50 rounded-[12px] p-3 space-y-1.5 text-xs">
+                                                <div className="bg-[#E8EEFF]/70 rounded-lg p-3 space-y-1.5 text-xs">
                                                     <div className="flex items-center justify-between text-[#111C2D]">
                                                         <span className="font-semibold text-[#3F463F]">Mata Pelajaran:</span>
                                                         <span className="font-bold">{sesi.mapel?.nama ?? '-'}</span>
@@ -619,7 +619,7 @@ export default function Dashboard({
                                                     <button
                                                         type="button"
                                                         onClick={() => handleSelectLockedSesi(sesi)}
-                                                        className="w-full rounded-[8px] bg-[#C5CEE3]/60 hover:bg-[#CFD9F0] text-[#111C2D] py-2.5 px-3 text-xs font-semibold transition flex items-center justify-center gap-2"
+                                                        className="w-full rounded-[8px] bg-[#E8EEFF] border border-[#C5CEE3] hover:bg-[#CFD9F0] text-[#111C2D] py-2.5 ps-3 pe-3.5 text-xs font-semibold transition-[transform,background-color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96] flex items-center justify-center gap-2"
                                                         title="Klik untuk memasukkan kode unik 6-digit sesi ini"
                                                     >
                                                         <svg className="w-4 h-4 text-[#C41E1E]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -631,7 +631,7 @@ export default function Dashboard({
                                                     <button
                                                         type="button"
                                                         onClick={() => setActiveUnlockedNotice(sesi)}
-                                                        className="w-full rounded-[8px] bg-[#006C4A] hover:bg-[#002114] text-white py-2.5 px-3 text-xs font-bold transition flex items-center justify-center gap-2 shadow-xs"
+                                                        className="w-full rounded-[8px] bg-[#006C4A] hover:bg-[#002114] text-white py-2.5 ps-3 pe-3.5 text-xs font-bold transition-[transform,background-color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96] flex items-center justify-center gap-2 shadow-border"
                                                     >
                                                         <svg className="w-4 h-4 text-[#82F5C1]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
