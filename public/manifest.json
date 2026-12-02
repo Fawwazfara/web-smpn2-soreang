@@ -1,0 +1,33 @@
+{
+  "id": "/",
+  "name": "Absensi SMPN 2 Soreang",
+  "short_name": "Absen SMPN 2",
+  "description": "Sistem Informasi Absensi Siswa & Guru SMP Negeri 2 Soreang",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#CFD9F0",
+  "theme_color": "#143823",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
+

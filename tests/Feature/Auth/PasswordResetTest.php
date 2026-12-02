@@ -51,7 +51,9 @@ class PasswordResetTest extends TestCase
     {
         Notification::fake();
 
-        $user = User::factory()->create();
+        $user = User::factory()->create([
+            'wajib_ganti_password' => true,
+        ]);
 
         $this->post('/forgot-password', ['email' => $user->email]);
 
@@ -59,13 +61,15 @@ class PasswordResetTest extends TestCase
             $response = $this->post('/reset-password', [
                 'token' => $notification->token,
                 'email' => $user->email,
-                'password' => 'password',
-                'password_confirmation' => 'password',
+                'password' => 'ResetPass123',
+                'password_confirmation' => 'ResetPass123',
             ]);
 
             $response
                 ->assertSessionHasNoErrors()
                 ->assertRedirect(route('login'));
+
+            $this->assertFalse((bool) $user->refresh()->wajib_ganti_password);
 
             return true;
         });

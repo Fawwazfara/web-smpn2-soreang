@@ -1,5 +1,5 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import React, { useMemo, useRef, useState } from 'react';
 
 export default function Index({
@@ -12,6 +12,8 @@ export default function Index({
     stats,
     filters = {},
 }) {
+    const { flash = {} } = usePage().props;
+
     // Normalisasi data dari props (mendukung naming siswas/siswa & kelases/kelasList)
     const studentData = siswas || siswa || { data: [], total: 0, from: 0, to: 0, links: [] };
     const studentList = studentData.data || [];
@@ -31,6 +33,12 @@ export default function Index({
     const [selectedSiswa, setSelectedSiswa] = useState(null);
     const [isDeleting, setIsDeleting] = useState(false);
     const [siswaToDelete, setSiswaToDelete] = useState(null);
+    const [isImportModalOpen, setIsImportModalOpen] = useState(false);
+    const [importProcessing, setImportProcessing] = useState(false);
+    const [importKelasId, setImportKelasId] = useState('');
+    const [importFile, setImportFile] = useState(null);
+    const [importErrors, setImportErrors] = useState([]);
+    const [importBanner, setImportBanner] = useState(null);
 
     // State Toast Notification
     const [toast, setToast] = useState({ show: false, title: '', desc: '' });
@@ -49,7 +57,7 @@ export default function Index({
         id: null,
         nis: '',
         nama: '',
-        jk: 'L',
+        jenis_kelamin: 'L',
         kelas_id: '',
         no_hp_ortu: '',
         aktif: true,
@@ -64,15 +72,14 @@ export default function Index({
         );
     };
 
-    // Helper untuk inferensi jenis kelamin jika belum ada di database
     const getGender = (item) => {
-        if (item.jk) return item.jk;
-        const femaleNames = ['siti', 'salma', 'nur', 'aulia', 'putri', 'dewi', 'ayu', 'rini', 'nisa', 'fitri', 'zahra'];
-        const lower = (item.nama || '').toLowerCase();
-        for (const fn of femaleNames) {
-            if (lower.includes(fn)) return 'P';
+        if (item?.jenis_kelamin === 'L' || item?.jenis_kelamin === 'P') {
+            return item.jenis_kelamin;
         }
-        return item.id % 2 === 0 ? 'P' : 'L';
+        if (item?.jk === 'L' || item?.jk === 'P') {
+            return item.jk;
+        }
+        return null;
     };
 
     // Helper nomor WhatsApp
@@ -117,7 +124,7 @@ export default function Index({
             id: siswaItem.id,
             nis: siswaItem.nis || '',
             nama: siswaItem.nama || '',
-            jk: getGender(siswaItem),
+            jenis_kelamin: getGender(siswaItem) || '',
             kelas_id: siswaItem.kelas_id || '',
             no_hp_ortu: cleanPhone,
             aktif: Boolean(siswaItem.aktif),
@@ -145,7 +152,7 @@ export default function Index({
         const payload = {
             nis: data.nis,
             nama: data.nama,
-            jk: data.jk,
+            jenis_kelamin: data.jenis_kelamin || null,
             kelas_id: data.kelas_id || null,
             no_hp_ortu: cleanPhone || null,
             aktif: Boolean(data.aktif),
@@ -227,6 +234,65 @@ export default function Index({
         triggerToast('Mengunduh Berkas', 'Laporan Master Data Siswa (.xlsx) sedang diexport...');
     };
 
+    // Modal Import Excel
+    const openImportModal = () => {
+        setImportErrors([]);
+        setIsImportModalOpen(true);
+    };
+
+    const handleImport = (e) => {
+        e.preventDefault();
+
+        if (!importFile) {
+            triggerToast('File Belum Dipilih', 'Pilih file Excel (.xlsx, .xls, atau .csv) terlebih dahulu.');
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append('file', importFile);
+        if (importKelasId) {
+            formData.append('kelas_id', importKelasId);
+        }
+
+        setImportProcessing(true);
+        setImportErrors([]);
+
+        router.post(route('admin.siswa.import'), formData, {
+            forceFormData: true,
+            onSuccess: (page) => {
+                setImportProcessing(false);
+                const resFlash = page.props.flash || {};
+                const rowErrors = resFlash.import_errors || [];
+
+                if (resFlash.error) {
+                    setImportErrors(rowErrors);
+                    triggerToast('Import Gagal', resFlash.error);
+                    return;
+                }
+
+                setIsImportModalOpen(false);
+                setImportFile(null);
+                e.target.reset();
+
+                if (rowErrors.length > 0) {
+                    setImportBanner({
+                        message: resFlash.success || 'Import selesai dengan beberapa baris dilewati.',
+                        errors: rowErrors,
+                    });
+                } else {
+                    setImportBanner(null);
+                }
+
+                triggerToast('Import Selesai', resFlash.success || 'Data siswa berhasil diimport.');
+            },
+            onError: (err) => {
+                setImportProcessing(false);
+                const msg = err.file?.[0] || err.file || err.kelas_id?.[0] || err.kelas_id || 'Gagal mengimport data. Periksa format file.';
+                triggerToast('Import Gagal', msg);
+            },
+        });
+    };
+
     return (
         <AuthenticatedLayout>
             <Head title="Master Data Siswa - SMPN 2 Soreang" />
@@ -273,6 +339,13 @@ export default function Index({
                                     <span>Export (.xlsx)</span>
                                 </button>
                                 <button
+                                    onClick={openImportModal}
+                                    className="flex items-center gap-2 ps-3.5 pe-4 py-2 rounded-lg bg-[#82F5C1] hover:bg-[#9df4c9] text-[#002114] font-semibold text-[14px] shadow-border border border-[#006c4a]/20 transition-[transform,background-color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96] cursor-pointer"
+                                >
+                                    <span className="material-symbols-outlined text-[18px]">upload_file</span>
+                                    <span>Import Excel</span>
+                                </button>
+                                <button
                                     onClick={openCreateModal}
                                     className="flex items-center gap-2 ps-3.5 pe-4 py-2 rounded-lg bg-[#002114] hover:bg-[#143823] text-white font-semibold text-[14px] shadow-border transition-[transform,background-color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96] cursor-pointer"
                                 >
@@ -281,6 +354,29 @@ export default function Index({
                                 </button>
                             </div>
                         </div>
+
+                        {importBanner && (
+                            <div className="bg-[#FEF3C7] border border-[#F59E0B]/40 rounded-[20px] p-4 flex flex-col gap-2">
+                                <div className="flex items-start justify-between gap-3">
+                                    <div>
+                                        <p className="text-[14px] font-bold text-[#78350F]">{importBanner.message}</p>
+                                        <p className="text-[12px] text-[#92400E] mt-0.5">Berikut ringkasan baris yang dilewati saat import:</p>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => setImportBanner(null)}
+                                        className="text-[#78350F] hover:text-[#111C2D] p-1 rounded-lg hover:bg-[#F59E0B]/20 cursor-pointer"
+                                    >
+                                        <span className="material-symbols-outlined text-[18px]">close</span>
+                                    </button>
+                                </div>
+                                <ul className="list-disc pl-5 text-[12px] text-[#78350F] space-y-0.5 max-h-36 overflow-y-auto">
+                                    {importBanner.errors.map((errItem, idx) => (
+                                        <li key={idx}>{errItem}</li>
+                                    ))}
+                                </ul>
+                            </div>
+                        )}
 
                         {/* Metric / Summary Cards Grid */}
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
@@ -475,13 +571,17 @@ export default function Index({
                                                                     <span className="material-symbols-outlined text-[14px]">female</span>
                                                                     <span>P</span>
                                                                 </span>
-                                                            ) : (
+                                                            ) : gender === 'L' ? (
                                                                 <span
                                                                     className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#eaedff] text-[#002210] font-semibold text-[14px]"
                                                                     title="Laki-laki"
                                                                 >
                                                                     <span className="material-symbols-outlined text-[14px]">male</span>
                                                                     <span>L</span>
+                                                                </span>
+                                                            ) : (
+                                                                <span className="inline-flex items-center px-2.5 py-1 rounded-md bg-[#CFD9F0]/60 text-[#3F463F] font-medium text-[13px]">
+                                                                    -
                                                                 </span>
                                                             )}
                                                         </td>
@@ -697,13 +797,15 @@ export default function Index({
                                             {getGender(selectedSiswa) === 'P' ? (
                                                 <>
                                                     <span className="material-symbols-outlined text-[16px] text-pink-600">female</span>
-                                                    <span>Perempuan</span>
+                                                    <span>Perempuan (P)</span>
                                                 </>
-                                            ) : (
+                                            ) : getGender(selectedSiswa) === 'L' ? (
                                                 <>
                                                     <span className="material-symbols-outlined text-[16px] text-[#002210]">male</span>
-                                                    <span>Laki-laki</span>
+                                                    <span>Laki-laki (L)</span>
                                                 </>
+                                            ) : (
+                                                <span>Jenis kelamin belum diisi</span>
                                             )}
                                         </span>
                                     </div>
@@ -879,23 +981,24 @@ export default function Index({
 
                             {/* Field Jenis Kelamin */}
                             <div className="flex flex-col gap-1.5">
-                                <label className="text-[14px] font-semibold text-[#0F172A] flex items-center gap-1">
+                                <label className="text-[14px] font-semibold text-[#111C2D] flex items-center gap-1">
                                     <span>Jenis Kelamin</span>
-                                    <span className="text-[#ba1a1a]">*</span>
                                 </label>
                                 <div className="relative">
                                     <select
-                                        value={data.jk}
-                                        onChange={(e) => setData('jk', e.target.value)}
-                                        className="w-full appearance-none bg-[#f8fafc] border border-[#E2E8F0] px-3.5 py-2.5 pr-10 rounded-lg text-[13px] text-[#111c2d] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#006c4a] cursor-pointer transition-[border-color,background-color,box-shadow] duration-150"
+                                        value={data.jenis_kelamin}
+                                        onChange={(e) => setData('jenis_kelamin', e.target.value)}
+                                        className="w-full appearance-none bg-[#F5F8FF] border border-[#C5CEE3] px-3.5 py-2.5 pr-10 rounded-lg text-[13px] text-[#111C2D] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#006C4A] cursor-pointer transition-[border-color,background-color,box-shadow] duration-150"
                                     >
+                                        <option value="">-- Pilih Jenis Kelamin --</option>
                                         <option value="L">Laki-laki (L)</option>
                                         <option value="P">Perempuan (P)</option>
                                     </select>
-                                    <span className="material-symbols-outlined pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#64748B] text-[18px]">
+                                    <span className="material-symbols-outlined pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#3F463F] text-[18px]">
                                         expand_more
                                     </span>
                                 </div>
+                                {errors.jenis_kelamin && <span className="text-[11px] text-[#C41E1E]">{errors.jenis_kelamin}</span>}
                             </div>
 
                             {/* Field Rombel / Kelas */}
@@ -1036,6 +1139,162 @@ export default function Index({
                                 Ya, Hapus
                             </button>
                         </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Modal Import Excel Siswa */}
+            {isImportModalOpen && (
+                <div
+                    className="fixed inset-0 bg-[#111C2D]/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto overscroll-contain"
+                    onClick={() => setIsImportModalOpen(false)}
+                >
+                    <div
+                        className="bg-[#E8EEFF] rounded-[24px] w-full max-w-xl shadow-2xl overflow-hidden flex flex-col my-auto border border-[#C5CEE3]"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        {/* Header Modal Import */}
+                        <div className="px-6 py-5 bg-[#F5F8FF] border-b border-[#C5CEE3] flex items-start justify-between gap-4">
+                            <div>
+                                <h3 className="text-[20px] font-bold text-[#111C2D]">Import Data Siswa (Excel / CSV)</h3>
+                                <p className="text-[13px] text-[#3F463F] mt-0.5">
+                                    Tambahkan banyak data siswa per kelas atau multi-kelas sekaligus menggunakan kolom KELAS.
+                                </p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setIsImportModalOpen(false)}
+                                className="p-1.5 rounded-full hover:bg-[#CFD9F0] text-[#3F463F] hover:text-[#111C2D] transition-colors cursor-pointer"
+                            >
+                                <span className="material-symbols-outlined text-[20px]">close</span>
+                            </button>
+                        </div>
+
+                        {/* Body Form */}
+                        <form onSubmit={handleImport} className="p-6 flex flex-col gap-4" encType="multipart/form-data">
+                            {/* Pilih Kelas */}
+                            <div className="flex flex-col gap-1.5">
+                                <label className="text-[14px] font-semibold text-[#111C2D]">
+                                    Kelas Tujuan (Opsional jika file memiliki kolom KELAS)
+                                </label>
+                                <div className="relative">
+                                    <select
+                                        name="kelas_id"
+                                        value={importKelasId}
+                                        onChange={(e) => setImportKelasId(e.target.value)}
+                                        className="w-full appearance-none bg-[#F5F8FF] border border-[#C5CEE3] px-3.5 py-2.5 pr-10 rounded-lg text-[13px] text-[#111C2D] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#006C4A] cursor-pointer transition-[border-color,background-color,box-shadow] duration-150"
+                                    >
+                                        <option value="">Sesuai kolom KELAS di file Excel</option>
+                                        {classes.map((k) => (
+                                            <option key={k.id} value={k.id}>
+                                                Kelas {k.nama_kelas || k.nama}
+                                            </option>
+                                        ))}
+                                    </select>
+                                    <span className="material-symbols-outlined pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#3F463F] text-[18px]">
+                                        expand_more
+                                    </span>
+                                </div>
+                            </div>
+
+                            {/* Upload File */}
+                            <div className="flex flex-col gap-1.5">
+                                <div className="flex items-center justify-between gap-2">
+                                    <label className="text-[14px] font-semibold text-[#111C2D] flex items-center gap-1">
+                                        <span>File Excel (.xlsx / .xls / .csv)</span>
+                                        <span className="text-[#C41E1E]">*</span>
+                                    </label>
+                                    <a
+                                        href="/templates/template_import_siswa.xlsx"
+                                        download
+                                        className="inline-flex items-center gap-1 text-[12px] font-bold text-[#006C4A] hover:text-[#143823] underline"
+                                    >
+                                        <span className="material-symbols-outlined text-[15px]">download</span>
+                                        <span>Download Template (.xlsx)</span>
+                                    </a>
+                                </div>
+                                <div className="relative">
+                                    <input
+                                        type="file"
+                                        required
+                                        name="file"
+                                        accept=".xlsx,.xls,.csv"
+                                        onChange={(e) => setImportFile(e.target.files?.[0] || null)}
+                                        className="w-full bg-[#F5F8FF] border border-[#C5CEE3] px-3.5 py-2.5 rounded-lg text-[13px] text-[#111C2D] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#006C4A] transition-[border-color,background-color,box-shadow] duration-150 cursor-pointer"
+                                    />
+                                </div>
+                                <span className="text-[11px] text-[#3F463F]">
+                                    Kolom wajib: NIS, NAMA. Kolom opsional: JENIS_KELAMIN (L/P), NO_HP_ORTU, KELAS. Maksimal 2 MB.
+                                </span>
+                            </div>
+
+                            {/* Template Info */}
+                            <div className="bg-[#F5F8FF] border border-[#C5CEE3] p-3.5 rounded-2xl flex flex-col gap-2">
+                                <div className="flex items-center gap-2 text-[#143823]">
+                                    <span className="material-symbols-outlined text-[18px] text-[#006C4A]">lightbulb</span>
+                                    <span className="text-[13px] font-bold">Contoh Susunan Kolom Template:</span>
+                                </div>
+                                <div className="overflow-x-auto rounded-lg border border-[#C5CEE3]">
+                                    <table className="w-full text-[12px] text-[#111C2D] bg-white">
+                                        <thead>
+                                            <tr className="bg-[#CFD9F0]/50 border-b border-[#C5CEE3]">
+                                                <th className="py-2 px-2.5 font-bold text-left">NIS</th>
+                                                <th className="py-2 px-2.5 font-bold text-left">NAMA</th>
+                                                <th className="py-2 px-2.5 font-bold text-left">JENIS_KELAMIN</th>
+                                                <th className="py-2 px-2.5 font-bold text-left">NO_HP_ORTU</th>
+                                                <th className="py-2 px-2.5 font-bold text-left">KELAS</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-[#C5CEE3]/60">
+                                            <tr>
+                                                <td className="py-1.5 px-2.5 font-mono">242507001</td>
+                                                <td className="py-1.5 px-2.5">Ahmad Fauzan</td>
+                                                <td className="py-1.5 px-2.5 font-semibold">L</td>
+                                                <td className="py-1.5 px-2.5 font-mono">081234567890</td>
+                                                <td className="py-1.5 px-2.5">7A</td>
+                                            </tr>
+                                            <tr>
+                                                <td className="py-1.5 px-2.5 font-mono">242507002</td>
+                                                <td className="py-1.5 px-2.5">Siti Aisyah</td>
+                                                <td className="py-1.5 px-2.5 font-semibold">P</td>
+                                                <td className="py-1.5 px-2.5 font-mono">085712345678</td>
+                                                <td className="py-1.5 px-2.5">7A</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            {/* Error detail list jika seluruh baris gagal */}
+                            {importErrors.length > 0 && (
+                                <div className="bg-[#C41E1E]/10 border border-[#C41E1E]/30 rounded-xl p-3 text-[12px] text-[#C41E1E]">
+                                    <p className="font-bold mb-1">Detail Baris Bermasalah:</p>
+                                    <ul className="list-disc pl-4 space-y-0.5 max-h-32 overflow-y-auto">
+                                        {importErrors.map((errItem, idx) => (
+                                            <li key={idx}>{errItem}</li>
+                                        ))}
+                                    </ul>
+                                </div>
+                            )}
+
+                            {/* Footer Modal Form */}
+                            <div className="flex items-center justify-end gap-3 pt-2">
+                                <button
+                                    type="button"
+                                    onClick={() => setIsImportModalOpen(false)}
+                                    className="px-5 py-2.5 rounded-lg bg-[#F5F8FF] border border-[#C5CEE3] hover:bg-[#CFD9F0]/60 text-[#111C2D] font-semibold text-[14px] transition-colors cursor-pointer"
+                                >
+                                    Batal
+                                </button>
+                                <button
+                                    type="submit"
+                                    disabled={importProcessing}
+                                    className="px-5 py-2.5 rounded-lg bg-[#002114] hover:bg-[#143823] text-white font-semibold text-[14px] shadow-border transition-[transform,background-color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96] disabled:opacity-50 cursor-pointer"
+                                >
+                                    {importProcessing ? 'Mengimport...' : 'Import Data Siswa'}
+                                </button>
+                            </div>
+                        </form>
                     </div>
                 </div>
             )}

@@ -27,12 +27,12 @@ export default function UpdateProfileInformation({
     return (
         <section className={className}>
             <header>
-                <h2 className="text-lg font-medium text-gray-900">
-                    Profile Information
+                <h2 className="text-lg font-bold text-[#111C2D]">
+                    Informasi Profil
                 </h2>
 
-                <p className="mt-1 text-sm text-gray-600">
-                    Update your account's profile information and email address.
+                <p className="mt-1 text-sm text-[#3F463F]">
+                    Perbarui nama tampilan dan alamat email akun Anda.
                 </p>
             </header>
 
@@ -93,7 +93,12 @@ export default function UpdateProfileInformation({
                 )}
 
                 <div className="flex items-center gap-4">
-                    <PrimaryButton disabled={processing}>Save</PrimaryButton>
+                    <PrimaryButton
+                        disabled={processing}
+                        className="!bg-[#002114] hover:!bg-[#143823]"
+                    >
+                        Simpan Profil
+                    </PrimaryButton>
 
                     <Transition
                         show={recentlySuccessful}
@@ -102,8 +107,8 @@ export default function UpdateProfileInformation({
                         leave="transition ease-in-out"
                         leaveTo="opacity-0"
                     >
-                        <p className="text-sm text-gray-600">
-                            Saved.
+                        <p className="text-sm font-semibold text-[#006C4A]">
+                            Tersimpan.
                         </p>
                     </Transition>
                 </div>

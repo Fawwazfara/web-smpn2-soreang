@@ -19,11 +19,12 @@ class UpdateSiswaRequest extends FormRequest
         $id    = $siswa instanceof Siswa ? $siswa->id : $siswa;
 
         return [
-            'nis'        => ['required', 'string', 'max:20', Rule::unique('siswa', 'nis')->ignore($id)],
-            'nama'       => ['required', 'string', 'max:255'],
-            'kelas_id'   => ['nullable', 'integer', Rule::exists('kelas', 'id')],
-            'no_hp_ortu' => ['nullable', 'string', 'regex:/^(\+?62|0)8[1-9][0-9]{7,11}$/'],
-            'aktif'      => ['boolean'],
+            'nis'           => ['required', 'string', 'max:20', Rule::unique('siswa', 'nis')->ignore($id)],
+            'nama'          => ['required', 'string', 'max:255'],
+            'jenis_kelamin' => ['nullable', Rule::in(['L', 'P'])],
+            'kelas_id'      => ['nullable', 'integer', Rule::exists('kelas', 'id')],
+            'no_hp_ortu'    => ['nullable', 'string', 'regex:/^(\+?62|0)8[1-9][0-9]{7,11}$/'],
+            'aktif'         => ['boolean'],
         ];
     }
 

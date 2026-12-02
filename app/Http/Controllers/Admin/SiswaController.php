@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreSiswaRequest;
 use App\Http\Requests\UpdateSiswaRequest;
+use App\Imports\SiswaImport;
 use App\Models\Kelas;
 use App\Models\Siswa;
 use App\Models\TahunAjaran;
@@ -13,6 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Maatwebsite\Excel\Facades\Excel;
 
 class SiswaController extends Controller
 {
@@ -94,5 +96,42 @@ class SiswaController extends Controller
         $siswa->delete();
 
         return redirect()->route('admin.siswa.index');
+    }
+
+    public function import(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'kelas_id' => ['nullable', 'integer', 'exists:kelas,id'],
+            'file'     => ['required', 'file', 'mimes:xlsx,xls,csv', 'max:2048'],
+        ]);
+
+        $defaultKelasId = isset($validated['kelas_id']) ? (int) $validated['kelas_id'] : null;
+        $import = new SiswaImport($defaultKelasId);
+
+        Excel::import($import, $request->file('file'));
+
+        $imported = $import->getImportedCount();
+        $skipped = $import->getSkippedCount();
+
+        if ($imported === 0 && $skipped === 0) {
+            return back()->with('error', 'File tidak berisi baris data siswa yang dapat diproses.');
+        }
+
+        if ($imported === 0 && $skipped > 0) {
+            return back()
+                ->with('error', "Semua {$skipped} baris gagal diimport. Periksa kembali format data pada file.")
+                ->with('import_errors', $import->getErrors());
+        }
+
+        $message = "Import selesai: {$imported} siswa berhasil ditambahkan";
+        if ($skipped > 0) {
+            $message .= ", {$skipped} baris dilewati.";
+        } else {
+            $message .= '.';
+        }
+
+        return back()
+            ->with('success', $message)
+            ->with('import_errors', $import->getErrors());
     }
 }
