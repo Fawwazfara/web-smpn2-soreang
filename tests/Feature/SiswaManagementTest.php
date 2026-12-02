@@ -280,5 +280,51 @@ class SiswaManagementTest extends TestCase
             $page->has('siswa.data', 1)
         );
     }
+
+    public function test_admin_can_store_and_update_siswa_with_jenis_kelamin(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $kelas = $this->kelas($this->tahunAjaran());
+
+        $this->actingAs($admin)->post('/admin/siswa', [
+            'nis'           => '24250099',
+            'nama'          => 'Rafi Pratama',
+            'jenis_kelamin' => 'L',
+            'kelas_id'      => $kelas->id,
+            'aktif'         => true,
+        ])->assertRedirect(route('admin.siswa.index'));
+
+        $this->assertDatabaseHas('siswa', [
+            'nis'           => '24250099',
+            'jenis_kelamin' => 'L',
+        ]);
+
+        $siswa = Siswa::where('nis', '24250099')->firstOrFail();
+
+        $this->actingAs($admin)->patch("/admin/siswa/{$siswa->id}", [
+            'nis'           => '24250099',
+            'nama'          => 'Rafi Pratama',
+            'jenis_kelamin' => 'P',
+            'kelas_id'      => $kelas->id,
+            'aktif'         => true,
+        ])->assertRedirect(route('admin.siswa.index'));
+
+        $this->assertDatabaseHas('siswa', [
+            'id'            => $siswa->id,
+            'jenis_kelamin' => 'P',
+        ]);
+    }
+
+    public function test_store_rejects_invalid_jenis_kelamin(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)->post('/admin/siswa', [
+            'nis'           => '24250199',
+            'nama'          => 'Invalid Gender',
+            'jenis_kelamin' => 'X',
+            'aktif'         => true,
+        ])->assertSessionHasErrors('jenis_kelamin');
+    }
 }
 
