@@ -300,4 +300,44 @@ class JadwalManagementTest extends TestCase
 
         $this->assertDatabaseMissing('jadwal_slot', ['id' => $slot->id]);
     }
+
+    public function test_admin_can_assign_same_teacher_for_combined_classes_when_allowed(): void
+    {
+        $versi = JadwalVersi::create([
+            'nama' => 'Versi Gabungan',
+            'berlaku_mulai' => '2026-11-01',
+            'berlaku_sampai' => '2026-12-31',
+            'status' => 'aktif',
+        ]);
+
+        $kelas2 = Kelas::create([
+            'nama' => '8D',
+            'tingkat' => 8,
+            'tahun_ajaran_id' => $this->tahunAjaran->id,
+        ]);
+
+        JadwalSlot::create([
+            'versi_id' => $versi->id,
+            'hari' => 1,
+            'jam_pelajaran_id' => $this->jamPelajaran->id,
+            'kelas_id' => $this->kelas->id,
+            'mapel_id' => $this->mapel->id,
+            'guru_id' => $this->guru->id,
+        ]);
+
+        $this->actingAs($this->admin)->post(route('jadwal.slot.store', $versi->id), [
+            'hari' => 1,
+            'jam_pelajaran_id' => $this->jamPelajaran->id,
+            'kelas_id' => $kelas2->id,
+            'mapel_id' => $this->mapel->id,
+            'guru_id' => $this->guru->id,
+            'izinkan_kelas_gabungan' => true,
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('jadwal_slot', [
+            'versi_id' => $versi->id,
+            'kelas_id' => $kelas2->id,
+            'guru_id' => $this->guru->id,
+        ]);
+    }
 }

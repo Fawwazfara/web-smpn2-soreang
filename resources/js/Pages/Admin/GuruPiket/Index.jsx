@@ -39,14 +39,16 @@ export default function Index({
     } = useForm({
         tahun_ajaran_id: selectedTahunAjaran?.id || '',
         hari: selectedDayTab,
+        sesi: 'pagi',
         user_id: '',
     });
 
-    const openAddModal = (hariId) => {
+    const openAddModal = (hariId, defaultSesi = 'pagi') => {
         clearErrors();
         setData({
             tahun_ajaran_id: selectedTahunAjaran?.id || '',
             hari: hariId ?? selectedDayTab,
+            sesi: defaultSesi,
             user_id: '',
         });
         setShowAddModal(true);
@@ -92,8 +94,14 @@ export default function Index({
 
     const activeDayPikets = getPiketByHari(selectedDayTab);
 
-    // List of teachers already assigned to selected day in this academic year
-    const assignedUserIdsForActiveDay = activeDayPikets.map((item) => item.user_id);
+    // List of teachers already assigned to selected day & shift in modal
+    const assignedUserIdsForModalSlot = jadwalPiket
+        .filter(
+            (item) =>
+                Number(item.hari) === Number(data.hari) &&
+                (item.sesi || 'pagi') === (data.sesi || 'pagi')
+        )
+        .map((item) => item.user_id);
 
     return (
         <AuthenticatedLayout>
@@ -261,8 +269,14 @@ export default function Index({
                                                             NIP/Username: {item.user?.username ?? '-'}
                                                         </p>
                                                     </div>
-                                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#82F5C1]/40 text-[#006C4A]">
-                                                        Piket Aktif
+                                                    <span
+                                                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                                                            (item.sesi || 'pagi') === 'siang'
+                                                                ? 'bg-amber-100 text-amber-800 border border-amber-300/70'
+                                                                : 'bg-[#82F5C1]/40 text-[#006C4A]'
+                                                        }`}
+                                                    >
+                                                        Shift {(item.sesi || 'pagi') === 'siang' ? 'Siang' : 'Pagi'}
                                                     </span>
                                                 </div>
 
@@ -348,10 +362,19 @@ export default function Index({
                                                         pikets.map((p) => (
                                                             <li
                                                                 key={p.id}
-                                                                className="text-[11px] font-medium text-[#111C2D] bg-[#CFD9F0]/40 rounded-[6px] px-2 py-1 truncate"
-                                                                title={p.user?.nama}
+                                                                className="text-[11px] font-medium text-[#111C2D] bg-[#CFD9F0]/40 rounded-[6px] px-2 py-1 flex items-center justify-between gap-1.5"
+                                                                title={`${p.user?.nama} (Shift ${(p.sesi || 'pagi') === 'siang' ? 'Siang' : 'Pagi'})`}
                                                             >
-                                                                {p.user?.nama}
+                                                                <span className="truncate">{p.user?.nama}</span>
+                                                                <span
+                                                                    className={`shrink-0 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${
+                                                                        (p.sesi || 'pagi') === 'siang'
+                                                                            ? 'bg-amber-100 text-amber-800'
+                                                                            : 'bg-[#82F5C1]/50 text-[#002114]'
+                                                                    }`}
+                                                                >
+                                                                    {(p.sesi || 'pagi') === 'siang' ? 'Siang' : 'Pagi'}
+                                                                </span>
                                                             </li>
                                                         ))
                                                     )}
@@ -425,6 +448,31 @@ export default function Index({
                         <InputError message={errors.hari} className="mt-1" />
                     </div>
 
+                    {/* Shift Piket */}
+                    <div>
+                        <InputLabel htmlFor="modal_sesi" value="Shift Piket" className="text-xs font-semibold text-[#111C2D]" />
+                        <div className="mt-1 grid grid-cols-2 gap-2">
+                            {[
+                                { value: 'pagi', label: 'Sesi Pagi' },
+                                { value: 'siang', label: 'Sesi Siang' },
+                            ].map((opt) => (
+                                <button
+                                    key={opt.value}
+                                    type="button"
+                                    onClick={() => setData('sesi', opt.value)}
+                                    className={`px-3 py-2 rounded-[8px] border text-xs font-semibold transition ${
+                                        data.sesi === opt.value
+                                            ? 'bg-[#002114] text-white border-[#002114]'
+                                            : 'bg-[#E8EEFF] text-[#111C2D] border-[#C5CEE3] hover:bg-white'
+                                    }`}
+                                >
+                                    {opt.label}
+                                </button>
+                            ))}
+                        </div>
+                        <InputError message={errors.sesi} className="mt-1" />
+                    </div>
+
                     {/* Pilih Guru Piket */}
                     <div>
                         <InputLabel htmlFor="modal_user_id" value="Pilih Guru Piket" className="text-xs font-semibold text-[#111C2D]" />
@@ -436,14 +484,14 @@ export default function Index({
                         >
                             <option value="">-- Pilih Guru Ber-role guru_piket --</option>
                             {daftarGuruPiket.map((guru) => {
-                                const isAlreadyAssigned = assignedUserIdsForActiveDay.includes(guru.id) && Number(data.hari) === Number(selectedDayTab);
+                                const isAlreadyAssigned = assignedUserIdsForModalSlot.includes(guru.id);
                                 return (
                                     <option
                                         key={guru.id}
                                         value={guru.id}
                                         disabled={isAlreadyAssigned}
                                     >
-                                        {guru.nama} ({guru.username}) - WA: {guru.no_wa} {isAlreadyAssigned ? '[Sudah ditugaskan hari ini]' : ''}
+                                        {guru.nama} ({guru.username}) - WA: {guru.no_wa} {isAlreadyAssigned ? '[Sudah ditugaskan pada shift ini]' : ''}
                                     </option>
                                 );
                             })}

@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Table('guru_piket')]
-#[Fillable(['user_id', 'hari', 'tahun_ajaran_id'])]
+#[Fillable(['user_id', 'hari', 'sesi', 'tahun_ajaran_id'])]
 class GuruPiket extends Model
 {
     protected function casts(): array

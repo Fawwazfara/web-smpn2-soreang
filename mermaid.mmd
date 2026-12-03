@@ -13,7 +13,7 @@
 %% - Blast WA real-time saat status A/S/I ditandai, dedupe 1x per murid per hari (log di NOTIFIKASI_WA).
 %% - Unique: ABSEN_GURU(sesi_id, guru_id), ABSEN_SISWA(sesi_id, siswa_id), ABSEN_HARIAN(user_id, tanggal),
 %%   JADWAL_SLOT(versi_id, hari, jam_pelajaran_id, kelas_id), HARI_LIBUR(tanggal),
-%%   GURU_PIKET(user_id, hari, tahun_ajaran_id), KODE_PENGGANTI(kode).
+%%   GURU_PIKET(user_id, hari, tahun_ajaran_id, sesi), KODE_PENGGANTI(kode).
 
 erDiagram
     USERS {
@@ -35,6 +35,7 @@ erDiagram
         bigint id PK
         bigint user_id FK
         int hari "1=Senin .. 6=Sabtu"
+        string sesi "pagi atau siang"
         bigint tahun_ajaran_id FK
     }
 

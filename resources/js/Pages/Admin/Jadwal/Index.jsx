@@ -65,6 +65,7 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
     const [importSesi, setImportSesi] = useState(selectedSesi || 'pagi');
     const [importFile, setImportFile] = useState(null);
     const [importReplace, setImportReplace] = useState(true);
+    const [importAllowCombined, setImportAllowCombined] = useState(false);
     const [importProcessing, setImportProcessing] = useState(false);
 
     const versionForm = useForm({
@@ -86,6 +87,7 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
     const bulkCopyForm = useForm({
         source_kelas_id: '',
         target_kelas_ids: [],
+        izinkan_kelas_gabungan: false,
     });
 
     const slotForm = useForm({
@@ -95,6 +97,7 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
         mapel_id: '',
         guru_id: '',
         durasi: 1,
+        izinkan_kelas_gabungan: false,
     });
 
     const openCreateVersion = () => {
@@ -170,6 +173,7 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
         bulkCopyForm.setData({
             source_kelas_id: selectedKelasFilter || kelasList[0]?.id || '',
             target_kelas_ids: [],
+            izinkan_kelas_gabungan: false,
         });
         bulkCopyForm.clearErrors();
         setShowBulkCopyModal(true);
@@ -180,6 +184,7 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
         setImportSesi(selectedSesi || 'pagi');
         setImportFile(null);
         setImportReplace(true);
+        setImportAllowCombined(false);
         setShowImportModal(true);
     };
 
@@ -193,6 +198,7 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
         if (importKelasId) formData.append('kelas_id', importKelasId);
         if (importSesi) formData.append('sesi', importSesi);
         formData.append('replace_existing', importReplace ? '1' : '0');
+        formData.append('izinkan_kelas_gabungan', importAllowCombined ? '1' : '0');
 
         setImportProcessing(true);
         router.post(route('jadwal.import', selectedVersion.id), formData, {
@@ -221,7 +227,7 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
     };
 
     // Compute available durasi options for the modal
-    const getAvailableDurasiOptions = useCallback((hari, jamId, kelasId, currentDurasi = 1, currentMapelId = null, currentGuruId = null) => {
+    const getAvailableDurasiOptions = useCallback((hari, jamId, kelasId, currentDurasi = 1, currentMapelId = null, currentGuruId = null, allowCombined = false) => {
         const fullJamList = (allJamList && allJamList.length > 0) ? allJamList : jamList;
         const jam = fullJamList.find(j => j.id === jamId);
         if (!jam) return [{ value: 1, label: '1 jam pelajaran', disabled: false }];
@@ -239,6 +245,7 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
             const wouldExceed = d > maxPossibleDurasi;
             
             let hasConflict = false;
+            let teacherConflictNote = null;
             let conflictReason = '';
             
             if (!wouldExceed) {
@@ -266,9 +273,12 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
                                 ((s.jamPelajaran?.jam_ke === checkJam.jam_ke) || (s.jam_pelajaran_id === checkJam.id))
                             );
                             if (teacherConflict) {
-                                hasConflict = true;
-                                conflictReason = `Guru bentrok di Jam ke-${checkJam.jam_ke}`;
-                                break;
+                                teacherConflictNote = `Kelas gabungan (${teacherConflict.kelas?.nama || 'kelas lain'} di Jam ke-${checkJam.jam_ke})`;
+                                if (!allowCombined) {
+                                    hasConflict = true;
+                                    conflictReason = `Guru bentrok di Jam ke-${checkJam.jam_ke}`;
+                                    break;
+                                }
                             }
                         }
                     }
@@ -279,7 +289,7 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
                 value: d,
                 label: `${d} jam pelajaran${d === 1 ? '' : ` (sampai Jam ke-${jam.jam_ke + d - 1})`}`,
                 disabled: wouldExceed || hasConflict,
-                conflictReason: hasConflict ? conflictReason : null,
+                conflictReason: hasConflict ? conflictReason : teacherConflictNote,
             });
         }
         
@@ -301,6 +311,7 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
                 mapel_id: existingSlot.mapel_id,
                 guru_id: existingSlot.guru_id || '',
                 durasi: existingSlot.durasi || 1,
+                izinkan_kelas_gabungan: false,
             });
         } else {
             setEditingCell({ hari, jam_pelajaran_id: jamId, kelas_id: kelasId, isEdit: false });
@@ -311,6 +322,7 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
                 mapel_id: mapelList[0]?.id || '',
                 guru_id: '',
                 durasi: 1,
+                izinkan_kelas_gabungan: false,
             });
         }
         setShowSlotModal(true);
@@ -327,6 +339,7 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
             mapel_id: slotForm.data.mapel_id,
             guru_id: slotForm.data.guru_id || null,
             durasi: Number(slotForm.data.durasi) || 1,
+            izinkan_kelas_gabungan: Boolean(slotForm.data.izinkan_kelas_gabungan),
         };
 
         router.post(route('jadwal.slot.store', selectedVersion.id), data, {
@@ -659,6 +672,17 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
                             </div>
                         </div>
 
+                        <div className="px-4 sm:px-5 py-2.5 bg-amber-50/90 border-b border-amber-200/80 flex flex-wrap items-center justify-between gap-2 text-[11px] text-amber-900">
+                            <span className="font-semibold">
+                                ☕ Jam Istirahat Resmi (di luar nomor Jam Pelajaran):
+                            </span>
+                            <span className="font-mono">
+                                {selectedSesi === 'pagi'
+                                    ? 'Senin 08:50–09:15 (setelah Jam ke-5) • Sel–Jum 09:00–09:25 (setelah Jam ke-5)'
+                                    : 'Sen, Sel, Kam 15:05–15:30 (setelah Jam ke-6) • Rab, Jum 15:05–15:30 (setelah Jam ke-5)'}
+                            </span>
+                        </div>
+
                         <div className="overflow-x-auto p-4 sm:p-5">
                             <table className="w-full h-px text-left border-collapse border border-[#C5CEE3]/70">
                                 <thead>
@@ -674,8 +698,18 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
                                 </thead>
                                 <tbody className="text-xs">
                                     {matrixJamRows.map(jam => {
+                                        const isPreBreakRow =
+                                            (selectedSesi === 'pagi' && jam.jam_ke === 5) ||
+                                            (selectedSesi === 'siang' && jam.jam_ke === 6);
                                         return (
-                                            <tr key={jam.jam_ke} className="hover:bg-slate-50/80 border-b border-[#C5CEE3]/60">
+                                            <tr
+                                                key={jam.jam_ke}
+                                                className={`hover:bg-slate-50/80 ${
+                                                    isPreBreakRow
+                                                        ? 'border-b-4 border-amber-300/80'
+                                                        : 'border-b border-[#C5CEE3]/60'
+                                                }`}
+                                            >
                                                 <td className="p-2.5 text-center font-bold text-slate-700 bg-slate-50/80 sticky left-0 z-20 w-20 border-r border-[#C5CEE3]/70">
                                                     Jam ke-{jam.jam_ke}
                                                 </td>
@@ -886,7 +920,8 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
                                     editingCell.kelas_id,
                                     slotForm.data.durasi,
                                     slotForm.data.mapel_id,
-                                    slotForm.data.guru_id
+                                    slotForm.data.guru_id,
+                                    slotForm.data.izinkan_kelas_gabungan
                                 );
                                 return options.map(opt => (
                                     <option key={opt.value} value={opt.value} disabled={opt.disabled}>
@@ -895,8 +930,20 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
                                 ));
                             })()}
                         </select>
-                        <p className="text-[10px] text-slate-500 mt-1">Jika {'>'}1, slot berikutnya akan terisi otomatis mapel & guru yang sama. Opsi disabled = melewati jam terakhir atau bentrok jadwal/guru.</p>
+                        <p className="text-[10px] text-slate-500 mt-1">Jika {'>'}1, slot berikutnya akan terisi otomatis mapel &amp; guru yang sama.</p>
                     </div>
+
+                    <label className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-xs text-amber-900 cursor-pointer">
+                        <input
+                            type="checkbox"
+                            checked={slotForm.data.izinkan_kelas_gabungan}
+                            onChange={(e) => slotForm.setData('izinkan_kelas_gabungan', e.target.checked)}
+                            className="mt-0.5 rounded border-amber-300 text-[#006C4A] focus:ring-[#006C4A]"
+                        />
+                        <span>
+                            <strong>Izinkan kelas gabungan</strong> (centang jika 1 guru mengajar 2 kelas bersamaan pada jam yang sama, misal di masjid / ruang gabungan).
+                        </span>
+                    </label>
 
                     <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
                         <SecondaryButton type="button" onClick={() => setShowSlotModal(false)}>
@@ -1072,6 +1119,18 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
                         <InputError message={bulkCopyForm.errors.target_kelas_ids} className="mt-1" />
                     </div>
 
+                    <label className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-xs text-amber-900 cursor-pointer">
+                        <input
+                            type="checkbox"
+                            checked={bulkCopyForm.data.izinkan_kelas_gabungan}
+                            onChange={(e) => bulkCopyForm.setData('izinkan_kelas_gabungan', e.target.checked)}
+                            className="mt-0.5 rounded border-amber-300 text-[#006C4A] focus:ring-[#006C4A]"
+                        />
+                        <span>
+                            <strong>Izinkan kelas gabungan</strong> (centang jika jadwal disalin untuk kelas yang diajar bersamaan oleh guru yang sama).
+                        </span>
+                    </label>
+
                     <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
                         <SecondaryButton type="button" onClick={() => { setShowBulkCopyModal(false); bulkCopyForm.reset(); }}>
                             Batal
@@ -1148,15 +1207,26 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
                         </p>
                     </div>
 
-                    <label className="flex items-center gap-2 text-xs text-[#111C2D] cursor-pointer">
-                        <input
-                            type="checkbox"
-                            checked={importReplace}
-                            onChange={(e) => setImportReplace(e.target.checked)}
-                            className="rounded border-[#C5CEE3] text-[#006C4A] focus:ring-[#006C4A]"
-                        />
-                        <span>Timpa slot kelas yang sudah terisi jika jam sama</span>
-                    </label>
+                    <div className="space-y-2">
+                        <label className="flex items-center gap-2 text-xs text-[#111C2D] cursor-pointer">
+                            <input
+                                type="checkbox"
+                                checked={importReplace}
+                                onChange={(e) => setImportReplace(e.target.checked)}
+                                className="rounded border-[#C5CEE3] text-[#006C4A] focus:ring-[#006C4A]"
+                            />
+                            <span>Timpa slot kelas yang sudah terisi jika jam sama</span>
+                        </label>
+                        <label className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50/70 p-2.5 text-xs text-amber-900 cursor-pointer">
+                            <input
+                                type="checkbox"
+                                checked={importAllowCombined}
+                                onChange={(e) => setImportAllowCombined(e.target.checked)}
+                                className="mt-0.5 rounded border-amber-300 text-[#006C4A] focus:ring-[#006C4A]"
+                            />
+                            <span><strong>Izinkan kelas gabungan</strong> (1 guru mengajar lebih dari 1 kelas pada jam yang sama).</span>
+                        </label>
+                    </div>
 
                     <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
                         <SecondaryButton type="button" onClick={() => setShowImportModal(false)}>

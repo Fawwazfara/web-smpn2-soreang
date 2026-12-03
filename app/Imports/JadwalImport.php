@@ -40,6 +40,7 @@ class JadwalImport implements SkipsEmptyRows, ToCollection, WithHeadingRow
         protected ?int $defaultKelasId = null,
         protected ?string $defaultSesi = null,
         protected bool $replaceExisting = true,
+        protected bool $allowCombinedClasses = false,
     ) {
         foreach (Kelas::query()->with('tahunAjaran:id,aktif')->get(['id', 'nama', 'tahun_ajaran_id']) as $k) {
             $key = $this->normalizeKey($k->nama);
@@ -167,7 +168,7 @@ class JadwalImport implements SkipsEmptyRows, ToCollection, WithHeadingRow
                 }
             }
 
-            if ($guruId !== null) {
+            if ($guruId !== null && ! $this->allowCombinedClasses) {
                 $teacherConflict = JadwalSlot::query()
                     ->where('versi_id', $this->versi->id)
                     ->where('hari', $hari)

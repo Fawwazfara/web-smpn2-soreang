@@ -39,6 +39,7 @@ class GuruPiketController extends Controller
                 ->with(['user:id,nama,username,no_wa,role,aktif'])
                 ->where('tahun_ajaran_id', $selectedTahunAjaran->id)
                 ->orderBy('hari')
+                ->orderBy('sesi')
                 ->orderBy('id')
                 ->get();
         }

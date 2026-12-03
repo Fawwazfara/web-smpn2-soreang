@@ -110,6 +110,7 @@ class JadwalSayaController extends Controller
                         ->where('role', 'guru_piket');
                 })
                 ->with(['user:id,nama,username,no_wa,role,aktif'])
+                ->orderBy('sesi')
                 ->get();
 
             $piketHariIni = $guruPiketList->map(function ($item) {
@@ -126,6 +127,7 @@ class JadwalSayaController extends Controller
                 return [
                     'id' => $item->id,
                     'hari' => $item->hari,
+                    'sesi' => $item->sesi ?? 'pagi',
                     'user' => $userPiket ? [
                         'id' => $userPiket->id,
                         'nama' => $userPiket->nama,

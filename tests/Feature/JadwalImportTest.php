@@ -165,5 +165,48 @@ class JadwalImportTest extends TestCase
 
         $this->assertSame(0, JadwalSlot::where('versi_id', $versi->id)->count());
     }
+
+    public function test_import_allows_combined_classes_when_flag_enabled(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $guru = User::factory()->create(['role' => 'guru', 'username' => '19880102', 'nama' => 'Bu Lilih']);
+
+        $ta = TahunAjaran::create([
+            'nama' => '2026/2027',
+            'semester' => 'Ganjil',
+            'tanggal_mulai' => '2026-07-01',
+            'tanggal_selesai' => '2026-12-31',
+            'aktif' => true,
+        ]);
+
+        $kelas8c = Kelas::create(['nama' => '8C', 'tingkat' => 8, 'tahun_ajaran_id' => $ta->id]);
+        $kelas8d = Kelas::create(['nama' => '8D', 'tingkat' => 8, 'tahun_ajaran_id' => $ta->id]);
+        Mapel::create(['kode' => 'MTK', 'nama' => 'Matematika', 'kelompok_kurikulum' => 'Kelompok A (Wajib)']);
+        JamPelajaran::create(['sesi' => 'pagi', 'hari' => 1, 'jam_ke' => 1, 'mulai' => '07:00:00', 'selesai' => '07:30:00', 'jenis_kegiatan' => 'kbm']);
+
+        $versi = JadwalVersi::create([
+            'nama' => 'Aktif Gabungan',
+            'berlaku_mulai' => '2026-07-01',
+            'berlaku_sampai' => '2026-12-31',
+            'status' => 'aktif',
+        ]);
+
+        $file = $this->makeXlsxUpload([
+            ['HARI', 'JAM_KE', 'SESI', 'KELAS', 'MAPEL', 'GURU'],
+            ['Senin', '1', 'pagi', '8C', 'MTK', '19880102'],
+            ['Senin', '1', 'pagi', '8D', 'MTK', '19880102'],
+        ]);
+
+        $this->actingAs($admin)
+            ->post(route('jadwal.import', $versi->id), [
+                'file' => $file,
+                'izinkan_kelas_gabungan' => true,
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('jadwal_slot', ['versi_id' => $versi->id, 'kelas_id' => $kelas8c->id, 'guru_id' => $guru->id]);
+        $this->assertDatabaseHas('jadwal_slot', ['versi_id' => $versi->id, 'kelas_id' => $kelas8d->id, 'guru_id' => $guru->id]);
+    }
 }
 

@@ -203,10 +203,12 @@ class JadwalController extends Controller
             'source_kelas_id' => ['required', 'exists:kelas,id'],
             'target_kelas_ids' => ['required', 'array', 'min:1'],
             'target_kelas_ids.*' => ['exists:kelas,id'],
+            'izinkan_kelas_gabungan' => ['sometimes', 'boolean'],
         ]);
 
         $sourceKelasId = $validated['source_kelas_id'];
         $targetKelasIds = $validated['target_kelas_ids'];
+        $allowCombined = $request->boolean('izinkan_kelas_gabungan');
 
         // Remove source kelas from targets if present
         $targetKelasIds = array_filter($targetKelasIds, fn($id) => $id != $sourceKelasId);
@@ -254,7 +256,7 @@ class JadwalController extends Controller
                 }
 
                 // Check teacher conflict
-                if ($slot->guru_id) {
+                if ($slot->guru_id && ! $allowCombined) {
                     $teacherConflict = JadwalSlot::where('versi_id', $jadwalVersi->id)
                         ->where('hari', $slot->hari)
                         ->where('jam_pelajaran_id', $slot->jam_pelajaran_id)
@@ -344,6 +346,7 @@ class JadwalController extends Controller
             'mapel_id' => ['required', 'exists:mapel,id'],
             'guru_id' => ['nullable', 'exists:users,id'],
             'durasi' => ['sometimes', 'integer', 'min:1', 'max:4'],
+            'izinkan_kelas_gabungan' => ['sometimes', 'boolean'],
         ]);
 
         $durasi = $validated['durasi'] ?? 1;
@@ -379,7 +382,7 @@ class JadwalController extends Controller
         }
 
         // Check teacher conflict for ALL periods this slot spans
-        if ($validated['guru_id']) {
+        if ($validated['guru_id'] && ! $request->boolean('izinkan_kelas_gabungan')) {
             $teacherConflict = JadwalSlot::where('versi_id', $jadwalVersi->id)
                 ->where('hari', $validated['hari'])
                 ->whereIn('jam_pelajaran_id', $jamIds)
@@ -599,6 +602,7 @@ class JadwalController extends Controller
             'kelas_id' => ['nullable', 'integer', 'exists:kelas,id'],
             'sesi' => ['nullable', Rule::in(['pagi', 'siang'])],
             'replace_existing' => ['nullable', 'boolean'],
+            'izinkan_kelas_gabungan' => ['nullable', 'boolean'],
         ]);
 
         $import = new JadwalImport(
@@ -606,6 +610,7 @@ class JadwalController extends Controller
             defaultKelasId: isset($validated['kelas_id']) ? (int) $validated['kelas_id'] : null,
             defaultSesi: $validated['sesi'] ?? null,
             replaceExisting: $request->boolean('replace_existing', true),
+            allowCombinedClasses: $request->boolean('izinkan_kelas_gabungan', false),
         );
 
         Excel::import($import, $request->file('file'));

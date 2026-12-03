@@ -198,5 +198,48 @@ class AdminGuruPiketTest extends TestCase
             'id' => $piket->id,
         ]);
     }
+
+    public function test_admin_can_assign_pagi_and_siang_piket_on_same_day(): void
+    {
+        $guruSiang = User::factory()->create([
+            'role' => 'guru_piket',
+            'aktif' => true,
+            'no_wa' => '081299988877',
+        ]);
+
+        $this->actingAs($this->admin)->post(route('admin.guru-piket.store'), [
+            'tahun_ajaran_id' => $this->tahunAjaran->id,
+            'hari' => 1,
+            'sesi' => 'pagi',
+            'user_id' => $this->guruPiket->id,
+        ])->assertRedirect();
+
+        $this->actingAs($this->admin)->post(route('admin.guru-piket.store'), [
+            'tahun_ajaran_id' => $this->tahunAjaran->id,
+            'hari' => 1,
+            'sesi' => 'siang',
+            'user_id' => $guruSiang->id,
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('guru_piket', [
+            'hari' => 1,
+            'sesi' => 'pagi',
+            'user_id' => $this->guruPiket->id,
+        ]);
+
+        $this->assertDatabaseHas('guru_piket', [
+            'hari' => 1,
+            'sesi' => 'siang',
+            'user_id' => $guruSiang->id,
+        ]);
+
+        // Duplicate same user + same shift must fail
+        $this->actingAs($this->admin)->post(route('admin.guru-piket.store'), [
+            'tahun_ajaran_id' => $this->tahunAjaran->id,
+            'hari' => 1,
+            'sesi' => 'siang',
+            'user_id' => $guruSiang->id,
+        ])->assertSessionHasErrors('user_id');
+    }
 }
 

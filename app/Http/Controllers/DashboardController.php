@@ -450,6 +450,7 @@ class DashboardController extends Controller
                         ->where('no_wa', '!=', '');
                 })
                 ->with(['user:id,nama,username,no_wa,role,aktif'])
+                ->orderBy('sesi')
                 ->get()
                 ->map(function ($gp) {
                     $user = $gp->user;
@@ -466,6 +467,7 @@ class DashboardController extends Controller
                         'no_wa' => $user->no_wa,
                         'wa_phone' => $cleanWa,
                         'hari' => $gp->hari,
+                        'sesi' => $gp->sesi ?? 'pagi',
                     ];
                 })
             : [];
