@@ -211,8 +211,8 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
     };
 
     const deleteSlot = (slotId) => {
-        if (selectedVersion?.status === 'aktif') {
-            alert('Versi jadwal yang sudah AKTIF tidak dapat diedit. Silakan buat versi baru (Draf) untuk melakukan perubahan.');
+        if (selectedVersion?.status === 'arsip') {
+            alert('Versi jadwal arsip tidak dapat diubah.');
             return;
         }
         if (confirm('Hapus slot pelajaran ini?')) {
@@ -287,8 +287,8 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
     }, [jamList, allJamList, slots, editingCell]);
 
     const openSlotModal = (hari, jamId, kelasId, existingSlot = null) => {
-        if (selectedVersion?.status === 'aktif') {
-            alert('Versi jadwal yang sudah AKTIF tidak dapat diedit. Silakan buat versi baru (Draf) untuk melakukan perubahan.');
+        if (selectedVersion?.status === 'arsip') {
+            alert('Versi jadwal arsip tidak dapat diubah.');
             return;
         }
         
@@ -449,7 +449,7 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
                                 Generate Sesi Harian
                             </PrimaryButton>
                         )}
-                        {selectedVersion && selectedVersion.status === 'draf' && (
+                        {selectedVersion && selectedVersion.status !== 'arsip' && (
                             <>
                                 <SecondaryButton onClick={openImportModal} className="text-xs">
                                     Import Excel
@@ -591,10 +591,8 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
                             </div>
                             {selectedVersion.status === 'aktif' && (
                                 <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-medium">
-                                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                                    </svg>
-                                    <span>Versi AKTIF - Hanya Baca (Buat versi baru untuk edit)</span>
+                                    <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                                    <span>Jadwal Aktif — Perubahan slot langsung tersimpan</span>
                                 </div>
                             )}
                         </div>
@@ -1094,7 +1092,7 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
                                 Import Jadwal KBM (Excel / CSV)
                             </h2>
                             <p className="text-xs text-slate-500 mt-0.5">
-                                Impor slot jadwal ke versi draf <strong>{selectedVersion?.nama}</strong>. Mendukung 1 kelas atau banyak kelas sekaligus via kolom KELAS.
+                                Impor slot jadwal ke versi <strong>{selectedVersion?.nama}</strong>. Mendukung 1 kelas atau banyak kelas sekaligus via kolom KELAS.
                             </p>
                         </div>
                         <a

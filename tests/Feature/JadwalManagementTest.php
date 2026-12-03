@@ -274,4 +274,30 @@ class JadwalManagementTest extends TestCase
         $this->assertSame(1, Sesi::count());
         $this->assertStringStartsWith('2026-11-06', (string) Sesi::first()->tanggal);
     }
+
+    public function test_admin_can_edit_and_delete_slot_directly_on_active_version(): void
+    {
+        $versi = JadwalVersi::create([
+            'nama' => 'Versi Aktif Langsung',
+            'berlaku_mulai' => '2026-11-01',
+            'berlaku_sampai' => '2026-12-31',
+            'status' => 'aktif',
+        ]);
+
+        $this->actingAs($this->admin)->post(route('jadwal.slot.store', $versi->id), [
+            'hari' => 1,
+            'jam_pelajaran_id' => $this->jamPelajaran->id,
+            'kelas_id' => $this->kelas->id,
+            'mapel_id' => $this->mapel->id,
+            'guru_id' => $this->guru->id,
+        ])->assertRedirect();
+
+        $slot = JadwalSlot::where('versi_id', $versi->id)->firstOrFail();
+
+        $this->actingAs($this->admin)
+            ->delete(route('jadwal.slot.destroy', $slot->id))
+            ->assertRedirect();
+
+        $this->assertDatabaseMissing('jadwal_slot', ['id' => $slot->id]);
+    }
 }

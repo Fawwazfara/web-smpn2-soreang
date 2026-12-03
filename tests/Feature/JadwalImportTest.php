@@ -110,14 +110,51 @@ class JadwalImportTest extends TestCase
         ]);
     }
 
-    public function test_cannot_import_jadwal_into_active_version(): void
+    public function test_admin_can_import_jadwal_into_active_version_directly(): void
     {
         $admin = User::factory()->admin()->create();
+        $ta = TahunAjaran::create([
+            'nama' => '2026/2027',
+            'semester' => 'Ganjil',
+            'tanggal_mulai' => '2026-07-01',
+            'tanggal_selesai' => '2026-12-31',
+            'aktif' => true,
+        ]);
+        $kelas = Kelas::create(['nama' => '7A', 'tingkat' => 7, 'tahun_ajaran_id' => $ta->id]);
+        Mapel::create(['kode' => 'MTK', 'nama' => 'Matematika', 'kelompok_kurikulum' => 'Kelompok A (Wajib)']);
+        JamPelajaran::create(['sesi' => 'pagi', 'hari' => 1, 'jam_ke' => 1, 'mulai' => '07:00:00', 'selesai' => '07:30:00', 'jenis_kegiatan' => 'kbm']);
+
         $versi = JadwalVersi::create([
             'nama' => 'Aktif Versi',
             'berlaku_mulai' => '2026-07-01',
             'berlaku_sampai' => '2026-12-31',
             'status' => 'aktif',
+        ]);
+
+        $file = $this->makeXlsxUpload([
+            ['HARI', 'JAM_KE', 'SESI', 'KELAS', 'MAPEL'],
+            ['Senin', '1', 'pagi', '7A', 'MTK'],
+        ]);
+
+        $this->actingAs($admin)
+            ->post(route('jadwal.import', $versi->id), ['file' => $file])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('jadwal_slot', [
+            'versi_id' => $versi->id,
+            'kelas_id' => $kelas->id,
+        ]);
+    }
+
+    public function test_cannot_import_jadwal_into_archived_version(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $versi = JadwalVersi::create([
+            'nama' => 'Arsip Versi',
+            'berlaku_mulai' => '2025-07-01',
+            'berlaku_sampai' => '2025-12-31',
+            'status' => 'arsip',
         ]);
 
         $file = UploadedFile::fake()->create('jadwal.xlsx', 10);

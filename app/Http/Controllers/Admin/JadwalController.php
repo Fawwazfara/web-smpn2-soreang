@@ -195,9 +195,8 @@ class JadwalController extends Controller
      */
     public function bulkCopySlots(Request $request, JadwalVersi $jadwalVersi): RedirectResponse
     {
-        // Prevent editing aktif version
-        if ($jadwalVersi->status === 'aktif') {
-            return back()->with('error', 'Versi jadwal yang sudah AKTIF tidak dapat diedit. Silakan buat versi baru (Draf) untuk melakukan perubahan.');
+        if ($jadwalVersi->status === 'arsip') {
+            return back()->with('error', 'Versi jadwal arsip tidak dapat diubah.');
         }
 
         $validated = $request->validate([
@@ -335,9 +334,8 @@ class JadwalController extends Controller
      */
     public function storeSlot(Request $request, JadwalVersi $jadwalVersi): RedirectResponse
     {
-        // Prevent editing aktif version
-        if ($jadwalVersi->status === 'aktif') {
-            return back()->with('error', 'Versi jadwal yang sudah AKTIF tidak dapat diedit. Silakan buat versi baru (Draf) untuk melakukan perubahan.');
+        if ($jadwalVersi->status === 'arsip') {
+            return back()->with('error', 'Versi jadwal arsip tidak dapat diubah.');
         }
         $validated = $request->validate([
             'hari' => ['required', 'integer', 'min:1', 'max:5'],
@@ -451,9 +449,8 @@ class JadwalController extends Controller
      */
     public function destroySlot(JadwalSlot $jadwalSlot): RedirectResponse
     {
-        // Prevent editing aktif version
-        if ($jadwalSlot->versi->status === 'aktif') {
-            return back()->with('error', 'Versi jadwal yang sudah AKTIF tidak dapat diedit. Silakan buat versi baru (Draf) untuk melakukan perubahan.');
+        if ($jadwalSlot->versi->status === 'arsip') {
+            return back()->with('error', 'Versi jadwal arsip tidak dapat diubah.');
         }
         $versiId = $jadwalSlot->versi_id;
         $hari = $jadwalSlot->hari;
@@ -589,12 +586,12 @@ class JadwalController extends Controller
     }
 
     /**
-     * Import jadwal slots from Excel/CSV into a draft schedule version.
+     * Import jadwal slots from Excel/CSV into a schedule version.
      */
     public function import(Request $request, JadwalVersi $jadwalVersi): RedirectResponse
     {
-        if ($jadwalVersi->status === 'aktif') {
-            return back()->with('error', 'Versi jadwal yang sudah AKTIF tidak dapat diedit. Buat versi draf baru untuk import jadwal.');
+        if ($jadwalVersi->status === 'arsip') {
+            return back()->with('error', 'Versi jadwal arsip tidak dapat diubah.');
         }
 
         $validated = $request->validate([
