@@ -457,8 +457,8 @@ export default function Index({
                     <section className="flex flex-col gap-space-lg">
                         {/* Top Action Bar */}
                         <div className="bg-surface-container-lowest p-space-md rounded-xl border border-outline-variant/40 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-space-md shadow-sm">
-                            <div className="flex flex-1 items-center gap-space-md max-w-xl">
-                                <div className="relative flex-1">
+                            <div className="flex flex-col sm:flex-row flex-1 items-stretch sm:items-center gap-space-md max-w-2xl">
+                                <div className="relative flex-1 min-w-[200px]">
                                     <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[18px]">
                                         search
                                     </span>
@@ -474,9 +474,9 @@ export default function Index({
                                         }
                                     />
                                 </div>
-                                <div className="relative min-w-[200px]">
+                                <div className="relative min-w-[240px]">
                                     <select
-                                        className="w-full h-10 px-3 pr-8 bg-surface-container-low border border-outline-variant/60 rounded-lg text-sm text-on-surface appearance-none focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-[border-color,box-shadow] duration-150 cursor-pointer"
+                                        className="w-full h-10 px-3 pr-9 bg-none bg-surface-container-low border border-outline-variant/60 rounded-lg text-sm text-on-surface appearance-none focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-[border-color,box-shadow] duration-150 cursor-pointer"
                                         value={kelompokFilter}
                                         onChange={(e) =>
                                             setKelompokFilter(
@@ -540,7 +540,7 @@ export default function Index({
                                                 Guru Pengampu
                                             </th>
                                             <th
-                                                className="py-space-md px-space-lg text-xs text-secondary uppercase tracking-wider font-semibold w-72"
+                                                className="py-space-md px-space-lg text-xs text-secondary uppercase tracking-wider font-semibold min-w-[230px] whitespace-nowrap"
                                                 scope="col"
                                             >
                                                 Kelompok Kurikulum
@@ -636,9 +636,9 @@ export default function Index({
                                                                     </span>
                                                                 )}
                                                             </td>
-                                                            <td className="py-space-md px-space-lg text-secondary">
+                                                            <td className="py-space-md px-space-lg text-secondary whitespace-nowrap">
                                                                 <span
-                                                                    className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border ${getKelompokBadgeClass(item.kelompok_kurikulum)}`}
+                                                                    className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium border whitespace-nowrap ${getKelompokBadgeClass(item.kelompok_kurikulum)}`}
                                                                 >
                                                                     {item.kelompok_kurikulum ||
                                                                         'Kelompok A (Wajib)'}
@@ -946,9 +946,9 @@ export default function Index({
 
                 {/* MODAL DIALOG: TAMBAH / UBAH MATA PELAJARAN */}
                 <Modal show={mapelModalOpen} onClose={closeMapelModal} maxWidth="lg">
-                    <div className="bg-surface-container-lowest rounded-xl border border-outline-variant/60 shadow-xl overflow-hidden">
+                    <div className="bg-surface-container-lowest">
                         {/* Modal Header */}
-                        <div className="px-space-lg py-space-md border-b border-outline-variant/40 flex items-center justify-between bg-surface-container-lowest">
+                        <div className="px-6 py-4 border-b border-outline-variant/40 flex items-center justify-between bg-surface-container-lowest">
                             <div className="flex items-center gap-space-sm">
                                 <div className="w-7 h-7 rounded-lg bg-emerald-50 text-primary flex items-center justify-center">
                                     <span className="material-symbols-outlined text-[18px]">
@@ -975,7 +975,7 @@ export default function Index({
                         {/* Modal Form */}
                         <form
                             onSubmit={submitMapel}
-                            className="p-space-lg flex flex-col gap-space-md"
+                            className="p-6 flex flex-col gap-4"
                         >
                             {/* Kode Mapel */}
                             <div className="flex flex-col gap-1.5">
@@ -1042,7 +1042,7 @@ export default function Index({
                                 <div className="relative">
                                     <select
                                         id="select-kelompok"
-                                        className="w-full h-10 px-3 pr-8 bg-surface-container-lowest border border-outline-variant rounded-lg text-sm text-on-surface appearance-none focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-[border-color,box-shadow] duration-150 cursor-pointer"
+                                        className="w-full h-10 px-3 pr-9 bg-none bg-surface-container-lowest border border-outline-variant rounded-lg text-sm text-on-surface appearance-none focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-[border-color,box-shadow] duration-150 cursor-pointer"
                                         required
                                         value={mapelForm.data.kelompok_kurikulum}
                                         onChange={(e) =>
@@ -1090,9 +1090,9 @@ export default function Index({
 
                 {/* MODAL DIALOG: TAMBAH / UBAH SLOT JAM PELAJARAN (REACT MODAL) */}
                 <Modal show={jamModalOpen} onClose={closeJamModal} maxWidth="lg">
-                    <div className="bg-surface-container-lowest rounded-xl border border-outline-variant/60 shadow-xl overflow-hidden">
+                    <div className="bg-surface-container-lowest">
                         {/* Modal Header */}
-                        <div className="px-space-lg py-space-md border-b border-outline-variant/40 flex items-center justify-between bg-surface-container-lowest">
+                        <div className="px-6 py-4 border-b border-outline-variant/40 flex items-center justify-between bg-surface-container-lowest">
                             <div className="flex items-center gap-space-sm">
                                 <div className="w-7 h-7 rounded-lg bg-emerald-50 text-primary flex items-center justify-center">
                                     <span className="material-symbols-outlined text-[18px]">
@@ -1119,7 +1119,7 @@ export default function Index({
                         {/* Modal Form */}
                         <form
                             onSubmit={submitJam}
-                            className="p-space-lg flex flex-col gap-space-md"
+                            className="p-6 flex flex-col gap-4"
                         >
                             {/* Overlap / General Error Alert */}
                             {(jamForm.errors.mulai || jamForm.errors.selesai) && (
@@ -1149,7 +1149,7 @@ export default function Index({
                                 <div className="relative">
                                     <select
                                         id="select-jam-sesi"
-                                        className="w-full h-10 px-3 pr-8 bg-surface-container-lowest border border-outline-variant rounded-lg text-sm text-on-surface appearance-none focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-[border-color,box-shadow] duration-150 cursor-pointer"
+                                        className="w-full h-10 px-3 pr-9 bg-none bg-surface-container-lowest border border-outline-variant rounded-lg text-sm text-on-surface appearance-none focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-[border-color,box-shadow] duration-150 cursor-pointer"
                                         required
                                         value={jamForm.data.sesi}
                                         onChange={(e) =>
@@ -1185,7 +1185,7 @@ export default function Index({
                                 <div className="relative">
                                     <select
                                         id="select-jam-hari"
-                                        className="w-full h-10 px-3 pr-8 bg-surface-container-lowest border border-outline-variant rounded-lg text-sm text-on-surface appearance-none focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-[border-color,box-shadow] duration-150 cursor-pointer"
+                                        className="w-full h-10 px-3 pr-9 bg-none bg-surface-container-lowest border border-outline-variant rounded-lg text-sm text-on-surface appearance-none focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-[border-color,box-shadow] duration-150 cursor-pointer"
                                         required
                                         value={jamForm.data.hari}
                                         onChange={(e) =>
@@ -1221,7 +1221,7 @@ export default function Index({
                                 <div className="relative">
                                     <select
                                         id="select-jenis-kegiatan"
-                                        className="w-full h-10 px-3 pr-8 bg-surface-container-lowest border border-outline-variant rounded-lg text-sm text-on-surface appearance-none focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-[border-color,box-shadow] duration-150 cursor-pointer"
+                                        className="w-full h-10 px-3 pr-9 bg-none bg-surface-container-lowest border border-outline-variant rounded-lg text-sm text-on-surface appearance-none focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-[border-color,box-shadow] duration-150 cursor-pointer"
                                         required
                                         value={jamForm.data.jenis_kegiatan}
                                         onChange={(e) =>

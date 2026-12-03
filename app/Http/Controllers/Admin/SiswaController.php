@@ -11,6 +11,8 @@ use App\Models\Siswa;
 use App\Models\TahunAjaran;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -66,14 +68,33 @@ class SiswaController extends Controller
 
     public function store(StoreSiswaRequest $request): RedirectResponse
     {
-        Siswa::create($request->validated());
+        $data = $request->validated();
+        unset($data['foto']);
+
+        if ($request->hasFile('foto')) {
+            $data['foto'] = $this->storeFoto($request->file('foto'), $data['nis']);
+        }
+
+        Siswa::create($data);
 
         return redirect()->route('admin.siswa.index');
     }
 
     public function update(UpdateSiswaRequest $request, Siswa $siswa): RedirectResponse
     {
-        $siswa->update($request->validated());
+        $data = $request->validated();
+        $hapusFoto = $request->boolean('hapus_foto');
+        unset($data['foto'], $data['hapus_foto']);
+
+        if ($request->hasFile('foto')) {
+            $this->deleteFotoFile($siswa->foto);
+            $data['foto'] = $this->storeFoto($request->file('foto'), $data['nis']);
+        } elseif ($hapusFoto) {
+            $this->deleteFotoFile($siswa->foto);
+            $data['foto'] = null;
+        }
+
+        $siswa->update($data);
 
         return redirect()->route('admin.siswa.index');
     }
@@ -93,9 +114,36 @@ class SiswaController extends Controller
             ]);
         }
 
+        $this->deleteFotoFile($siswa->foto);
         $siswa->delete();
 
         return redirect()->route('admin.siswa.index');
+    }
+
+    private function storeFoto(\Illuminate\Http\UploadedFile $file, string $nis): string
+    {
+        $filename = time() . '_' . Str::slug($nis) . '.' . $file->getClientOriginalExtension();
+        $destination = public_path('uploads/siswa');
+
+        if (! File::isDirectory($destination)) {
+            File::makeDirectory($destination, 0755, true, true);
+        }
+
+        $file->move($destination, $filename);
+
+        return '/uploads/siswa/' . $filename;
+    }
+
+    private function deleteFotoFile(?string $fotoPath): void
+    {
+        if (! $fotoPath || ! str_starts_with($fotoPath, '/uploads/siswa/')) {
+            return;
+        }
+
+        $fullPath = public_path(ltrim($fotoPath, '/'));
+        if (File::exists($fullPath)) {
+            File::delete($fullPath);
+        }
     }
 
     public function import(Request $request): RedirectResponse

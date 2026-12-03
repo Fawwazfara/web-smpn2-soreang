@@ -75,11 +75,12 @@ export default function Index({
             <header className="bg-[#143823] border-b border-[#002114] text-white shadow-md">
                 <div className="max-w-4xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
                     <Link href="/" className="flex items-center gap-3 group focus:outline-none">
-                        <div className="w-10 h-10 rounded-xl bg-[#002114] border border-[#82F5C1]/30 flex items-center justify-center text-white flex-shrink-0 motion-safe:group-hover:scale-105 transition-transform duration-150 ease-out">
-                            <svg className="w-5 h-5 text-[#82F5C1]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 14l9-5-9-5-9 5 9 5z" />
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" />
-                            </svg>
+                        <div className="w-10 h-10 rounded-xl bg-[#F5F8FF] p-1 border border-[#82F5C1]/30 flex items-center justify-center flex-shrink-0 motion-safe:group-hover:scale-105 transition-transform duration-150 ease-out">
+                            <img
+                                src="/images/logo-smpn2-soreang.png"
+                                alt="Logo SMPN 2 Soreang"
+                                className="w-full h-full object-contain"
+                            />
                         </div>
                         <div>
                             <span className="block font-extrabold text-base tracking-tight text-white group-hover:text-[#82F5C1] transition-colors">

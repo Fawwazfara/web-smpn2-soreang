@@ -359,8 +359,12 @@ export default function AuthenticatedLayout({ header, children }) {
                         href={route('dashboard')}
                         className="flex items-center gap-3 rounded-2xl bg-[#002114]/75 border border-white/10 px-3 py-2.5 hover:bg-[#002114] transition-colors duration-150"
                     >
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#82F5C1] text-[#002114]">
-                            <IconSchoolColumns className="w-5 h-5" />
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F5F8FF] p-1 border border-white/20">
+                            <img
+                                src="/images/logo-smpn2-soreang.png"
+                                alt="Logo SMPN 2 Soreang"
+                                className="h-full w-full object-contain"
+                            />
                         </div>
                         <div className="min-w-0">
                             <div className="text-[15px] font-extrabold tracking-tight text-white leading-none">

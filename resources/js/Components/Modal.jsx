@@ -31,7 +31,7 @@ export default function Modal({
             <Dialog
                 as="div"
                 id="modal"
-                className="fixed inset-0 z-50 flex items-center overflow-y-auto overscroll-contain px-4 py-6 sm:px-0"
+                className="fixed inset-0 z-50 overflow-y-auto overscroll-contain"
                 onClose={close}
             >
                 <TransitionChild
@@ -45,20 +45,22 @@ export default function Modal({
                     <div className="fixed inset-0 bg-[#111C2D]/50 backdrop-blur-[2px] transition-opacity" />
                 </TransitionChild>
 
-                <TransitionChild
-                    enter="ease-out duration-200"
-                    enterFrom="opacity-0 motion-safe:translate-y-3 motion-safe:scale-95"
-                    enterTo="opacity-100 translate-y-0 scale-100"
-                    leave="ease-in duration-150"
-                    leaveFrom="opacity-100 translate-y-0 scale-100"
-                    leaveTo="opacity-0 motion-safe:-translate-y-2 motion-safe:scale-95"
-                >
-                    <DialogPanel
-                        className={`relative z-10 mb-6 overflow-hidden rounded-[24px] border border-[#C5CEE3] bg-[#F5F8FF] shadow-border transition-[transform,opacity] sm:mx-auto sm:w-full ${maxWidthClass}`}
+                <div className="flex min-h-full items-center justify-center p-4 sm:p-6">
+                    <TransitionChild
+                        as="div"
+                        className={`w-full ${maxWidthClass}`}
+                        enter="ease-out duration-200"
+                        enterFrom="opacity-0 motion-safe:translate-y-3 motion-safe:scale-95"
+                        enterTo="opacity-100 translate-y-0 scale-100"
+                        leave="ease-in duration-150"
+                        leaveFrom="opacity-100 translate-y-0 scale-100"
+                        leaveTo="opacity-0 motion-safe:-translate-y-2 motion-safe:scale-95"
                     >
-                        {children}
-                    </DialogPanel>
-                </TransitionChild>
+                        <DialogPanel className="relative z-10 w-full overflow-hidden rounded-[24px] border border-[#C5CEE3] bg-[#F5F8FF] shadow-border transition-[transform,opacity]">
+                            {children}
+                        </DialogPanel>
+                    </TransitionChild>
+                </div>
             </Dialog>
         </Transition>
     );

@@ -7,6 +7,7 @@ use App\Models\Siswa;
 use App\Models\TahunAjaran;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Tests\TestCase;
 
 class SiswaManagementTest extends TestCase
@@ -325,6 +326,40 @@ class SiswaManagementTest extends TestCase
             'jenis_kelamin' => 'X',
             'aktif'         => true,
         ])->assertSessionHasErrors('jenis_kelamin');
+    }
+
+    public function test_admin_can_store_and_remove_optional_foto_siswa(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $kelas = $this->kelas($this->tahunAjaran());
+        $foto = UploadedFile::fake()->create('pasfoto.png', 15, 'image/png');
+
+        $this->actingAs($admin)->post('/admin/siswa', [
+            'nis'           => '24250299',
+            'nama'          => 'Siswa Dengan Foto',
+            'jenis_kelamin' => 'L',
+            'kelas_id'      => $kelas->id,
+            'foto'          => $foto,
+            'aktif'         => true,
+        ])->assertRedirect(route('admin.siswa.index'));
+
+        $siswa = Siswa::where('nis', '24250299')->firstOrFail();
+        $this->assertNotNull($siswa->foto);
+        $this->assertStringStartsWith('/uploads/siswa/', $siswa->foto);
+        $this->assertFileExists(public_path(ltrim($siswa->foto, '/')));
+
+        $oldPath = public_path(ltrim($siswa->foto, '/'));
+
+        $this->actingAs($admin)->patch("/admin/siswa/{$siswa->id}", [
+            'nis'        => '24250299',
+            'nama'       => 'Siswa Dengan Foto',
+            'kelas_id'   => $kelas->id,
+            'hapus_foto' => true,
+            'aktif'      => true,
+        ])->assertRedirect(route('admin.siswa.index'));
+
+        $this->assertNull($siswa->refresh()->foto);
+        $this->assertFileDoesNotExist($oldPath);
     }
 }
 

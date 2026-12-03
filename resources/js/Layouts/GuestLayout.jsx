@@ -18,10 +18,12 @@ export default function GuestLayout({ children }) {
                     {/* Top Bar */}
                     <div className="relative z-10 flex items-center justify-between gap-3">
                         <Link href="/" className="flex items-center gap-3 group">
-                            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#82F5C1] text-[#002114]">
-                                <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" strokeWidth="1.9" stroke="currentColor" aria-hidden="true">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M3 9.5L12 4l9 5.5M5 10.5v7.5m4.5-7.5v7.5m5-7.5v7.5m4.5-7.5v7.5M3.5 18.5h17M2.5 20.5h19" />
-                                </svg>
+                            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#F5F8FF] p-1 border border-white/20">
+                                <img
+                                    src="/images/logo-smpn2-soreang.png"
+                                    alt="Logo SMPN 2 Soreang"
+                                    className="h-full w-full object-contain"
+                                />
                             </div>
                             <div>
                                 <div className="text-sm sm:text-base font-extrabold tracking-tight text-white">
