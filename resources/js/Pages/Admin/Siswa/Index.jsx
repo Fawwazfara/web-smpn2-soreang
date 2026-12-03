@@ -60,8 +60,11 @@ export default function Index({
         jenis_kelamin: 'L',
         kelas_id: '',
         no_hp_ortu: '',
+        foto: null,
+        hapus_foto: false,
         aktif: true,
     });
+    const [fotoPreview, setFotoPreview] = useState(null);
 
     // Filter Handler ke Inertia Router
     const handleFilterChange = (newSearch, newKelas) => {
@@ -106,6 +109,7 @@ export default function Index({
     const openCreateModal = () => {
         reset();
         clearErrors();
+        setFotoPreview(null);
         setIsEditing(false);
         setIsFormModalOpen(true);
     };
@@ -127,8 +131,11 @@ export default function Index({
             jenis_kelamin: getGender(siswaItem) || '',
             kelas_id: siswaItem.kelas_id || '',
             no_hp_ortu: cleanPhone,
+            foto: null,
+            hapus_foto: false,
             aktif: Boolean(siswaItem.aktif),
         });
+        setFotoPreview(siswaItem.foto || null);
         setIsFormModalOpen(true);
     };
 
@@ -152,17 +159,25 @@ export default function Index({
         const payload = {
             nis: data.nis,
             nama: data.nama,
-            jenis_kelamin: data.jenis_kelamin || null,
-            kelas_id: data.kelas_id || null,
-            no_hp_ortu: cleanPhone || null,
-            aktif: Boolean(data.aktif),
+            jenis_kelamin: data.jenis_kelamin || '',
+            kelas_id: data.kelas_id || '',
+            no_hp_ortu: cleanPhone || '',
+            aktif: Boolean(data.aktif) ? 1 : 0,
         };
 
+        if (data.foto) {
+            payload.foto = data.foto;
+        }
+        if (data.hapus_foto) {
+            payload.hapus_foto = 1;
+        }
+
         if (isEditing) {
-            // Mengirim request update (PATCH/PUT) ke endpoint admin.siswa.update
-            router.patch(route('admin.siswa.update', data.id), payload, {
+            router.post(route('admin.siswa.update', data.id), { ...payload, _method: 'PATCH' }, {
+                forceFormData: true,
                 onSuccess: () => {
                     setIsFormModalOpen(false);
+                    setFotoPreview(null);
                     triggerToast('Data Siswa Berhasil Diperbarui', 'Data peserta didik telah diperbarui di pangkalan data.');
                 },
                 onError: () => {
@@ -170,15 +185,16 @@ export default function Index({
                 },
             });
         } else {
-            // Mengirim request tambah (POST) ke endpoint admin.siswa.store
             router.post(route('admin.siswa.store'), payload, {
+                forceFormData: true,
                 onSuccess: () => {
                     setIsFormModalOpen(false);
+                    setFotoPreview(null);
                     reset();
                     triggerToast('Data Siswa Berhasil Ditambahkan', 'Data peserta didik baru telah berhasil dicatat di sistem.');
                 },
                 onError: () => {
-                    triggerToast('Gagal Menambah Data', 'Mohon periksa format NIS atau nomor kontak wali.');
+                    triggerToast('Gagal Menambah Data', 'Mohon periksa format NIS, foto, atau nomor kontak wali.');
                 },
             });
         }
@@ -304,30 +320,12 @@ export default function Index({
                                 <div>
                                     <div className="flex items-center gap-2.5 flex-wrap">
                                         <h1 className="text-[28px] text-[#0F172A] font-bold tracking-tight">Master Data Siswa</h1>
-                                        <div className="relative inline-flex items-center">
-                                            <select
-                                                aria-label="Tahun Ajaran"
-                                                defaultValue="2024-genap"
-                                                className="appearance-none bg-[#E8F5E9] text-[#002210] text-[11px] uppercase font-bold pl-3 pr-7 py-1 rounded-full border border-[#006c4a]/20 focus:outline-none focus:ring-2 focus:ring-[#006c4a] cursor-pointer shadow-sm"
-                                            >
-                                                <option value="2024-genap">
-                                                    TA {tahunAjaranAktif ? `${tahunAjaranAktif.nama} ${tahunAjaranAktif.semester}` : '2024/2025 Genap'}
-                                                </option>
-                                                <option value="2024-ganjil">TA 2024/2025 Ganjil</option>
-                                                <option value="2023-genap">TA 2023/2024 Genap</option>
-                                                <option value="2023-ganjil">TA 2023/2024 Ganjil</option>
-                                            </select>
-                                            <span className="material-symbols-outlined pointer-events-none absolute right-2 text-[#002210] text-[14px]">
-                                                expand_more
+                                        {tahunAjaranAktif && (
+                                            <span className="inline-flex items-center gap-1.5 bg-[#E8F5E9] text-[#002210] text-[11px] uppercase font-bold px-3 py-1 rounded-full border border-[#006c4a]/20 shadow-sm">
+                                                TA {tahunAjaranAktif.nama} {tahunAjaranAktif.semester}
                                             </span>
-                                        </div>
+                                        )}
                                     </div>
-                                </div>
-                                <div className="flex items-center gap-2 bg-white border border-[#E2E8F0] px-3 py-1 rounded-lg text-[13px] text-[#64748B] shadow-sm">
-                                    <span className="material-symbols-outlined text-[16px] text-[#006c4a]">date_range</span>
-                                    <span className="uppercase text-[11px] text-[#64748B] font-semibold">Periode Tahun Aktif Siswa:</span>
-                                    <span className="text-[14px] font-bold text-[#002210]">2022 - 2025</span>
-                                    <span className="text-[11px] text-[#64748B]">(Angkatan VII s/d IX)</span>
                                 </div>
                             </div>
                             <div className="flex items-center gap-2.5 flex-wrap">
@@ -497,7 +495,7 @@ export default function Index({
                                             setSelectedKelas(e.target.value);
                                             handleFilterChange(search, e.target.value);
                                         }}
-                                        className="w-full appearance-none bg-[#F5F8FF] border border-[#C5CEE3] px-3.5 py-2 pr-9 rounded-lg text-[13px] text-[#111C2D] focus:outline-none focus:bg-white focus:border-[#006C4A] focus:ring-1 focus:ring-[#006C4A] cursor-pointer transition-[border-color,background-color,box-shadow] duration-150"
+                                        className="w-full appearance-none bg-none bg-[#F5F8FF] border border-[#C5CEE3] px-3.5 py-2 pr-9 rounded-lg text-[13px] text-[#111C2D] focus:outline-none focus:bg-white focus:border-[#006C4A] focus:ring-1 focus:ring-[#006C4A] cursor-pointer transition-[border-color,background-color,box-shadow] duration-150"
                                     >
                                         <option value="">Semua Rombel Kelas</option>
                                         {classes.map((k) => (
@@ -742,58 +740,54 @@ export default function Index({
                         {/* Body Modal Detail */}
                         <div className="p-6 overflow-y-auto overscroll-contain flex flex-col gap-5">
                             {/* Profile Card */}
-                            <div className="bg-[#f8fafc] p-4 rounded-xl flex flex-col sm:flex-row items-center sm:items-start gap-4 border border-[#E2E8F0]">
+                            <div className="bg-[#F5F8FF] p-4 rounded-2xl flex flex-col sm:flex-row items-center sm:items-start gap-4 border border-[#C5CEE3]">
                                 <div className="relative flex-shrink-0 flex flex-col items-center">
-                                    <div className="w-24 h-32 rounded-lg bg-[#dee8ff] border-2 border-[#002210]/20 shadow-md overflow-hidden flex flex-col items-center justify-center relative">
-                                        <div className="absolute inset-0 bg-gradient-to-t from-[#002210]/30 to-transparent pointer-events-none"></div>
-                                        <span className="material-symbols-outlined text-[48px] text-[#002210]/40">person</span>
-                                        <div className="absolute bottom-0 inset-x-0 bg-[#002210]/90 text-white text-[9px] uppercase text-center py-0.5 tracking-wider font-bold">
-                                            PASFOTO 3X4
+                                    {selectedSiswa.foto ? (
+                                        <img
+                                            src={selectedSiswa.foto}
+                                            alt={`Foto ${selectedSiswa.nama}`}
+                                            className="w-20 h-24 rounded-2xl object-cover border border-[#C5CEE3] shadow-sm bg-white"
+                                        />
+                                    ) : (
+                                        <div className="w-20 h-20 rounded-2xl bg-[#143823] text-[#82F5C1] border border-[#002114]/20 shadow-sm flex items-center justify-center text-2xl font-extrabold uppercase">
+                                            {(selectedSiswa.nama || 'S')
+                                                .split(' ')
+                                                .filter(Boolean)
+                                                .slice(0, 2)
+                                                .map((part) => part[0])
+                                                .join('')}
                                         </div>
-                                    </div>
+                                    )}
                                     <span
-                                        className={`inline-flex items-center gap-1 mt-2 px-2.5 py-0.5 rounded-full text-[11px] uppercase font-bold shadow-sm ${
-                                            selectedSiswa.aktif ? 'bg-[#E8F5E9] text-[#006c4a]' : 'bg-[#ffdad6] text-[#93000a]'
+                                        className={`inline-flex items-center gap-1 mt-2 px-2.5 py-0.5 rounded-full text-[11px] uppercase font-bold ${
+                                            selectedSiswa.aktif ? 'bg-[#82F5C1]/40 text-[#002114]' : 'bg-[#C41E1E]/15 text-[#C41E1E]'
                                         }`}
                                     >
-                                        <span className={`w-1.5 h-1.5 rounded-full ${selectedSiswa.aktif ? 'bg-[#006c4a]' : 'bg-[#ba1a1a]'}`}></span>
+                                        <span className={`w-1.5 h-1.5 rounded-full ${selectedSiswa.aktif ? 'bg-[#006C4A]' : 'bg-[#C41E1E]'}`}></span>
                                         {selectedSiswa.aktif ? 'Siswa Aktif' : 'Nonaktif'}
                                     </span>
                                 </div>
 
                                 <div className="flex flex-col text-center sm:text-left flex-1">
-                                    <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 mb-1">
-                                        <h4 className="text-[22px] text-[#0F172A] font-bold">{selectedSiswa.nama}</h4>
-                                        <span
-                                            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] uppercase font-bold ${
-                                                selectedSiswa.aktif ? 'bg-[#E8F5E9] text-[#006c4a]' : 'bg-[#ffdad6] text-[#93000a]'
-                                            }`}
-                                        >
-                                            <span className={`w-1.5 h-1.5 rounded-full ${selectedSiswa.aktif ? 'bg-[#006c4a]' : 'bg-[#ba1a1a]'}`}></span>
-                                            {selectedSiswa.aktif ? 'Aktif' : 'Nonaktif'}
-                                        </span>
-                                    </div>
+                                    <h4 className="text-[22px] text-[#111C2D] font-bold">{selectedSiswa.nama}</h4>
 
-                                    <div className="flex flex-wrap items-center justify-center sm:justify-start gap-3 text-[13px] text-[#64748B] mt-1">
-                                        <span className="flex items-center gap-1 font-medium text-[#0F172A]">
-                                            <span className="material-symbols-outlined text-[16px] text-[#64748B]">credit_card</span>
-                                            NIS: <span className="font-bold text-[#002210]">{selectedSiswa.nis}</span>
-                                        </span>
-                                        <span className="text-[#E2E8F0]">•</span>
-                                        <span className="flex items-center gap-1 font-medium text-[#0F172A]">
-                                            <span className="material-symbols-outlined text-[16px] text-[#64748B]">fingerprint</span>
-                                            NISN: <span className="font-bold text-[#0F172A]">{selectedSiswa.nisn || '0098234120'}</span>
+                                    <div className="flex flex-wrap items-center justify-center sm:justify-start gap-3 text-[13px] text-[#3F463F] mt-1">
+                                        <span className="flex items-center gap-1 font-medium text-[#111C2D]">
+                                            <span className="material-symbols-outlined text-[16px] text-[#006C4A]">credit_card</span>
+                                            NIS: <span className="font-bold font-mono text-[#002114]">{selectedSiswa.nis}</span>
                                         </span>
                                     </div>
 
                                     <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 mt-3">
-                                        <span className="px-2.5 py-1 rounded-md bg-white border border-[#E2E8F0] text-[#002210] font-semibold text-[14px]">
-                                            Kelas {selectedSiswa.kelas?.nama_kelas || selectedSiswa.kelas?.nama || '-'}
+                                        <span className="px-2.5 py-1 rounded-md bg-white border border-[#C5CEE3] text-[#002114] font-semibold text-[13px]">
+                                            Kelas {selectedSiswa.kelas?.nama_kelas || selectedSiswa.kelas?.nama || 'Belum ditentukan'}
                                         </span>
-                                        <span className="px-2.5 py-1 rounded-md bg-white border border-[#E2E8F0] text-[#64748B] text-[14px]">
-                                            Angkatan {selectedSiswa.angkatan || selectedSiswa.kelas?.tahun_ajaran?.nama || tahunAjaranAktif?.nama || '2024/2025'}
-                                        </span>
-                                        <span className="px-2.5 py-1 rounded-md bg-white border border-[#E2E8F0] text-[#64748B] text-[14px] flex items-center gap-1">
+                                        {(selectedSiswa.kelas?.tahun_ajaran?.nama || tahunAjaranAktif?.nama) && (
+                                            <span className="px-2.5 py-1 rounded-md bg-white border border-[#C5CEE3] text-[#3F463F] text-[13px]">
+                                                TA {selectedSiswa.kelas?.tahun_ajaran?.nama || tahunAjaranAktif?.nama}
+                                            </span>
+                                        )}
+                                        <span className="px-2.5 py-1 rounded-md bg-white border border-[#C5CEE3] text-[#3F463F] text-[13px] flex items-center gap-1">
                                             {getGender(selectedSiswa) === 'P' ? (
                                                 <>
                                                     <span className="material-symbols-outlined text-[16px] text-pink-600">female</span>
@@ -801,7 +795,7 @@ export default function Index({
                                                 </>
                                             ) : getGender(selectedSiswa) === 'L' ? (
                                                 <>
-                                                    <span className="material-symbols-outlined text-[16px] text-[#002210]">male</span>
+                                                    <span className="material-symbols-outlined text-[16px] text-[#002114]">male</span>
                                                     <span>Laki-laki (L)</span>
                                                 </>
                                             ) : (
@@ -812,41 +806,31 @@ export default function Index({
                                 </div>
                             </div>
 
-                            {/* Detail Grid */}
+                            {/* Detail Grid (Hanya data resmi di database) */}
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                                <div className="bg-[#f8fafc] p-3.5 rounded-xl flex flex-col gap-1 border border-[#E2E8F0]">
-                                    <span className="text-[11px] uppercase tracking-wider text-[#64748B] font-bold">Tempat, Tanggal Lahir</span>
-                                    <span className="text-[16px] text-[#0F172A] font-semibold">Bandung, 14 Mei 2011</span>
+                                <div className="bg-[#F5F8FF] p-3.5 rounded-xl flex flex-col gap-1 border border-[#C5CEE3]">
+                                    <span className="text-[11px] uppercase tracking-wider text-[#3F463F] font-bold">Nomor Induk Siswa (NIS)</span>
+                                    <span className="text-[15px] text-[#111C2D] font-bold font-mono">{selectedSiswa.nis}</span>
                                 </div>
-                                <div className="bg-[#f8fafc] p-3.5 rounded-xl flex flex-col gap-1 border border-[#E2E8F0]">
-                                    <span className="text-[11px] uppercase tracking-wider text-[#64748B] font-bold">Masa Aktif Siswa</span>
-                                    <div className="flex items-center gap-1.5">
-                                        <span className="text-[16px] text-[#006c4a] font-semibold">Juli 2024 - Juni 2027</span>
-                                        <span className="text-[11px] text-[#64748B]">(3 Tahun)</span>
-                                    </div>
-                                </div>
-                                <div className="bg-[#f8fafc] p-3.5 rounded-xl flex flex-col gap-1 border border-[#E2E8F0]">
-                                    <span className="text-[11px] uppercase tracking-wider text-[#64748B] font-bold">Kontak Siswa</span>
-                                    <div className="flex items-center gap-2">
-                                        <span className="material-symbols-outlined text-[16px] text-[#006c4a]">smartphone</span>
-                                        <span className="text-[16px] text-[#0F172A] font-medium">{selectedSiswa.no_hp_ortu || '-'}</span>
-                                    </div>
-                                </div>
-                                <div className="bg-[#f8fafc] p-3.5 rounded-xl flex flex-col gap-1 border border-[#E2E8F0]">
-                                    <span className="text-[11px] uppercase tracking-wider text-[#64748B] font-bold">Nama Orang Tua / Wali</span>
-                                    <span className="text-[16px] text-[#0F172A] font-semibold">Wali Murid {selectedSiswa.nama}</span>
+                                <div className="bg-[#F5F8FF] p-3.5 rounded-xl flex flex-col gap-1 border border-[#C5CEE3]">
+                                    <span className="text-[11px] uppercase tracking-wider text-[#3F463F] font-bold">Rombongan Belajar</span>
+                                    <span className="text-[15px] text-[#111C2D] font-semibold">
+                                        {selectedSiswa.kelas?.nama_kelas || selectedSiswa.kelas?.nama
+                                            ? `Kelas ${selectedSiswa.kelas?.nama_kelas || selectedSiswa.kelas?.nama}`
+                                            : 'Belum masuk kelas'}
+                                    </span>
                                 </div>
                             </div>
 
                             {/* WhatsApp Field */}
-                            <div className="bg-[#f8fafc] p-3.5 rounded-xl flex flex-col gap-1.5 border border-[#E2E8F0]">
-                                <span className="text-[11px] uppercase tracking-wider text-[#64748B] font-bold">
+                            <div className="bg-[#F5F8FF] p-3.5 rounded-xl flex flex-col gap-1.5 border border-[#C5CEE3]">
+                                <span className="text-[11px] uppercase tracking-wider text-[#3F463F] font-bold">
                                     No. WhatsApp Orang Tua / Wali
                                 </span>
                                 <div className="flex items-center justify-between flex-wrap gap-2">
                                     <div className="flex items-center gap-2">
-                                        <span className="material-symbols-outlined text-[18px] text-[#10B981]">chat</span>
-                                        <span className="text-[16px] text-[#0F172A] font-semibold">
+                                        <span className="material-symbols-outlined text-[18px] text-[#006C4A]">chat</span>
+                                        <span className="text-[16px] text-[#111C2D] font-semibold font-mono">
                                             {selectedSiswa.no_hp_ortu || 'Belum diisi'}
                                         </span>
                                     </div>
@@ -855,25 +839,12 @@ export default function Index({
                                             href={formatWaUrl(selectedSiswa.no_hp_ortu)}
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#E8F5E9] text-[#006c4a] hover:bg-[#9af1c6] font-semibold text-[14px] transition-colors shadow-sm cursor-pointer"
+                                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#82F5C1]/45 text-[#002114] hover:bg-[#82F5C1] font-semibold text-[13px] transition-colors cursor-pointer"
                                         >
                                             <span className="material-symbols-outlined text-[16px]">send</span>
                                             <span>Kirim WhatsApp</span>
                                         </a>
                                     )}
-                                </div>
-                            </div>
-
-                            {/* Address Field */}
-                            <div className="bg-[#f8fafc] p-3.5 rounded-xl flex flex-col gap-1 border border-[#E2E8F0]">
-                                <span className="text-[11px] uppercase tracking-wider text-[#64748B] font-bold">
-                                    Alamat Tempat Tinggal / Domisili
-                                </span>
-                                <div className="flex items-start gap-2 mt-0.5">
-                                    <span className="material-symbols-outlined text-[18px] text-[#64748B] mt-0.5 flex-shrink-0">location_on</span>
-                                    <span className="text-[15px] text-[#0F172A]">
-                                        Jl. Terusan Kopo No. 142, Soreang, Kab. Bandung, Jawa Barat
-                                    </span>
                                 </div>
                             </div>
                         </div>
@@ -988,7 +959,7 @@ export default function Index({
                                     <select
                                         value={data.jenis_kelamin}
                                         onChange={(e) => setData('jenis_kelamin', e.target.value)}
-                                        className="w-full appearance-none bg-[#F5F8FF] border border-[#C5CEE3] px-3.5 py-2.5 pr-10 rounded-lg text-[13px] text-[#111C2D] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#006C4A] cursor-pointer transition-[border-color,background-color,box-shadow] duration-150"
+                                        className="w-full appearance-none bg-none bg-[#F5F8FF] border border-[#C5CEE3] px-3.5 py-2.5 pr-10 rounded-lg text-[13px] text-[#111C2D] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#006C4A] cursor-pointer transition-[border-color,background-color,box-shadow] duration-150"
                                     >
                                         <option value="">-- Pilih Jenis Kelamin --</option>
                                         <option value="L">Laki-laki (L)</option>
@@ -1012,7 +983,7 @@ export default function Index({
                                         required
                                         value={data.kelas_id}
                                         onChange={(e) => setData('kelas_id', e.target.value)}
-                                        className="w-full appearance-none bg-[#f8fafc] border border-[#E2E8F0] px-3.5 py-2.5 pr-10 rounded-lg text-[13px] text-[#111c2d] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#006c4a] cursor-pointer transition-[border-color,background-color,box-shadow] duration-150"
+                                        className="w-full appearance-none bg-none bg-[#F5F8FF] border border-[#C5CEE3] px-3.5 py-2.5 pr-10 rounded-lg text-[13px] text-[#111C2D] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#006C4A] cursor-pointer transition-[border-color,background-color,box-shadow] duration-150"
                                     >
                                         <option value="" disabled>Pilih Rombel / Kelas</option>
                                         {classes.map((k) => (
@@ -1057,6 +1028,55 @@ export default function Index({
                                 ) : (
                                     <span className="text-[13px] text-[#64748B]">Digunakan untuk notifikasi presensi otomatis KBM</span>
                                 )}
+                            </div>
+
+                            {/* Field Foto Siswa (Opsional) */}
+                            <div className="flex flex-col gap-1.5">
+                                <label className="text-[14px] font-semibold text-[#111C2D]">
+                                    Foto Siswa <span className="text-[12px] font-normal text-[#3F463F]">(Opsional, maks. 2 MB)</span>
+                                </label>
+                                <div className="flex items-center gap-3">
+                                    {fotoPreview ? (
+                                        <img
+                                            src={fotoPreview}
+                                            alt="Preview Foto Siswa"
+                                            className="w-14 h-16 rounded-xl object-cover border border-[#C5CEE3] shrink-0 bg-white"
+                                        />
+                                    ) : (
+                                        <div className="w-14 h-16 rounded-xl bg-[#F5F8FF] border border-dashed border-[#C5CEE3] flex items-center justify-center text-[#3F463F] shrink-0">
+                                            <span className="material-symbols-outlined text-[22px]">photo_camera</span>
+                                        </div>
+                                    )}
+                                    <div className="flex-1 flex flex-col gap-1.5 min-w-0">
+                                        <input
+                                            type="file"
+                                            accept=".jpg,.jpeg,.png,.webp"
+                                            onChange={(e) => {
+                                                const file = e.target.files?.[0] || null;
+                                                setData('foto', file);
+                                                if (file) {
+                                                    setData('hapus_foto', false);
+                                                    setFotoPreview(URL.createObjectURL(file));
+                                                }
+                                            }}
+                                            className="w-full bg-[#F5F8FF] border border-[#C5CEE3] px-3 py-2 rounded-lg text-[12px] text-[#111C2D] file:mr-2 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-[11px] file:font-semibold file:bg-[#143823] file:text-white cursor-pointer"
+                                        />
+                                        {fotoPreview && (
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setData('foto', null);
+                                                    setData('hapus_foto', true);
+                                                    setFotoPreview(null);
+                                                }}
+                                                className="self-start text-[11px] font-semibold text-[#C41E1E] hover:underline cursor-pointer"
+                                            >
+                                                Hapus Foto
+                                            </button>
+                                        )}
+                                    </div>
+                                </div>
+                                {errors.foto && <span className="text-[11px] text-[#C41E1E]">{errors.foto}</span>}
                             </div>
 
                             {/* Field Status Siswa Toggle */}
@@ -1182,7 +1202,7 @@ export default function Index({
                                         name="kelas_id"
                                         value={importKelasId}
                                         onChange={(e) => setImportKelasId(e.target.value)}
-                                        className="w-full appearance-none bg-[#F5F8FF] border border-[#C5CEE3] px-3.5 py-2.5 pr-10 rounded-lg text-[13px] text-[#111C2D] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#006C4A] cursor-pointer transition-[border-color,background-color,box-shadow] duration-150"
+                                        className="w-full appearance-none bg-none bg-[#F5F8FF] border border-[#C5CEE3] px-3.5 py-2.5 pr-10 rounded-lg text-[13px] text-[#111C2D] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#006C4A] cursor-pointer transition-[border-color,background-color,box-shadow] duration-150"
                                     >
                                         <option value="">Sesuai kolom KELAS di file Excel</option>
                                         {classes.map((k) => (

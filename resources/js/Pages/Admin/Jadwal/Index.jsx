@@ -56,10 +56,16 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
     const [showGenerateModal, setShowGenerateModal] = useState(false);
     const [showCopyModal, setShowCopyModal] = useState(false);
     const [showBulkCopyModal, setShowBulkCopyModal] = useState(false);
+    const [showImportModal, setShowImportModal] = useState(false);
 
     const [editingVersion, setEditingVersion] = useState(null);
     const [selectedKelasFilter, setSelectedKelasFilter] = useState(kelasList[0]?.id || '');
     const [editingCell, setEditingCell] = useState(null);
+    const [importKelasId, setImportKelasId] = useState('');
+    const [importSesi, setImportSesi] = useState(selectedSesi || 'pagi');
+    const [importFile, setImportFile] = useState(null);
+    const [importReplace, setImportReplace] = useState(true);
+    const [importProcessing, setImportProcessing] = useState(false);
 
     const versionForm = useForm({
         nama: '',
@@ -167,6 +173,41 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
         });
         bulkCopyForm.clearErrors();
         setShowBulkCopyModal(true);
+    };
+
+    const openImportModal = () => {
+        setImportKelasId(selectedKelasFilter || '');
+        setImportSesi(selectedSesi || 'pagi');
+        setImportFile(null);
+        setImportReplace(true);
+        setShowImportModal(true);
+    };
+
+    const handleImportJadwal = (e) => {
+        e.preventDefault();
+        if (!selectedVersion || !importFile) {
+            return;
+        }
+        const formData = new FormData();
+        formData.append('file', importFile);
+        if (importKelasId) formData.append('kelas_id', importKelasId);
+        if (importSesi) formData.append('sesi', importSesi);
+        formData.append('replace_existing', importReplace ? '1' : '0');
+
+        setImportProcessing(true);
+        router.post(route('jadwal.import', selectedVersion.id), formData, {
+            forceFormData: true,
+            onSuccess: (page) => {
+                setImportProcessing(false);
+                if (!page.props.flash?.error) {
+                    setShowImportModal(false);
+                    setImportFile(null);
+                }
+            },
+            onError: () => {
+                setImportProcessing(false);
+            },
+        });
     };
 
     const deleteSlot = (slotId) => {
@@ -369,6 +410,22 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
         return set;
     }, [slots, jamList, allJamList]);
 
+    const otherVersions = useMemo(
+        () => versions.filter((v) => v.id !== selectedVersion?.id),
+        [versions, selectedVersion?.id],
+    );
+
+    const matrixJamRows = useMemo(() => {
+        const fullJams = allJamList && allJamList.length > 0 ? allJamList : jamList;
+        const byJamKe = new Map();
+        fullJams.forEach((j) => {
+            if (!byJamKe.has(j.jam_ke) || j.hari === Number(selectedHari)) {
+                byJamKe.set(j.jam_ke, j);
+            }
+        });
+        return Array.from(byJamKe.values()).sort((a, b) => a.jam_ke - b.jam_ke);
+    }, [allJamList, jamList, selectedHari]);
+
     const currentKelas = kelasList.find(k => k.id == selectedKelasFilter);
 
     return (
@@ -383,7 +440,7 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
                             Pilih sesi & hari, klik + pada sel kosong untuk isi mapel & guru.
                         </p>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                         {selectedVersion && selectedVersion.status === 'aktif' && (
                             <PrimaryButton onClick={() => setShowGenerateModal(true)} className="bg-emerald-700 hover:bg-emerald-800 text-xs">
                                 <svg className="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -393,12 +450,17 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
                             </PrimaryButton>
                         )}
                         {selectedVersion && selectedVersion.status === 'draf' && (
-                            <SecondaryButton onClick={openBulkCopyModal} className="text-xs">
-                                <svg className="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                                </svg>
-                                Salin ke Kelas Lain
-                            </SecondaryButton>
+                            <>
+                                <SecondaryButton onClick={openImportModal} className="text-xs">
+                                    Import Excel
+                                </SecondaryButton>
+                                <SecondaryButton onClick={openBulkCopyModal} className="text-xs">
+                                    <svg className="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                                    </svg>
+                                    Salin ke Kelas Lain
+                                </SecondaryButton>
+                            </>
                         )}
                         <PrimaryButton onClick={openCreateVersion} className="text-xs">
                             + Buat Versi Baru
@@ -419,6 +481,16 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
                 {flash?.error && (
                     <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-sm font-medium shadow-xs">
                         {flash.error}
+                    </div>
+                )}
+                {flash?.import_errors && flash.import_errors.length > 0 && (
+                    <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs shadow-xs">
+                        <p className="font-bold mb-1">Ringkasan Baris Dilewati Saat Import:</p>
+                        <ul className="list-disc pl-5 space-y-0.5 max-h-36 overflow-y-auto">
+                            {flash.import_errors.map((errItem, idx) => (
+                                <li key={idx}>{errItem}</li>
+                            ))}
+                        </ul>
                     </div>
                 )}
 
@@ -462,18 +534,22 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
                         </div>
 
                         {selectedVersion && (
-                            <div className="flex items-center gap-2 shrink-0">
+                            <div className="flex flex-wrap items-center gap-2 shrink-0">
                                 {selectedVersion.status === 'draf' && (
                                     <>
                                         <PrimaryButton
                                             onClick={() => handlePublish(selectedVersion.id)}
-                                            className="bg-emerald-600 hover:bg-emerald-700 text-xs py-2"
+                                            className="h-9 px-3.5 bg-emerald-600 hover:bg-emerald-700 text-xs whitespace-nowrap inline-flex items-center justify-center"
                                         >
                                             Terbitkan Versi Ini
                                         </PrimaryButton>
                                         <SecondaryButton
-                                            onClick={() => setShowCopyModal(true)}
-                                            className="text-xs py-2"
+                                            onClick={() => {
+                                                copyForm.setData('source_versi_id', otherVersions[0]?.id || '');
+                                                copyForm.clearErrors();
+                                                setShowCopyModal(true);
+                                            }}
+                                            className="h-9 px-3.5 text-xs whitespace-nowrap inline-flex items-center justify-center"
                                         >
                                             Salin dari Versi Lain
                                         </SecondaryButton>
@@ -481,7 +557,7 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
                                 )}
                                 <SecondaryButton
                                     onClick={() => openEditVersion(selectedVersion)}
-                                    className="text-xs py-2"
+                                    className="h-9 px-3.5 text-xs whitespace-nowrap inline-flex items-center justify-center"
                                 >
                                     Edit Info
                                 </SecondaryButton>
@@ -492,7 +568,7 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
                                                 router.delete(route('jadwal.versi.destroy', selectedVersion.id));
                                             }
                                         }}
-                                        className="text-xs py-2"
+                                        className="h-9 px-3.5 text-xs whitespace-nowrap inline-flex items-center justify-center"
                                     >
                                         Hapus
                                     </DangerButton>
@@ -586,51 +662,65 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
                         </div>
 
                         <div className="overflow-x-auto p-4 sm:p-5">
-                            <table className="w-full text-left border-collapse">
+                            <table className="w-full h-px text-left border-collapse border border-[#C5CEE3]/70">
                                 <thead>
                                     <tr className="bg-[#E8EEFF] text-[#111C2D] text-xs font-bold border-b border-[#C5CEE3]">
-                                        <th className="p-3.5 text-center w-20 sticky left-0 z-20">Jam Ke</th>
-                                        <th className="p-3.5 w-28 sticky left-20 z-10 border-l-2 border-emerald-500/20">Waktu</th>
+                                        <th className="p-3.5 text-center w-20 sticky left-0 z-20 bg-[#E8EEFF] border-r border-[#C5CEE3]/70">Jam Ke</th>
+                                        <th className="p-3.5 w-28 sticky left-20 z-10 bg-[#E8EEFF] border-r-2 border-emerald-500/25">Waktu</th>
                                         {[1, 2, 3, 4, 5].map(hari => (
-                                            <th key={hari} className="p-3.5 text-center min-w-[160px] sticky top-0 z-10">
+                                            <th key={hari} className="p-3.5 text-center min-w-[160px] sticky top-0 z-10 border-l border-[#C5CEE3]/60">
                                                 {HARI_NAMES[hari]}
                                             </th>
                                         ))}
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y divide-slate-100 text-xs">
-                                    {jamList.map(jam => {
+                                <tbody className="text-xs">
+                                    {matrixJamRows.map(jam => {
                                         return (
-                                            <tr key={jam.id} className="hover:bg-slate-50/80">
-                                                <td className="p-2.5 text-center font-bold text-slate-700 bg-slate-50/50 sticky left-0 z-20 w-20">
+                                            <tr key={jam.jam_ke} className="hover:bg-slate-50/80 border-b border-[#C5CEE3]/60">
+                                                <td className="p-2.5 text-center font-bold text-slate-700 bg-slate-50/80 sticky left-0 z-20 w-20 border-r border-[#C5CEE3]/70">
                                                     Jam ke-{jam.jam_ke}
                                                 </td>
-                                                <td className="p-2.5 text-slate-500 font-mono text-[11px] bg-slate-50/50 sticky left-20 z-10 w-28 border-l-2 border-emerald-500/20">
+                                                <td className="p-2.5 text-slate-500 font-mono text-[11px] bg-slate-50/80 sticky left-20 z-10 w-28 border-r-2 border-emerald-500/25">
                                                     {jam.mulai?.slice(0, 5)} - {jam.selesai?.slice(0, 5)}
                                                 </td>
                                                 {[1, 2, 3, 4, 5].map(hari => {
                                                     const fullJams = (allJamList && allJamList.length > 0) ? allJamList : jamList;
-                                                    const currentJam = fullJams.find(j => j.hari === hari && j.jam_ke === jam.jam_ke) || jam;
+                                                    const currentJam = fullJams.find(j => j.hari === hari && j.jam_ke === jam.jam_ke);
                                                     const slot = slotMatrix[hari]?.[jam.jam_ke]?.[selectedKelasFilter];
                                                     const isContinuation = continuationCells.has(`${hari}-${jam.jam_ke}-${selectedKelasFilter}`);
                                                     const specialType = slot ? isSpecialSlot(slot) : null;
                                                     const isPrimary = slot ? isPrimarySlot(slot) : false;
-                                                    
+
                                                     // Don't render continuation cells - they're covered by rowspan from the starting period
                                                     if (isContinuation) {
                                                         return null;
                                                     }
-                                                    
-                                                    const onCellClick = () => openSlotModal(hari, currentJam.id, selectedKelasFilter, slot);
+
+                                                    if (!currentJam && !slot) {
+                                                        return (
+                                                            <td
+                                                                key={hari}
+                                                                className="p-1.5 border border-[#C5CEE3]/60 align-middle text-center bg-slate-50/40"
+                                                            >
+                                                                <div className="min-h-[74px] flex items-center justify-center rounded-xl border border-dashed border-[#C5CEE3]/60 px-2 text-[11px] text-slate-400">
+                                                                    Tidak ada jam ke-{jam.jam_ke}
+                                                                </div>
+                                                            </td>
+                                                        );
+                                                    }
+
+                                                    const resolvedJam = currentJam || jam;
+                                                    const onCellClick = () => openSlotModal(hari, resolvedJam.id, selectedKelasFilter, slot);
                                                     const onCellDelete = () => slot ? deleteSlot(slot.id) : undefined;
-                                                    
+
                                                     // Calculate rowspan for multi-period slots
                                                     const rowspan = (slot && slot.durasi && slot.durasi > 1 && isPrimary) ? slot.durasi : 1;
-                                                    
+
                                                     return (
                                                         <td
                                                             key={hari}
-                                                            className={`p-1.5 border-l border-slate-100 align-top h-full transition ${
+                                                            className={`p-1.5 border border-[#C5CEE3]/60 align-top h-full transition ${
                                                                 slot ? 'hover:bg-emerald-50/50' : 'hover:bg-emerald-50/30'
                                                             }`}
                                                             rowSpan={rowspan}
@@ -638,7 +728,7 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
                                                             {slot ? (
                                                                 <SlotCard
                                                                     slot={slot}
-                                                                    jam={currentJam}
+                                                                    jam={resolvedJam}
                                                                     hari={hari}
                                                                     onClick={onCellClick}
                                                                     onDelete={onCellDelete}
@@ -701,7 +791,7 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
                         <InputError message={versionForm.errors.nama} className="mt-1" />
                     </div>
 
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                             <InputLabel htmlFor="berlaku_mulai" value="Berlaku Mulai" />
                             <TextInput
@@ -746,7 +836,7 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
                         {editingCell?.isEdit ? 'Edit Slot Jadwal' : 'Isi Slot Jadwal'}
                     </h2>
                     <p className="text-xs text-slate-500">
-                        {HARI_NAMES[editingCell?.hari]} • Jam ke-{jamList.find(j => j.id === editingCell?.jam_pelajaran_id)?.jam_ke} •
+                        {HARI_NAMES[editingCell?.hari]} • Jam ke-{(allJamList.length > 0 ? allJamList : jamList).find(j => j.id === editingCell?.jam_pelajaran_id)?.jam_ke || '-'} •
                         Kelas: <strong className="text-slate-800">{currentKelas?.nama}</strong>
                         {editingCell?.isEdit && <span> • Mapel: <strong className="text-slate-800">{editingCell.slot?.mapel?.nama}</strong></span>}
                     </p>
@@ -831,7 +921,7 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
                         Sistem akan membuat record sesi absensi kelas secara otomatis berdasarkan slot jadwal aktif untuk rentang tanggal berikut. Hari Minggu dan hari libur akan dilewati secara otomatis.
                     </p>
 
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                             <InputLabel htmlFor="tanggal_mulai" value="Tanggal Mulai" />
                             <TextInput
@@ -901,12 +991,18 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
                             onChange={(e) => copyForm.setData('source_versi_id', e.target.value)}
                             className="mt-1 block w-full rounded-xl border-[#C5CEE3] text-xs py-2.5"
                             required
+                            disabled={otherVersions.length === 0}
                         >
-                            <option value="">-- Pilih Versi --</option>
-                            {versions.filter(v => v.id !== selectedVersion?.id).map(v => (
+                            <option value="">
+                                {otherVersions.length === 0 ? '-- Belum ada versi lain untuk disalin --' : '-- Pilih Versi --'}
+                            </option>
+                            {otherVersions.map(v => (
                                 <option key={v.id} value={v.id}>{v.nama} ({v.status})</option>
                             ))}
                         </select>
+                        {otherVersions.length === 0 && (
+                            <p className="text-[11px] text-amber-700 mt-1">Buat minimal 2 versi jadwal agar dapat menyalin slot dari versi lain.</p>
+                        )}
                         <InputError message={copyForm.errors.source_versi_id} className="mt-1" />
                     </div>
 
@@ -914,7 +1010,7 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
                         <SecondaryButton type="button" onClick={() => setShowCopyModal(false)}>
                             Batal
                         </SecondaryButton>
-                        <PrimaryButton disabled={copyForm.processing}>
+                        <PrimaryButton disabled={copyForm.processing || otherVersions.length === 0}>
                             Salin Slot Sekarang
                         </PrimaryButton>
                     </div>
@@ -988,6 +1084,92 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
                     </div>
                 </form>
             </Modal>
+
+            {/* Modal Import Jadwal Excel */}
+            <Modal show={showImportModal} onClose={() => setShowImportModal(false)}>
+                <form onSubmit={handleImportJadwal} className="p-6 space-y-4" encType="multipart/form-data">
+                    <div className="flex items-start justify-between gap-3">
+                        <div>
+                            <h2 className="text-lg font-bold text-[#111C2D]">
+                                Import Jadwal KBM (Excel / CSV)
+                            </h2>
+                            <p className="text-xs text-slate-500 mt-0.5">
+                                Impor slot jadwal ke versi draf <strong>{selectedVersion?.nama}</strong>. Mendukung 1 kelas atau banyak kelas sekaligus via kolom KELAS.
+                            </p>
+                        </div>
+                        <a
+                            href="/templates/template_import_jadwal.xlsx"
+                            download
+                            className="shrink-0 text-xs font-bold text-[#006C4A] hover:text-[#143823] underline"
+                        >
+                            Download Template (.xlsx)
+                        </a>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <InputLabel htmlFor="import_kelas_id" value="Kelas Default (Opsional)" />
+                            <select
+                                id="import_kelas_id"
+                                value={importKelasId}
+                                onChange={(e) => setImportKelasId(e.target.value)}
+                                className="mt-1 block w-full rounded-xl border-[#C5CEE3] text-xs py-2.5"
+                            >
+                                <option value="">Sesuai kolom KELAS di file</option>
+                                {kelasList.map(k => (
+                                    <option key={k.id} value={k.id}>Kelas {k.nama}</option>
+                                ))}
+                            </select>
+                        </div>
+                        <div>
+                            <InputLabel htmlFor="import_sesi" value="Sesi Default (Opsional)" />
+                            <select
+                                id="import_sesi"
+                                value={importSesi}
+                                onChange={(e) => setImportSesi(e.target.value)}
+                                className="mt-1 block w-full rounded-xl border-[#C5CEE3] text-xs py-2.5"
+                            >
+                                <option value="pagi">Sesi Pagi</option>
+                                <option value="siang">Sesi Siang</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <InputLabel htmlFor="import_file" value="File Excel (.xlsx / .xls / .csv) *" />
+                        <input
+                            id="import_file"
+                            type="file"
+                            accept=".xlsx,.xls,.csv"
+                            required
+                            onChange={(e) => setImportFile(e.target.files?.[0] || null)}
+                            className="mt-1 block w-full rounded-xl border border-[#C5CEE3] bg-white px-3 py-2 text-xs text-[#111C2D]"
+                        />
+                        <p className="text-[11px] text-slate-500 mt-1">
+                            Kolom wajib: <strong>HARI</strong> (Senin-Jumat / 1-5), <strong>JAM_KE</strong>, <strong>MAPEL</strong> (kode/nama). Opsional: <strong>SESI</strong>, <strong>KELAS</strong>, <strong>GURU</strong> (NIP/nama), <strong>DURASI</strong> (1-4).
+                        </p>
+                    </div>
+
+                    <label className="flex items-center gap-2 text-xs text-[#111C2D] cursor-pointer">
+                        <input
+                            type="checkbox"
+                            checked={importReplace}
+                            onChange={(e) => setImportReplace(e.target.checked)}
+                            className="rounded border-[#C5CEE3] text-[#006C4A] focus:ring-[#006C4A]"
+                        />
+                        <span>Timpa slot kelas yang sudah terisi jika jam sama</span>
+                    </label>
+
+                    <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
+                        <SecondaryButton type="button" onClick={() => setShowImportModal(false)}>
+                            Batal
+                        </SecondaryButton>
+                        <PrimaryButton disabled={importProcessing || !importFile}>
+                            {importProcessing ? 'Mengimport...' : 'Import Jadwal'}
+                        </PrimaryButton>
+                    </div>
+                </form>
+            </Modal>
         </AuthenticatedLayout>
     );
 }
@@ -1049,7 +1231,7 @@ const SlotCard = ({ slot, jam, hari, onClick, onDelete, mapelList, isSpecial = f
                 className={`${style.bg} ${style.border} ${style.text} border p-2.5 rounded-2xl w-full h-full shadow-border hover:shadow-border-hover transition-shadow duration-150 ease-out relative overflow-hidden flex flex-col justify-between cursor-pointer`}
                 style={{
                     borderLeft: `4px solid ${borderColor}`,
-                    minHeight: rowspan > 1 ? `${rowspan * 72}px` : '74px',
+                    minHeight: rowspan > 1 ? `${rowspan * 74 + (rowspan - 1) * 14}px` : '74px',
                 }}
             >
                 <div>

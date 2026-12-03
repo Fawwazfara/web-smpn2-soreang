@@ -9,6 +9,7 @@
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
         <meta name="apple-mobile-web-app-title" content="Absen SMPN 2">
         <link rel="manifest" href="/manifest.json">
+        <link rel="icon" type="image/x-icon" href="/favicon.ico">
         <link rel="icon" type="image/png" sizes="192x192" href="/icon-192x192.png">
         <link rel="apple-touch-icon" href="/icon-192x192.png">
 

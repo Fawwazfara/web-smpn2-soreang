@@ -20,6 +20,7 @@ class StoreSiswaRequest extends FormRequest
             'jenis_kelamin' => ['nullable', Rule::in(['L', 'P'])],
             'kelas_id'      => ['nullable', 'integer', Rule::exists('kelas', 'id')],
             'no_hp_ortu'    => ['nullable', 'string', 'regex:/^(\+?62|0)8[1-9][0-9]{7,11}$/'],
+            'foto'          => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'aktif'         => ['boolean'],
         ];
     }

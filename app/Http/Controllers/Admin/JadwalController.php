@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Imports\JadwalImport;
 use App\Models\HariLibur;
 use App\Models\JamPelajaran;
 use App\Models\JadwalSlot;
@@ -17,6 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Maatwebsite\Excel\Facades\Excel;
 
 class JadwalController extends Controller
 {
@@ -77,6 +79,7 @@ class JadwalController extends Controller
             'flash' => [
                 'message' => session('success'),
                 'error' => session('error'),
+                'import_errors' => session('import_errors'),
             ],
         ]);
     }
@@ -164,6 +167,7 @@ class JadwalController extends Controller
                 'kelas_id' => $slot->kelas_id,
                 'mapel_id' => $slot->mapel_id,
                 'guru_id' => $slot->guru_id,
+                'durasi' => $slot->durasi ?? 1,
             ]);
         }
 
@@ -582,5 +586,59 @@ class JadwalController extends Controller
         $sesiText = $sesi ? " (sesi {$sesi})" : "";
         return redirect()->route('jadwal.index', $redirectParams)
             ->with('success', "Berhasil men-generate {$generatedCount} sesi harian{$sesiText} dari tanggal {$startDate->format('d/m/Y')} s.d. {$endDate->format('d/m/Y')}.");
+    }
+
+    /**
+     * Import jadwal slots from Excel/CSV into a draft schedule version.
+     */
+    public function import(Request $request, JadwalVersi $jadwalVersi): RedirectResponse
+    {
+        if ($jadwalVersi->status === 'aktif') {
+            return back()->with('error', 'Versi jadwal yang sudah AKTIF tidak dapat diedit. Buat versi draf baru untuk import jadwal.');
+        }
+
+        $validated = $request->validate([
+            'file' => ['required', 'file', 'mimes:xlsx,xls,csv', 'max:2048'],
+            'kelas_id' => ['nullable', 'integer', 'exists:kelas,id'],
+            'sesi' => ['nullable', Rule::in(['pagi', 'siang'])],
+            'replace_existing' => ['nullable', 'boolean'],
+        ]);
+
+        $import = new JadwalImport(
+            versi: $jadwalVersi,
+            defaultKelasId: isset($validated['kelas_id']) ? (int) $validated['kelas_id'] : null,
+            defaultSesi: $validated['sesi'] ?? null,
+            replaceExisting: $request->boolean('replace_existing', true),
+        );
+
+        Excel::import($import, $request->file('file'));
+
+        $imported = $import->getImportedCount();
+        $skipped = $import->getSkippedCount();
+
+        if ($imported === 0 && $skipped === 0) {
+            return back()->with('error', 'File tidak berisi baris slot jadwal yang dapat diproses.');
+        }
+
+        if ($imported === 0 && $skipped > 0) {
+            return back()
+                ->with('error', "Semua {$skipped} baris gagal diimport. Periksa kembali format data jadwal.")
+                ->with('import_errors', $import->getErrors());
+        }
+
+        $message = "Import selesai: {$imported} slot jadwal berhasil ditambahkan";
+        if ($skipped > 0) {
+            $message .= ", {$skipped} baris dilewati.";
+        } else {
+            $message .= '.';
+        }
+
+        return redirect()->route('jadwal.index', [
+            'versi_id' => $jadwalVersi->id,
+            'sesi' => $validated['sesi'] ?? 'pagi',
+            'kelas_id' => $validated['kelas_id'] ?? null,
+        ])
+            ->with('success', $message)
+            ->with('import_errors', $import->getErrors());
     }
 }
