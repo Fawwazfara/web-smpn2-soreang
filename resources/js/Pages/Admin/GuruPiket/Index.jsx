@@ -121,17 +121,17 @@ export default function Index({
                         </p>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-4 shrink-0">
                         {/* Selector Tahun Ajaran */}
-                        <div className="flex items-center gap-2">
-                            <label htmlFor="ta_select" className="text-xs font-semibold text-[#111C2D]">
+                        <div className="flex items-center gap-3">
+                            <label htmlFor="ta_select" className="text-xs font-semibold text-[#111C2D] whitespace-nowrap">
                                 Pilih T.A:
                             </label>
                             <select
                                 id="ta_select"
                                 value={selectedTahunAjaran?.id || ''}
                                 onChange={(e) => handleTahunAjaranChange(e.target.value)}
-                                className="bg-[#E8EEFF] text-xs font-medium text-[#111C2D] border border-[#C5CEE3] rounded-[8px] px-3 py-2 focus:ring-[#006C4A] focus:border-[#006C4A]"
+                                className="bg-white/60 text-xs font-medium text-[#111C2D] border border-[#C5CEE3] rounded-[8px] pl-3.5 pr-9 py-2 min-w-[210px] focus:ring-[#006C4A] focus:border-[#006C4A]"
                             >
                                 {semuaTahunAjaran.map((ta) => (
                                     <option key={ta.id} value={ta.id}>

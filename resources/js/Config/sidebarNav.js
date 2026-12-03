@@ -43,8 +43,6 @@ export const SIDEBAR_NAV = {
             items: [
                 { label: 'Presensi Guru (Geofence)', route: 'absen-harian.rekap', icon: 'map-pin' },
                 { label: 'Rekap Presensi Siswa', route: 'admin.rekap-absensi.siswa', icon: 'checklist', activePattern: 'admin.rekap-absensi.*' },
-                { label: 'Presensi Siswa', route: null, icon: 'checklist' },
-                { label: 'Rekap & Laporan', route: null, icon: 'doc-fold' },
             ],
         },
         {

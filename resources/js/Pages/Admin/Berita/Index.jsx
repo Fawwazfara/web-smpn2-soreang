@@ -419,7 +419,7 @@ export default function Index({ berita, filters, kategoriList, flash }) {
                                                         {/* Quick Pin/Unpin Button */}
                                                         <button
                                                             onClick={() => {
-                                                                router.patch(route('admin.berita.toggle-pin', item.id), {
+                                                                router.patch(route('admin.berita.toggle-pin', item.id), {}, {
                                                                     preserveScroll: true,
                                                                 });
                                                             }}
@@ -431,7 +431,7 @@ export default function Index({ berita, filters, kategoriList, flash }) {
                                                             title={item.is_pinned ? 'Lepas pin berita' : 'Sematkan berita'}
                                                         >
                                                             <svg className="w-4 h-4" fill={item.is_pinned ? 'currentColor' : 'none'} stroke="currentColor" viewBox="0 0 24 24">
-                                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+                                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 17v5M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
                                                             </svg>
                                                         </button>
                                                         <button
@@ -657,7 +657,7 @@ export default function Index({ berita, filters, kategoriList, flash }) {
 
                             {/* Image Preview */}
                             {imagePreviewUrl && (
-                                <div className="mt-3">
+                                <div className="mt-3 relative">
                                     <ArticleImage
                                         src={imagePreviewUrl}
                                         alt="Preview gambar"
