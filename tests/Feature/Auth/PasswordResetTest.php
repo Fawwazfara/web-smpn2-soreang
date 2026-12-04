@@ -74,4 +74,38 @@ class PasswordResetTest extends TestCase
             return true;
         });
     }
+
+    public function test_mail_transport_failure_returns_validation_error_instead_of_server_error(): void
+    {
+        $user = User::factory()->create(['aktif' => true]);
+
+        config([
+            'mail.default' => 'smtp',
+            'mail.mailers.smtp.host' => '127.0.0.1',
+            'mail.mailers.smtp.port' => 1,
+            'mail.mailers.smtp.timeout' => 1,
+        ]);
+
+        $response = $this->from('/forgot-password')->post('/forgot-password', [
+            'email' => $user->email,
+        ]);
+
+        $response->assertRedirect('/forgot-password');
+        $response->assertSessionHasErrors('email');
+    }
+
+    public function test_inactive_user_cannot_request_password_reset_link(): void
+    {
+        Notification::fake();
+
+        $inactiveUser = User::factory()->create(['aktif' => false]);
+
+        $response = $this->from('/forgot-password')->post('/forgot-password', [
+            'email' => $inactiveUser->email,
+        ]);
+
+        $response->assertRedirect('/forgot-password');
+        $response->assertSessionHasErrors('email');
+        Notification::assertNothingSent();
+    }
 }
