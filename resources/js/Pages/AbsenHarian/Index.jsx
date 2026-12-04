@@ -518,16 +518,16 @@ export default function Index({
                             </span>
                         </div>
 
-                        <h1 className="mt-2.5 font-serif text-2xl sm:text-[32px] font-bold tracking-tight text-[#111C2D] leading-tight">
+                        <h1 className="mt-2.5 text-2xl sm:text-3xl font-extrabold tracking-tight text-[#111C2D]">
                             {pageTitleRole}
                         </h1>
 
                         <p className="mt-1.5 text-xs sm:text-[13px] text-slate-500 max-w-2xl leading-relaxed">
-                            Verifikasi kehadiran harian tenaga pendidik berbasis radius geofence GPS sekolah dan sensor biometrik wajah waktu-nyata.
+                            Verifikasi kehadiran harian tenaga pendidik menggunakan kamera live dan sensor biometrik wajah waktu-nyata.
                         </p>
                     </div>
 
-                    {/* NTP Server Clock Box */}
+                    {/* Server Clock Box */}
                     <div className="inline-flex items-center gap-3 rounded-2xl border border-[#E5ECE9] bg-white px-5 py-3 shadow-2xs self-start lg:self-auto">
                         <span className="relative flex h-2.5 w-2.5">
                             <span className="motion-safe:animate-ping absolute inline-flex h-full w-full rounded-full bg-[#82F5C1] opacity-75" />
@@ -535,7 +535,7 @@ export default function Index({
                         </span>
                         <div>
                             <div className="text-[9.5px] font-extrabold uppercase tracking-wider text-slate-400">
-                                NTP SERVER SIMPATIKA
+                                WAKTU SERVER (WIB)
                             </div>
                             <div className="font-mono text-base font-extrabold tracking-wider text-[#111C2D] mt-0.5">
                                 {wibClockParts.spaced}
@@ -544,94 +544,10 @@ export default function Index({
                     </div>
                 </div>
 
-                {/* 2. Geofence & GPS Verification Banner (Exact Match to Figma Image 2) */}
-                <div className="rounded-2xl border border-[#C5E9D6] bg-[#E1F5EA] p-4 sm:p-5 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
-                    <div className="flex items-start sm:items-center gap-4">
-                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#0F382A] text-[#7CF3BA] shadow-xs">
-                            <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" strokeWidth="1.9" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M12 10.5a2.25 2.25 0 100-4.5 2.25 2.25 0 000 4.5z" />
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M12 19.5s6-5.25 6-10.125a6 6 0 10-12 0C6 14.25 12 19.5 12 19.5z" />
-                            </svg>
-                        </div>
-
-                        <div className="min-w-0">
-                            <div className="flex flex-wrap items-center gap-2">
-                                <span
-                                    className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider ${
-                                        withinRadius
-                                            ? 'bg-[#74F0B3] text-[#064E3B]'
-                                            : 'bg-[#FDE68A] text-[#78350F]'
-                                    }`}
-                                >
-                                    {withinRadius
-                                        ? `DI DALAM RADIUS AMAN (< ${sekolah.radius_meter || 50} METER)`
-                                        : 'KOORDINAT PERANGKAT TERDETEKSI'}
-                                </span>
-                                <span className="text-[11px] font-semibold text-[#0E7452]">
-                                    Akurasi GPS: ±{geoState.accuracy}m (
-                                    {geoState.accuracy <= 20 ? 'Tinggi' : 'Standar'})
-                                </span>
-                            </div>
-
-                            <h2 className="mt-1 text-sm sm:text-base font-extrabold text-[#111C2D]">
-                                {geoState.distance}m dari Titik Acuan Presensi {sekolah.nama}
-                            </h2>
-
-                            <div className="mt-1.5 flex flex-wrap items-center gap-x-5 gap-y-1 text-[11.5px] text-slate-700">
-                                <span>
-                                    Koordinat Aktif:{' '}
-                                    <strong className="font-mono text-[#111C2D]">
-                                        {geoState.lat}, {geoState.lng}
-                                    </strong>
-                                </span>
-                                <span>• {sekolah.titik_acuan}</span>
-                                <span>
-                                    • WiFi Sekolah SSID:{' '}
-                                    <strong className="text-[#111C2D]">{sekolah.wifi_ssid}</strong>
-                                </span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div className="flex flex-wrap sm:flex-nowrap items-center gap-3 shrink-0">
-                        <div className="flex items-center gap-2.5 rounded-2xl bg-white px-4 py-3 shadow-2xs border border-white/80">
-                            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#E6F5EE] text-[#0E7452]">
-                                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
-                                </svg>
-                            </div>
-                            <div className="leading-tight">
-                                <div className="text-[9.5px] font-bold uppercase tracking-wider text-slate-400">
-                                    GEOFENCE STATUS
-                                </div>
-                                <div className="text-xs font-extrabold text-[#111C2D] mt-0.5">
-                                    Tervalidasi Otomatis
-                                </div>
-                            </div>
-                        </div>
-
-                        <div className="flex items-center gap-2.5 rounded-2xl bg-white px-4 py-3 shadow-2xs border border-white/80">
-                            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#E6F5EE] text-[#0E7452]">
-                                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M8.288 15.038a5.25 5.25 0 017.424 0M5.106 11.856c3.807-3.808 9.98-3.808 13.788 0M1.924 8.674c5.565-5.565 14.587-5.565 20.152 0M12.53 18.22l-.53.53-.53-.53a.75.75 0 011.06 0z" />
-                                </svg>
-                            </div>
-                            <div className="leading-tight">
-                                <div className="text-[9.5px] font-bold uppercase tracking-wider text-slate-400">
-                                    JALUR DATA
-                                </div>
-                                <div className="text-xs font-extrabold text-[#111C2D] mt-0.5">
-                                    Enkripsi SHA-256
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                {/* 3. Main 2-Column Section: Live Camera Viewfinder (7 cols) + Jadwal & Agenda (5 cols) */}
+                {/* 2. Main 2-Column Section: Live Camera Viewfinder (7 cols) + Jadwal & Agenda (5 cols) */}
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                     {/* Left Column: Kamera Verifikasi Wajah */}
-                    <div className="lg:col-span-7 rounded-2xl border border-[#E5ECE9] bg-white p-5 sm:p-6 shadow-2xs">
+                    <div className="lg:col-span-7 relative z-0 rounded-2xl border border-[#E5ECE9] bg-white p-5 sm:p-6 shadow-2xs">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="flex items-center gap-2">
                                 <span
@@ -668,7 +584,7 @@ export default function Index({
                         <canvas ref={canvasRef} className="hidden" />
 
                         {/* Camera Viewfinder */}
-                        <div className="mt-4 relative aspect-[16/11] w-full overflow-hidden rounded-2xl bg-[#0A221A] select-none">
+                        <div className="mt-4 relative isolate z-0 aspect-[16/11] w-full overflow-hidden rounded-2xl bg-[#0A221A] select-none">
                             {/* Video Stream */}
                             <video
                                 ref={videoRef}
@@ -724,16 +640,6 @@ export default function Index({
                                 </div>
                             )}
 
-                            {/* Clean Location-Only Overlay */}
-                            <div className="pointer-events-none absolute inset-x-3 bottom-3 z-20 flex items-center gap-2.5 rounded-xl border border-white/15 bg-[#0A241B]/80 px-3.5 py-2 text-white backdrop-blur-xs">
-                                <svg className="w-4 h-4 text-[#6EE7B7] shrink-0" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 10.5a2.25 2.25 0 100-4.5 2.25 2.25 0 000 4.5z" />
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 19.5s6-5.25 6-10.125a6 6 0 10-12 0C6 14.25 12 19.5 12 19.5z" />
-                                </svg>
-                                <span className="truncate font-mono text-[11px] font-semibold text-[#D1FAE5]">
-                                    Location: {geoState.lat}, {geoState.lng}
-                                </span>
-                            </div>
                         </div>
 
                         {/* Biometric Face Recognition Status Strip */}
@@ -1140,7 +1046,7 @@ export default function Index({
                                 Riwayat Presensi Guru Bulan Ini
                             </h2>
                             <p className="mt-1 text-xs text-slate-500">
-                                Log rekaman biometrik dan radius GPS harian untuk evaluasi kedisiplinan dan tunjangan kinerja SIMPATIKA.
+                                Log rekaman presensi harian berbasis kamera live dan verifikasi biometrik wajah.
                             </p>
                         </div>
 
@@ -1231,7 +1137,7 @@ export default function Index({
 
                         <div className="col-span-2 sm:col-span-1 rounded-2xl bg-[#103728] p-4 text-white">
                             <div className="text-[10px] font-bold uppercase tracking-wider text-[#8CE9BE] leading-tight">
-                                KEHADIRAN (SIMPATIKA)
+                                PERSENTASE KEHADIRAN
                             </div>
                             <div className="mt-1.5 text-xl sm:text-2xl font-extrabold text-white">
                                 {ringkasanBulanIni.persentase_kehadiran ?? '100.0'}%
@@ -1257,7 +1163,7 @@ export default function Index({
                                         STATUS
                                     </th>
                                     <th className="px-4 py-3 text-left text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                                        VERIFIKASI LOKASI &amp; GEOFENCE
+                                        VERIFIKASI BIOMETRIK &amp; KAMERA
                                     </th>
                                 </tr>
                             </thead>

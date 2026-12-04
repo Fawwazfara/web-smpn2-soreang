@@ -402,12 +402,12 @@ export default function Index({ sesi, sesiBerjalan = [], siswas = [], absenMap =
                                                 const att = attendance[siswa.id] ?? { status: null, catatan: '' };
                                                 const colorClass = AVATAR_COLORS[idx % AVATAR_COLORS.length];
                                                 const existing = absenMap[siswa.id];
-                                                const hasToken = existing?.konfirmasi_token && ['S', 'I'].includes(existing?.status);
+                                                const hasToken = existing?.konfirmasi_token && ['A', 'S', 'I'].includes(existing?.status);
 
                                                 return (
                                                     <tr
                                                         key={siswa.id}
-                                                        className={`hover:bg-[#E8EEFF]/60 transition-colors duration-100 ${['S', 'I'].includes(att.status) ? 'bg-[#E8EEFF]/40' : ''}`}
+                                                        className={`hover:bg-[#E8EEFF]/60 transition-colors duration-100 ${['A', 'S', 'I'].includes(att.status) ? 'bg-[#E8EEFF]/40' : ''}`}
                                                     >
                                                         <td className="py-3.5 px-3 sm:px-4 text-sm text-[#3F463F] text-center font-bold tabular-nums">{idx + 1}</td>
                                                         <td className="py-3.5 px-3 sm:px-4 text-sm text-[#3F463F] font-mono tabular-nums">{siswa.nis}</td>
@@ -460,7 +460,7 @@ export default function Index({ sesi, sesiBerjalan = [], siswas = [], absenMap =
                                                                         <span className="material-symbols-outlined text-[13px]">open_in_new</span>
                                                                     </a>
                                                                 </div>
-                                                            ) : att.status === 'H' || att.status === 'A' ? (
+                                                            ) : att.status === 'H' ? (
                                                                 <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#82F5C1]/35 text-[#002114] text-[11px] font-semibold">
                                                                     <span className="material-symbols-outlined text-[14px]">check</span>
                                                                     Tervalidasi
@@ -502,16 +502,6 @@ export default function Index({ sesi, sesiBerjalan = [], siswas = [], absenMap =
                                 placeholder="Tulis catatan materi, kegiatan, atau kendala selama KBM berlangsung..."
                                 className="w-full px-4 py-3 bg-[#F5F8FF] rounded-lg text-sm text-[#111C2D] placeholder:text-[#3F463F]/50 focus:outline-none focus:bg-white focus:border-[#006C4A] focus:ring-1 focus:ring-[#006C4A] border border-[#C5CEE3] resize-none transition-[border-color,background-color] duration-150"
                             />
-                            <div className="flex justify-end mt-3">
-                                <button
-                                    onClick={handleSave}
-                                    disabled={saving}
-                                    className="inline-flex items-center gap-2 ps-3.5 pe-4 py-2.5 rounded-lg bg-[#002114] text-white font-semibold text-sm shadow-border hover:bg-[#143823] transition-[transform,background-color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96] disabled:opacity-50 disabled:cursor-not-allowed"
-                                >
-                                    <span className="material-symbols-outlined text-[18px] text-[#82F5C1]">save</span>
-                                    Simpan
-                                </button>
-                            </div>
                         </div>
                     )}
             </div>
