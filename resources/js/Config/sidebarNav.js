@@ -42,6 +42,7 @@ export const SIDEBAR_NAV = {
             items: [
                 { label: 'Rekap Presensi Pegawai', route: 'absen-harian.rekap', icon: 'map-pin' },
                 { label: 'Rekap Presensi Siswa', route: 'admin.rekap-absensi.siswa', icon: 'checklist', activePattern: 'admin.rekap-absensi.*' },
+                { label: 'Log Notifikasi WA', route: 'admin.notifikasi-wa.index', icon: 'broadcast', activePattern: 'admin.notifikasi-wa.*' },
             ],
         },
         {

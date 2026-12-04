@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Admin\JadwalController;
 use App\Models\AbsenHarian;
 use App\Models\AbsenSiswa;
 use App\Models\GuruPiket;
@@ -26,6 +27,8 @@ class DashboardController extends Controller
      */
     public function index(Request $request): Response
     {
+        JadwalController::ensureTodaySessionsGenerated();
+
         $user = $request->user();
         $tz = config('absensi.timezone', 'Asia/Jakarta');
         $now = Carbon::now($tz);

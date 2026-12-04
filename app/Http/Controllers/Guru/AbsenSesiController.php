@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Guru;
 
 use App\Events\AbsenSiswaRecorded;
+use App\Http\Controllers\Admin\JadwalController;
 use App\Http\Controllers\Controller;
 use App\Models\AbsenSiswa;
 use App\Models\Sesi;
@@ -14,6 +15,8 @@ class AbsenSesiController extends Controller
 {
     public function index(Request $request)
     {
+        JadwalController::ensureTodaySessionsGenerated();
+
         $user = $request->user();
         $today = now()->toDateString();
 

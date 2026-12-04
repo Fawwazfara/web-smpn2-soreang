@@ -59,8 +59,18 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
     const [showImportModal, setShowImportModal] = useState(false);
 
     const [editingVersion, setEditingVersion] = useState(null);
-    const [selectedKelasFilter, setSelectedKelasFilter] = useState(kelasList[0]?.id || '');
+    const [matrixMode, setMatrixMode] = useState('by_day'); // 'by_day' | 'by_class'
+    const [sesiFilter, setSesiFilter] = useState(selectedSesi && selectedSesi !== 'all' ? selectedSesi : 'all');
+    const [hariFilter, setHariFilter] = useState(selectedHari && selectedHari !== 'all' ? String(selectedHari) : 'all');
+    const [selectedKelasFilter, setSelectedKelasFilter] = useState('all');
     const [editingCell, setEditingCell] = useState(null);
+
+    // Kelola Slot Jam Pelajaran Modal States
+    const [showJamManagerModal, setShowJamManagerModal] = useState(false);
+    const [jamManagerTab, setJamManagerTab] = useState('list'); // 'list' | 'form' | 'generator'
+    const [jamFilterSesi, setJamFilterSesi] = useState('pagi');
+    const [jamFilterHari, setJamFilterHari] = useState(1);
+    const [editingJamItem, setEditingJamItem] = useState(null);
     const [importKelasId, setImportKelasId] = useState('');
     const [importSesi, setImportSesi] = useState(selectedSesi || 'pagi');
     const [importFile, setImportFile] = useState(null);
@@ -72,6 +82,7 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
         nama: '',
         berlaku_mulai: '',
         berlaku_sampai: '',
+        source_versi_id: '',
     });
 
     const generateForm = useForm({
@@ -99,6 +110,103 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
         durasi: 1,
         izinkan_kelas_gabungan: false,
     });
+
+    const jamCrudForm = useForm({
+        sesi: 'pagi',
+        hari: 1,
+        jam_ke: 1,
+        mulai: '07:00',
+        selesai: '07:40',
+        jenis_kegiatan: 'kbm',
+        cakupan_hari: 'single',
+        redirect_to: 'jadwal',
+    });
+
+    const jamGenForm = useForm({
+        kelompok_hari: 'senin-kamis',
+        sesi: 'pagi',
+        jam_mulai_awal: '07:00',
+        jumlah_jam: 8,
+        durasi_menit: 40,
+        sisip_istirahat: true,
+        istirahat_setelah_jam: 4,
+        durasi_istirahat: 20,
+        redirect_to: 'jadwal',
+    });
+
+    const openJamForm = (item = null) => {
+        jamCrudForm.clearErrors();
+        if (item) {
+            setEditingJamItem(item);
+            jamCrudForm.setData({
+                sesi: item.sesi || 'pagi',
+                hari: Number(item.hari) || 1,
+                jam_ke: Number(item.jam_ke) || 1,
+                mulai: item.mulai?.slice(0, 5) || '07:00',
+                selesai: item.selesai?.slice(0, 5) || '07:40',
+                jenis_kegiatan: item.jenis_kegiatan || 'kbm',
+                cakupan_hari: 'single',
+                redirect_to: 'jadwal',
+            });
+        } else {
+            setEditingJamItem(null);
+            const existing = (allJamList || []).filter((j) => j.sesi === jamFilterSesi && Number(j.hari) === Number(jamFilterHari));
+            const maxKe = existing.reduce((m, j) => Math.max(m, Number(j.jam_ke) || 0), 0);
+            jamCrudForm.setData({
+                sesi: jamFilterSesi,
+                hari: jamFilterHari,
+                jam_ke: maxKe + 1,
+                mulai: '07:00',
+                selesai: '07:40',
+                jenis_kegiatan: 'kbm',
+                cakupan_hari: 'single',
+                redirect_to: 'jadwal',
+            });
+        }
+        setJamManagerTab('form');
+    };
+
+    const submitJamCrud = (e) => {
+        e.preventDefault();
+        if (editingJamItem) {
+            jamCrudForm.patch(route('jam-pelajaran.update', editingJamItem.id), {
+                preserveScroll: true,
+                onSuccess: () => {
+                    setEditingJamItem(null);
+                    setJamManagerTab('list');
+                },
+            });
+        } else {
+            jamCrudForm.post(route('jam-pelajaran.store'), {
+                preserveScroll: true,
+                onSuccess: () => setJamManagerTab('list'),
+            });
+        }
+    };
+
+    const deleteJamItem = (item) => {
+        if (!confirm(`Hapus Jam Ke-${item.jam_ke} (${item.mulai?.slice(0, 5)}–${item.selesai?.slice(0, 5)})?`)) return;
+        router.delete(route('jam-pelajaran.destroy', item.id), {
+            data: { redirect_to: 'jadwal' },
+            preserveScroll: true,
+        });
+    };
+
+    const applyJamWeek = (item) => {
+        router.post(
+            route('jam-pelajaran.apply-week', item.id),
+            { redirect_to: 'jadwal' },
+            { preserveScroll: true },
+        );
+    };
+
+    const submitJamGen = (e) => {
+        e.preventDefault();
+        jamGenForm.post(route('jam-pelajaran.generate'), {
+            preserveScroll: true,
+            onSuccess: () => setJamManagerTab('list'),
+        });
+    };
 
     const openCreateVersion = () => {
         setEditingVersion(null);
@@ -439,43 +547,68 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
         return Array.from(byJamKe.values()).sort((a, b) => a.jam_ke - b.jam_ke);
     }, [allJamList, jamList, selectedHari]);
 
+    const buildJamsWithBreaks = useCallback((rawJams) => {
+        return [...rawJams]
+            .sort((a, b) => (a.jam_ke ?? 0) - (b.jam_ke ?? 0))
+            .map((jam) => ({
+                ...jam,
+                isBreak: jam.jenis_kegiatan === 'istirahat',
+            }));
+    }, []);
+
     const currentKelas = kelasList.find(k => k.id == selectedKelasFilter);
+
+    const activeDaysToRender = useMemo(() => {
+        if (hariFilter === 'all') return [1, 2, 3, 4, 5];
+        return [Number(hariFilter)];
+    }, [hariFilter]);
+
+    const activeKelasToRender = useMemo(() => {
+        if (selectedKelasFilter === 'all' || !selectedKelasFilter) return kelasList;
+        return kelasList.filter((k) => String(k.id) === String(selectedKelasFilter));
+    }, [kelasList, selectedKelasFilter]);
 
     return (
         <AuthenticatedLayout
             header={
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                     <div>
                         <h2 className="text-xl font-bold text-[#111C2D] leading-tight">
                             Matriks Jadwal KBM & Versi
                         </h2>
                         <p className="text-xs text-slate-500 mt-0.5">
-                            Pilih sesi & hari, klik + pada sel kosong untuk isi mapel & guru.
+                            Pilih tampilan, sesi, dan target jadwal; klik + pada sel kosong untuk isi mapel &amp; guru.
                         </p>
+                        <div className="mt-2">
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E3F5EC] border border-[#006C4A]/25 px-3 py-1 text-[11px] font-bold text-[#006C4A]">
+                                <span className="h-2 w-2 rounded-full bg-[#10B981]" />
+                                Sesi Harian: Otomatis dari Jadwal Aktif
+                            </span>
+                        </div>
                     </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                        {selectedVersion && selectedVersion.status === 'aktif' && (
-                            <PrimaryButton onClick={() => setShowGenerateModal(true)} className="bg-emerald-700 hover:bg-emerald-800 text-xs">
-                                <svg className="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 002 2v12a2 2 0 002 2z" />
-                                </svg>
-                                Generate Sesi Harian
-                            </PrimaryButton>
-                        )}
+                    <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                        <SecondaryButton
+                            type="button"
+                            onClick={() => {
+                                setJamManagerTab('list');
+                                setShowJamManagerModal(true);
+                            }}
+                            className="h-10 min-w-[165px] justify-center text-xs whitespace-nowrap"
+                        >
+                            Kelola Slot Jam
+                        </SecondaryButton>
                         {selectedVersion && selectedVersion.status !== 'arsip' && (
-                            <>
-                                <SecondaryButton onClick={openImportModal} className="text-xs">
-                                    Import Excel
-                                </SecondaryButton>
-                                <SecondaryButton onClick={openBulkCopyModal} className="text-xs">
-                                    <svg className="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                                    </svg>
-                                    Salin ke Kelas Lain
-                                </SecondaryButton>
-                            </>
+                            <SecondaryButton
+                                onClick={openImportModal}
+                                className="h-10 min-w-[165px] justify-center text-xs whitespace-nowrap"
+                            >
+                                Import Excel
+                            </SecondaryButton>
                         )}
-                        <PrimaryButton onClick={openCreateVersion} className="text-xs">
+                        <PrimaryButton
+                            onClick={openCreateVersion}
+                            className="h-10 min-w-[165px] justify-center text-xs whitespace-nowrap"
+                        >
                             + Buat Versi Baru
                         </PrimaryButton>
                     </div>
@@ -486,9 +619,9 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
 
             <div className="space-y-6">
                 {/* Flash Messages */}
-                {flash?.message && (
+                {(flash?.message || flash?.success) && (
                     <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-medium shadow-xs">
-                        {flash.message}
+                        {flash.message || flash.success}
                     </div>
                 )}
                 {flash?.error && (
@@ -612,187 +745,421 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
                     )}
                 </div>
 
-                {/* Main Content: Grid (Table-based, original layout) */}
+                {/* Main Content: Grid */}
                 {selectedVersion ? (
                     <div className="bg-white rounded-2xl border border-[#C5CEE3] shadow-xs overflow-hidden">
-                        <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                            <div className="flex items-center gap-3 flex-wrap">
-                                <h3 className="font-bold text-base text-[#111C2D] whitespace-nowrap">
-                                    Matriks Kelas: <span className="font-normal">{currentKelas?.nama || 'Pilih Kelas'}</span>
-                                </h3>
-                                <select
-                                    value={selectedKelasFilter}
-                                    onChange={(e) => handleKelasChange(e.target.value)}
-                                    className="w-40 sm:w-48 rounded-xl border-[#C5CEE3] bg-[#E8EEFF] text-xs font-semibold text-[#111C2D] px-3 py-1.5 focus:border-[#006C4A] focus:ring-[#006C4A]"
-                                >
-                                    {kelasList.map(k => (
-                                        <option key={k.id} value={k.id}>Kelas {k.nama}</option>
-                                    ))}
-                                </select>
-                            </div>
-                            <div className="flex items-center gap-3 flex-wrap">
-                                <div className="flex items-center gap-2">
-                                    <span className="text-xs text-slate-500 hidden sm:inline">Sesi:</span>
-                                    <div className="inline-flex items-center p-1 bg-[#E8EEFF] rounded-xl" role="radiogroup" aria-label="Pilih Sesi">
-                                        {['pagi', 'siang'].map(sesi => (
-                                            <button
-                                                key={sesi}
-                                                type="button"
-                                                onClick={() => handleSesiChange(sesi)}
-                                                className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition-[transform,background-color,color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96] flex items-center gap-1.5 ${
-                                                    selectedSesi === sesi
-                                                        ? 'bg-[#002114] text-white shadow-border'
-                                                        : 'text-[#3F463F] hover:text-[#111C2D]'
-                                                }`}
-                                                role="radio"
-                                                aria-checked={selectedSesi === sesi}
-                                            >
-                                                {sesi === 'pagi' ? (
-                                                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
-                                                ) : (
-                                                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" /></svg>
-                                                )}
-                                                {sesi === 'pagi' ? 'Sesi Pagi' : 'Sesi Siang'}
-                                            </button>
-                                        ))}
-                                    </div>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                    <span className="text-xs text-slate-500 hidden sm:inline">Hari:</span>
-                                    <select
-                                        value={selectedHari}
-                                        onChange={(e) => handleHariChange(Number(e.target.value))}
-                                        className="w-32 rounded-xl border-[#C5CEE3] bg-[#E8EEFF] text-xs font-semibold text-[#111C2D] px-3 py-1.5 focus:border-[#006C4A] focus:ring-[#006C4A]"
+                        {/* 3-Group Contextual Filter Bar */}
+                        <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-4">
+                            {/* Group 1: Tampilan */}
+                            <div className="flex items-center gap-2">
+                                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Tampilan</span>
+                                <div className="inline-flex items-center p-1 bg-[#E8EEFF] rounded-xl border border-[#C5CEE3]/60">
+                                    <button
+                                        type="button"
+                                        onClick={() => setMatrixMode('by_day')}
+                                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                                            matrixMode === 'by_day'
+                                                ? 'bg-[#002114] text-white shadow-xs'
+                                                : 'text-[#3F463F] hover:text-[#111C2D]'
+                                        }`}
                                     >
-                                        {[1, 2, 3, 4, 5].map(h => (
-                                            <option key={h} value={h}>{HARI_NAMES[h]}</option>
+                                        Per Hari
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setMatrixMode('by_class')}
+                                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                                            matrixMode === 'by_class'
+                                                ? 'bg-[#002114] text-white shadow-xs'
+                                                : 'text-[#3F463F] hover:text-[#111C2D]'
+                                        }`}
+                                    >
+                                        Per Kelas
+                                    </button>
+                                </div>
+                            </div>
+
+                            {/* Group 2: Sesi */}
+                            <div className="flex items-center gap-2">
+                                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Sesi</span>
+                                <div className="inline-flex items-center p-1 bg-[#E8EEFF] rounded-xl border border-[#C5CEE3]/60" role="radiogroup" aria-label="Pilih Sesi">
+                                    {[
+                                        { value: 'all', label: 'Semua Sesi' },
+                                        { value: 'pagi', label: 'Sesi Pagi' },
+                                        { value: 'siang', label: 'Sesi Siang' },
+                                    ].map((opt) => (
+                                        <button
+                                            key={opt.value}
+                                            type="button"
+                                            onClick={() => setSesiFilter(opt.value)}
+                                            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                                                sesiFilter === opt.value
+                                                    ? 'bg-[#002114] text-white shadow-xs'
+                                                    : 'text-[#3F463F] hover:text-[#111C2D]'
+                                            }`}
+                                            role="radio"
+                                            aria-checked={sesiFilter === opt.value}
+                                        >
+                                            {opt.label}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            {/* Group 3: Target (Contextual) */}
+                            <div className="flex items-center gap-2">
+                                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                                    {matrixMode === 'by_day' ? 'Hari' : 'Kelas'}
+                                </span>
+                                {matrixMode === 'by_day' ? (
+                                    <select
+                                        value={hariFilter}
+                                        onChange={(e) => setHariFilter(e.target.value)}
+                                        className="w-40 rounded-xl border-[#C5CEE3] bg-[#E8EEFF] text-xs font-semibold text-[#111C2D] px-3 py-1.5 focus:border-[#006C4A] focus:ring-[#006C4A]"
+                                    >
+                                        <option value="all">Semua Hari</option>
+                                        {[1, 2, 3, 4, 5].map((h) => (
+                                            <option key={h} value={String(h)}>{HARI_NAMES[h]}</option>
                                         ))}
                                     </select>
-                                </div>
+                                ) : (
+                                    <select
+                                        value={selectedKelasFilter}
+                                        onChange={(e) => setSelectedKelasFilter(e.target.value)}
+                                        className="w-44 rounded-xl border-[#C5CEE3] bg-[#E8EEFF] text-xs font-semibold text-[#111C2D] px-3 py-1.5 focus:border-[#006C4A] focus:ring-[#006C4A]"
+                                    >
+                                        <option value="all">Semua Kelas</option>
+                                        {kelasList.map((k) => (
+                                            <option key={k.id} value={String(k.id)}>Kelas {k.nama}</option>
+                                        ))}
+                                    </select>
+                                )}
                             </div>
                         </div>
 
-                        <div className="px-4 sm:px-5 py-2.5 bg-amber-50/90 border-b border-amber-200/80 flex flex-wrap items-center justify-between gap-2 text-[11px] text-amber-900">
-                            <span className="font-semibold">
-                                ☕ Jam Istirahat Resmi (di luar nomor Jam Pelajaran):
-                            </span>
-                            <span className="font-mono">
-                                {selectedSesi === 'pagi'
-                                    ? 'Senin 08:50–09:15 (setelah Jam ke-5) • Sel–Jum 09:00–09:25 (setelah Jam ke-5)'
-                                    : 'Sen, Sel, Kam 15:05–15:30 (setelah Jam ke-6) • Rab, Jum 15:05–15:30 (setelah Jam ke-5)'}
-                            </span>
-                        </div>
+                        <div className="p-4 sm:p-5 space-y-6">
+                            {(() => {
+                                const fullJams = (allJamList && allJamList.length > 0) ? allJamList : jamList;
+                                const activeSesis = sesiFilter === 'all' ? ['pagi', 'siang'] : [sesiFilter];
 
-                        <div className="overflow-x-auto p-4 sm:p-5">
-                            <table className="w-full h-px text-left border-collapse border border-[#C5CEE3]/70">
-                                <thead>
-                                    <tr className="bg-[#E8EEFF] text-[#111C2D] text-xs font-bold border-b border-[#C5CEE3]">
-                                        <th className="p-3.5 text-center w-20 sticky left-0 z-20 bg-[#E8EEFF] border-r border-[#C5CEE3]/70">Jam Ke</th>
-                                        <th className="p-3.5 w-28 sticky left-20 z-10 bg-[#E8EEFF] border-r-2 border-emerald-500/25">Waktu</th>
-                                        {[1, 2, 3, 4, 5].map(hari => (
-                                            <th key={hari} className="p-3.5 text-center min-w-[160px] sticky top-0 z-10 border-l border-[#C5CEE3]/60">
-                                                {HARI_NAMES[hari]}
-                                            </th>
-                                        ))}
-                                    </tr>
-                                </thead>
-                                <tbody className="text-xs">
-                                    {matrixJamRows.map(jam => {
-                                        const isPreBreakRow =
-                                            (selectedSesi === 'pagi' && jam.jam_ke === 5) ||
-                                            (selectedSesi === 'siang' && jam.jam_ke === 6);
+                                const findSlotForJam = (hari, jam, kelasId) => {
+                                    return slots.find((s) => {
+                                        if (!isPrimarySlot(s)) return false;
+                                        if (Number(s.hari) !== Number(hari) || Number(s.kelas_id) !== Number(kelasId)) return false;
+                                        const sJam = s.jam_pelajaran || s.jamPelajaran || fullJams.find((j) => j.id === s.jam_pelajaran_id);
+                                        if (!sJam) return false;
+                                        return sJam.id === jam.id || (sJam.sesi === jam.sesi && sJam.jam_ke === jam.jam_ke);
+                                    });
+                                };
+
+                                if (matrixMode === 'by_day') {
+                                    return activeDaysToRender.map((hari) => {
+                                        const dayJamsWithBreaks = activeSesis.flatMap((sKey) => {
+                                            const rawForDaySesi = fullJams.filter((j) => Number(j.hari) === Number(hari) && j.sesi === sKey);
+                                            return buildJamsWithBreaks(rawForDaySesi, sKey);
+                                        });
+
                                         return (
-                                            <tr
-                                                key={jam.jam_ke}
-                                                className={`hover:bg-slate-50/80 ${
-                                                    isPreBreakRow
-                                                        ? 'border-b-4 border-amber-300/80'
-                                                        : 'border-b border-[#C5CEE3]/60'
-                                                }`}
-                                            >
-                                                <td className="p-2.5 text-center font-bold text-slate-700 bg-slate-50/80 sticky left-0 z-20 w-20 border-r border-[#C5CEE3]/70">
-                                                    Jam ke-{jam.jam_ke}
-                                                </td>
-                                                <td className="p-2.5 text-slate-500 font-mono text-[11px] bg-slate-50/80 sticky left-20 z-10 w-28 border-r-2 border-emerald-500/25">
-                                                    {jam.mulai?.slice(0, 5)} - {jam.selesai?.slice(0, 5)}
-                                                </td>
-                                                {[1, 2, 3, 4, 5].map(hari => {
-                                                    const fullJams = (allJamList && allJamList.length > 0) ? allJamList : jamList;
-                                                    const currentJam = fullJams.find(j => j.hari === hari && j.jam_ke === jam.jam_ke);
-                                                    const slot = slotMatrix[hari]?.[jam.jam_ke]?.[selectedKelasFilter];
-                                                    const isContinuation = continuationCells.has(`${hari}-${jam.jam_ke}-${selectedKelasFilter}`);
-                                                    const specialType = slot ? isSpecialSlot(slot) : null;
-                                                    const isPrimary = slot ? isPrimarySlot(slot) : false;
+                                            <div key={hari} className="rounded-2xl border border-[#C5CEE3]/80 overflow-hidden">
+                                                <div className="px-4 py-2.5 bg-[#F5F8FF] border-b border-[#C5CEE3]/70 flex items-center justify-between">
+                                                    <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#143823]">
+                                                        Hari {HARI_NAMES[hari]}
+                                                    </h3>
+                                                    <span className="text-[11px] text-slate-500">
+                                                        {dayJamsWithBreaks.filter((j) => !j.isBreak).length} slot jam
+                                                    </span>
+                                                </div>
+                                                {dayJamsWithBreaks.length === 0 ? (
+                                                    <div className="p-6 text-center text-xs text-slate-400">
+                                                        Belum ada slot jam pelajaran untuk hari {HARI_NAMES[hari]} pada filter sesi ini. Klik &ldquo;Kelola Slot Jam&rdquo; untuk menambah atau generate.
+                                                    </div>
+                                                ) : (
+                                                    <div className="overflow-x-auto">
+                                                        <table className="w-full text-left border-collapse">
+                                                            <thead>
+                                                                <tr className="bg-[#E8EEFF] text-[#111C2D] text-xs font-bold border-b border-[#C5CEE3]">
+                                                                    <th className="p-3 w-36 min-w-[140px] sticky left-0 z-20 bg-[#E8EEFF] border-r-2 border-emerald-500/25">
+                                                                        Kelas / Rombel
+                                                                    </th>
+                                                                    {dayJamsWithBreaks.map((jam) => (
+                                                                        <th
+                                                                            key={jam.id || `${jam.sesi}-${jam.jam_ke}`}
+                                                                            className={`p-2.5 text-center border-l border-[#C5CEE3]/60 ${
+                                                                                jam.isBreak
+                                                                                    ? 'min-w-[110px] bg-amber-50 text-amber-900'
+                                                                                    : 'min-w-[155px]'
+                                                                            }`}
+                                                                        >
+                                                                            {jam.isBreak ? (
+                                                                                <>
+                                                                                    <div className="font-bold text-amber-900">☕ Istirahat</div>
+                                                                                    <div className="text-[10px] font-mono font-normal text-amber-800">
+                                                                                        {jam.mulai?.slice(0, 5)} – {jam.selesai?.slice(0, 5)}
+                                                                                    </div>
+                                                                                </>
+                                                                            ) : (
+                                                                                <>
+                                                                                    <div className="font-bold text-[#143823] flex items-center justify-center gap-1">
+                                                                                        <span>Jam ke-{jam.jam_ke}</span>
+                                                                                        {sesiFilter === 'all' && (
+                                                                                            <span className="px-1.5 py-0.5 rounded bg-white/80 text-[9px] font-bold uppercase text-[#006C4A]">
+                                                                                                {jam.sesi}
+                                                                                            </span>
+                                                                                        )}
+                                                                                    </div>
+                                                                                    <div className="text-[10px] font-mono font-normal text-[#3F463F]">
+                                                                                        {jam.mulai?.slice(0, 5)} – {jam.selesai?.slice(0, 5)}
+                                                                                    </div>
+                                                                                </>
+                                                                            )}
+                                                                        </th>
+                                                                    ))}
+                                                                </tr>
+                                                            </thead>
+                                                            <tbody className="text-xs">
+                                                                {kelasList.length === 0 ? (
+                                                                    <tr>
+                                                                        <td colSpan={dayJamsWithBreaks.length + 1} className="p-8 text-center text-slate-400">
+                                                                            Belum ada data kelas.
+                                                                        </td>
+                                                                    </tr>
+                                                                ) : (
+                                                                    kelasList.map((kelas) => (
+                                                                        <tr key={kelas.id} className="border-b border-[#C5CEE3]/60 hover:bg-slate-50/60">
+                                                                            <td className="p-3 font-bold text-[#111C2D] bg-[#F5F8FF] sticky left-0 z-20 border-r-2 border-emerald-500/25 whitespace-nowrap">
+                                                                                Kelas {kelas.nama}
+                                                                            </td>
+                                                                            {dayJamsWithBreaks.map((jam) => {
+                                                                                if (jam.isBreak) {
+                                                                                    return (
+                                                                                        <td
+                                                                                            key={jam.id}
+                                                                                            className="p-1.5 border border-amber-200/70 bg-amber-50/75 text-center align-middle select-none"
+                                                                                        >
+                                                                                            <div className="min-h-[64px] rounded-xl border border-amber-200/80 bg-amber-50/90 flex flex-col items-center justify-center text-[10.5px] font-semibold text-amber-800 px-1.5">
+                                                                                                <span>☕ Istirahat</span>
+                                                                                            </div>
+                                                                                        </td>
+                                                                                    );
+                                                                                }
 
-                                                    // Don't render continuation cells - they're covered by rowspan from the starting period
-                                                    if (isContinuation) {
-                                                        return null;
-                                                    }
+                                                                                const slot = findSlotForJam(hari, jam, kelas.id);
+                                                                                const specialType = slot ? isSpecialSlot(slot) : null;
+                                                                                const jamId = jam.id;
 
-                                                    if (!currentJam && !slot) {
-                                                        return (
-                                                            <td
-                                                                key={hari}
-                                                                className="p-1.5 border border-[#C5CEE3]/60 align-middle text-center bg-slate-50/40"
-                                                            >
-                                                                <div className="min-h-[74px] flex items-center justify-center rounded-xl border border-dashed border-[#C5CEE3]/60 px-2 text-[11px] text-slate-400">
-                                                                    Tidak ada jam ke-{jam.jam_ke}
-                                                                </div>
-                                                            </td>
-                                                        );
-                                                    }
-
-                                                    const resolvedJam = currentJam || jam;
-                                                    const onCellClick = () => openSlotModal(hari, resolvedJam.id, selectedKelasFilter, slot);
-                                                    const onCellDelete = () => slot ? deleteSlot(slot.id) : undefined;
-
-                                                    // Calculate rowspan for multi-period slots
-                                                    const rowspan = (slot && slot.durasi && slot.durasi > 1 && isPrimary) ? slot.durasi : 1;
-
-                                                    return (
-                                                        <td
-                                                            key={hari}
-                                                            className={`p-1.5 border border-[#C5CEE3]/60 align-top h-full transition ${
-                                                                slot ? 'hover:bg-emerald-50/50' : 'hover:bg-emerald-50/30'
-                                                            }`}
-                                                            rowSpan={rowspan}
-                                                        >
-                                                            {slot ? (
-                                                                <SlotCard
-                                                                    slot={slot}
-                                                                    jam={resolvedJam}
-                                                                    hari={hari}
-                                                                    onClick={onCellClick}
-                                                                    onDelete={onCellDelete}
-                                                                    mapelList={mapelList}
-                                                                    isSpecial={!!specialType}
-                                                                    specialType={specialType}
-                                                                    isPrimary={isPrimary}
-                                                                    isContinuation={false}
-                                                                    jamList={fullJams}
-                                                                    rowspan={rowspan}
-                                                                />
-                                                            ) : (
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={onCellClick}
-                                                                    className="border-2 border-dashed border-[#C5CEE3] p-2.5 rounded-2xl w-full h-full min-h-[74px] text-left flex flex-col items-center justify-center gap-1.5 text-[#3F463F] hover:border-[#006C4A] hover:bg-[#82F5C1]/15 hover:text-[#002114] transition-[transform,border-color,background-color,color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96] focus:outline-none focus:ring-2 focus:ring-[#006C4A]/30 cursor-pointer"
-                                                                    title="+ Tambah Jadwal"
-                                                                >
-                                                                    <svg className="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                                                                    </svg>
-                                                                    <span className="text-[11px] font-medium">+ Tambah</span>
-                                                                </button>
-                                                            )}
-                                                        </td>
-                                                    );
-                                                })}
-                                            </tr>
+                                                                                return (
+                                                                                    <td
+                                                                                        key={jam.id || jam.jam_ke}
+                                                                                        className="p-1.5 border border-[#C5CEE3]/60 align-top"
+                                                                                    >
+                                                                                        {slot ? (
+                                                                                            <div
+                                                                                                onClick={() => openSlotModal(hari, jamId, kelas.id, slot)}
+                                                                                                className={`min-h-[64px] rounded-xl p-2 border cursor-pointer transition hover:shadow-xs flex flex-col justify-between ${
+                                                                                                    specialType
+                                                                                                        ? 'bg-amber-50 border-amber-200'
+                                                                                                        : 'bg-[#E8EEFF] border-[#C5CEE3] hover:border-[#006C4A]'
+                                                                                                }`}
+                                                                                            >
+                                                                                                <div className="flex items-start justify-between gap-1">
+                                                                                                    <span className="font-bold text-[#143823] leading-tight line-clamp-1">
+                                                                                                        {slot.mapel?.nama || 'Mapel'}
+                                                                                                    </span>
+                                                                                                    {selectedVersion.status !== 'arsip' && (
+                                                                                                        <button
+                                                                                                            type="button"
+                                                                                                            onClick={(e) => {
+                                                                                                                e.stopPropagation();
+                                                                                                                deleteSlot(slot.id);
+                                                                                                            }}
+                                                                                                            className="text-rose-500 hover:text-rose-700 text-[10px] font-bold shrink-0"
+                                                                                                            title="Hapus slot"
+                                                                                                        >
+                                                                                                            ✕
+                                                                                                        </button>
+                                                                                                    )}
+                                                                                                </div>
+                                                                                                <div className="mt-1 text-[10.5px] text-[#3F463F] truncate">
+                                                                                                    {slot.guru?.nama || 'Belum ada guru'}
+                                                                                                </div>
+                                                                                            </div>
+                                                                                        ) : (
+                                                                                            <button
+                                                                                                type="button"
+                                                                                                onClick={() => openSlotModal(hari, jamId, kelas.id, null)}
+                                                                                                disabled={selectedVersion.status === 'arsip'}
+                                                                                                className="w-full min-h-[64px] rounded-xl border border-dashed border-[#C5CEE3]/70 hover:border-[#006C4A] hover:bg-[#E8EEFF]/40 text-slate-400 hover:text-[#006C4A] flex items-center justify-center text-xs transition disabled:opacity-40"
+                                                                                            >
+                                                                                                + Isi
+                                                                                            </button>
+                                                                                        )}
+                                                                                    </td>
+                                                                                );
+                                                                            })}
+                                                                        </tr>
+                                                                    ))
+                                                                )}
+                                                            </tbody>
+                                                        </table>
+                                                    </div>
+                                                )}
+                                            </div>
                                         );
-                                    })}
-                                </tbody>
-                            </table>
+                                    });
+                                }
+
+                                // matrixMode === 'by_class'
+                                const classRowsWithBreaks = activeSesis.flatMap((sKey) => {
+                                    const byJamKe = new Map();
+                                    fullJams
+                                        .filter((j) => j.sesi === sKey)
+                                        .forEach((j) => {
+                                            if (!byJamKe.has(j.jam_ke)) {
+                                                byJamKe.set(j.jam_ke, j);
+                                            }
+                                        });
+                                    const uniqueJams = Array.from(byJamKe.values()).sort((a, b) => a.jam_ke - b.jam_ke);
+                                    return buildJamsWithBreaks(uniqueJams, sKey);
+                                });
+
+                                return activeKelasToRender.map((kelas) => (
+                                    <div key={kelas.id} className="rounded-2xl border border-[#C5CEE3]/80 overflow-hidden">
+                                        <div className="px-4 py-2.5 bg-[#F5F8FF] border-b border-[#C5CEE3]/70 flex items-center justify-between">
+                                            <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#143823]">
+                                                Kelas {kelas.nama}
+                                            </h3>
+                                            <span className="text-[11px] text-slate-500">
+                                                Senin – Jumat
+                                            </span>
+                                        </div>
+                                        {classRowsWithBreaks.length === 0 ? (
+                                            <div className="p-6 text-center text-xs text-slate-400">
+                                                Belum ada slot jam pelajaran pada filter sesi ini. Klik &ldquo;Kelola Slot Jam&rdquo; untuk menambah atau generate.
+                                            </div>
+                                        ) : (
+                                            <div className="overflow-x-auto">
+                                                <table className="w-full h-px text-left border-collapse">
+                                                    <thead>
+                                                        <tr className="bg-[#E8EEFF] text-[#111C2D] text-xs font-bold border-b border-[#C5CEE3]">
+                                                            <th className="p-3.5 text-center w-24 sticky left-0 z-20 bg-[#E8EEFF] border-r border-[#C5CEE3]/70">Jam Ke</th>
+                                                            <th className="p-3.5 w-28 sticky left-24 z-10 bg-[#E8EEFF] border-r-2 border-emerald-500/25">Waktu</th>
+                                                            {[1, 2, 3, 4, 5].map((hari) => (
+                                                                <th key={hari} className="p-3.5 text-center min-w-[160px] border-l border-[#C5CEE3]/60">
+                                                                    {HARI_NAMES[hari]}
+                                                                </th>
+                                                            ))}
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody className="text-xs">
+                                                        {classRowsWithBreaks.map((jam) => {
+                                                            return (
+                                                                <tr key={`${jam.sesi}-${jam.jam_ke}`} className="border-b border-[#C5CEE3]/60 hover:bg-slate-50/80">
+                                                                    <td className="p-2.5 text-center font-bold text-slate-700 bg-slate-50/80 sticky left-0 z-20 w-24 border-r border-[#C5CEE3]/70">
+                                                                        <div>Jam ke-{jam.jam_ke}</div>
+                                                                        {sesiFilter === 'all' && (
+                                                                            <span className="text-[9px] font-bold uppercase text-[#006C4A]">
+                                                                                {jam.sesi}
+                                                                            </span>
+                                                                        )}
+                                                                    </td>
+                                                                    <td className="p-2.5 text-slate-500 font-mono text-[11px] bg-slate-50/80 sticky left-24 z-10 w-28 border-r-2 border-emerald-500/25">
+                                                                        {jam.mulai?.slice(0, 5)} - {jam.selesai?.slice(0, 5)}
+                                                                    </td>
+                                                                    {[1, 2, 3, 4, 5].map((hari) => {
+                                                                        const currentJam = fullJams.find(
+                                                                            (j) => Number(j.hari) === Number(hari) && j.sesi === jam.sesi && j.jam_ke === jam.jam_ke,
+                                                                        );
+
+                                                                        if (currentJam && currentJam.jenis_kegiatan === 'istirahat') {
+                                                                            return (
+                                                                                <td
+                                                                                    key={hari}
+                                                                                    className="p-1.5 border border-amber-200/70 bg-amber-50/80 text-center align-middle select-none"
+                                                                                >
+                                                                                    <div className="min-h-[74px] rounded-xl border border-amber-200 bg-amber-50 flex flex-col items-center justify-center gap-0.5 px-2 text-amber-900">
+                                                                                        <span className="text-xs font-bold">☕ Istirahat</span>
+                                                                                        <span className="text-[10px] font-mono text-amber-800">
+                                                                                            {currentJam.mulai?.slice(0, 5)} – {currentJam.selesai?.slice(0, 5)}
+                                                                                        </span>
+                                                                                    </div>
+                                                                                </td>
+                                                                            );
+                                                                        }
+
+                                                                        const slot = currentJam ? findSlotForJam(hari, currentJam, kelas.id) : null;
+                                                                        const isContinuation = continuationCells.has(`${hari}-${jam.jam_ke}-${kelas.id}`);
+                                                                        const specialType = slot ? isSpecialSlot(slot) : null;
+                                                                        const isPrimary = slot ? isPrimarySlot(slot) : false;
+
+                                                                        if (isContinuation) {
+                                                                            return null;
+                                                                        }
+
+                                                                        if (!currentJam && !slot) {
+                                                                            return (
+                                                                                <td key={hari} className="p-1.5 border border-[#C5CEE3]/60 align-middle text-center bg-slate-50/40">
+                                                                                    <div className="min-h-[74px] flex items-center justify-center rounded-xl border border-dashed border-[#C5CEE3]/60 px-2 text-[11px] text-slate-400">
+                                                                                        Tidak ada
+                                                                                    </div>
+                                                                                </td>
+                                                                            );
+                                                                        }
+
+                                                                        const resolvedJam = currentJam || jam;
+                                                                        const onCellClick = () => openSlotModal(hari, resolvedJam.id, kelas.id, slot);
+                                                                        const onCellDelete = () => (slot ? deleteSlot(slot.id) : undefined);
+                                                                        const rowspan = slot && slot.durasi && slot.durasi > 1 && isPrimary ? slot.durasi : 1;
+
+                                                                        return (
+                                                                            <td
+                                                                                key={hari}
+                                                                                className={`p-1.5 border border-[#C5CEE3]/60 align-top h-full transition ${
+                                                                                    slot ? 'hover:bg-emerald-50/50' : 'hover:bg-emerald-50/30'
+                                                                                }`}
+                                                                                rowSpan={rowspan}
+                                                                            >
+                                                                                {slot ? (
+                                                                                    <SlotCard
+                                                                                        slot={slot}
+                                                                                        jam={resolvedJam}
+                                                                                        hari={hari}
+                                                                                        onClick={onCellClick}
+                                                                                        onDelete={onCellDelete}
+                                                                                        mapelList={mapelList}
+                                                                                        isSpecial={!!specialType}
+                                                                                        specialType={specialType}
+                                                                                        isPrimary={isPrimary}
+                                                                                        isContinuation={false}
+                                                                                        jamList={fullJams}
+                                                                                        rowspan={rowspan}
+                                                                                    />
+                                                                                ) : (
+                                                                                    <button
+                                                                                        type="button"
+                                                                                        onClick={onCellClick}
+                                                                                        disabled={selectedVersion.status === 'arsip'}
+                                                                                        className="border-2 border-dashed border-[#C5CEE3] p-2.5 rounded-2xl w-full h-full min-h-[74px] text-left flex flex-col items-center justify-center gap-1.5 text-[#3F463F] hover:border-[#006C4A] hover:bg-[#82F5C1]/15 hover:text-[#002114] transition cursor-pointer disabled:opacity-40"
+                                                                                        title="+ Tambah Jadwal"
+                                                                                    >
+                                                                                        <svg className="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                                                                                        </svg>
+                                                                                        <span className="text-[11px] font-medium">+ Tambah</span>
+                                                                                    </button>
+                                                                                )}
+                                                                            </td>
+                                                                        );
+                                                                    })}
+                                                                </tr>
+                                                            );
+                                                        })}
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        )}
+                                    </div>
+                                ));
+                            })()}
                         </div>
                     </div>
                 ) : (
@@ -850,6 +1217,25 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
                         </div>
                     </div>
 
+                    {!editingVersion && versions.length > 0 && (
+                        <div>
+                            <InputLabel htmlFor="source_versi_id" value="Salin Slot dari Versi Sebelumnya (Opsional)" />
+                            <select
+                                id="source_versi_id"
+                                value={versionForm.data.source_versi_id}
+                                onChange={(e) => versionForm.setData('source_versi_id', e.target.value)}
+                                className="mt-1 block w-full rounded-xl border-[#C5CEE3] text-xs py-2.5"
+                            >
+                                <option value="">-- Mulai Kosong (Tanpa Salin) --</option>
+                                {versions.map((v) => (
+                                    <option key={v.id} value={v.id}>
+                                        {v.nama} ({v.status.toUpperCase()} • {v.jadwal_slot_count ?? 0} slot)
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+                    )}
+
                     <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
                         <SecondaryButton type="button" onClick={() => setShowVersionModal(false)}>
                             Batal
@@ -869,9 +1255,28 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
                     </h2>
                     <p className="text-xs text-slate-500">
                         {HARI_NAMES[editingCell?.hari]} • Jam ke-{(allJamList.length > 0 ? allJamList : jamList).find(j => j.id === editingCell?.jam_pelajaran_id)?.jam_ke || '-'} •
-                        Kelas: <strong className="text-slate-800">{currentKelas?.nama}</strong>
+                        Kelas: <strong className="text-slate-800">{kelasList.find(k => k.id == editingCell?.kelas_id)?.nama || currentKelas?.nama}</strong>
                         {editingCell?.isEdit && <span> • Mapel: <strong className="text-slate-800">{editingCell.slot?.mapel?.nama}</strong></span>}
                     </p>
+
+                    {(() => {
+                        if (!editingCell || !slotForm.data.guru_id || slotForm.data.izinkan_kelas_gabungan) return null;
+                        const selectedGuruId = Number(slotForm.data.guru_id);
+                        const conflict = slots.find((s) =>
+                            s.hari === editingCell.hari &&
+                            s.jam_pelajaran_id === editingCell.jam_pelajaran_id &&
+                            Number(s.guru_id) === selectedGuruId &&
+                            Number(s.kelas_id) !== Number(editingCell.kelas_id) &&
+                            !(editingCell.isEdit && s.id === editingCell.slot?.id)
+                        );
+                        if (!conflict) return null;
+                        return (
+                            <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-700">
+                                ⚠️ Bentrok Guru: Guru ini sudah dijadwalkan mengajar di{' '}
+                                <strong>Kelas {conflict.kelas?.nama || 'lain'}</strong> pada hari dan jam yang sama.
+                            </div>
+                        );
+                    })()}
 
                     <div>
                         <InputLabel htmlFor="mapel_id" value="Mata Pelajaran" />
@@ -1237,6 +1642,407 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
                         </PrimaryButton>
                     </div>
                 </form>
+            </Modal>
+
+            {/* Modal Kelola Slot Jam Pelajaran */}
+            <Modal show={showJamManagerModal} onClose={() => setShowJamManagerModal(false)} maxWidth="3xl">
+                <div className="p-6 space-y-5">
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                        <div>
+                            <h2 className="text-lg font-bold text-[#111C2D]">Kelola Slot Jam Pelajaran</h2>
+                            <p className="text-xs text-slate-500 mt-0.5">
+                                Atur daftar slot jam, waktu istirahat, atau generate otomatis untuk Senin–Kamis &amp; Jumat.
+                            </p>
+                        </div>
+                        <div className="inline-flex items-center p-1 bg-[#E8EEFF] rounded-xl border border-[#C5CEE3]/60">
+                            {[
+                                { key: 'list', label: 'Daftar Slot Jam' },
+                                { key: 'form', label: editingJamItem ? 'Edit Slot' : '+ Tambah Slot' },
+                                { key: 'generator', label: '⚡ Generator Otomatis' },
+                            ].map((tab) => (
+                                <button
+                                    key={tab.key}
+                                    type="button"
+                                    onClick={() => {
+                                        if (tab.key === 'form' && jamManagerTab !== 'form') {
+                                            openJamForm(null);
+                                        } else {
+                                            setJamManagerTab(tab.key);
+                                        }
+                                    }}
+                                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                                        jamManagerTab === tab.key
+                                            ? 'bg-[#002114] text-white shadow-xs'
+                                            : 'text-[#3F463F] hover:text-[#111C2D]'
+                                    }`}
+                                >
+                                    {tab.label}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+
+                    {jamManagerTab === 'list' && (
+                        <div className="space-y-4">
+                            {flash?.error && (
+                                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium">
+                                    {flash.error}
+                                </div>
+                            )}
+                            {(flash?.success || flash?.message) && (
+                                <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium">
+                                    {flash.success || flash.message}
+                                </div>
+                            )}
+                            <div className="flex flex-wrap items-center justify-between gap-3">
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <select
+                                        value={jamFilterSesi}
+                                        onChange={(e) => setJamFilterSesi(e.target.value)}
+                                        className="rounded-xl border-[#C5CEE3] bg-[#E8EEFF] text-xs font-semibold text-[#111C2D] px-3 py-1.5"
+                                    >
+                                        <option value="pagi">Sesi Pagi</option>
+                                        <option value="siang">Sesi Siang</option>
+                                    </select>
+                                    <select
+                                        value={jamFilterHari}
+                                        onChange={(e) => setJamFilterHari(Number(e.target.value))}
+                                        className="rounded-xl border-[#C5CEE3] bg-[#E8EEFF] text-xs font-semibold text-[#111C2D] px-3 py-1.5"
+                                    >
+                                        {[1, 2, 3, 4, 5].map((h) => (
+                                            <option key={h} value={h}>{HARI_NAMES[h]}</option>
+                                        ))}
+                                    </select>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                    <SecondaryButton type="button" onClick={() => setJamManagerTab('generator')} className="text-xs">
+                                        ⚡ Generator Otomatis
+                                    </SecondaryButton>
+                                    <PrimaryButton type="button" onClick={() => openJamForm(null)} className="text-xs">
+                                        + Tambah Slot
+                                    </PrimaryButton>
+                                </div>
+                            </div>
+
+                            <div className="max-h-96 overflow-y-auto rounded-2xl border border-[#C5CEE3]">
+                                <table className="w-full text-left border-collapse text-xs">
+                                    <thead className="bg-[#E8EEFF] text-[#111C2D] sticky top-0">
+                                        <tr>
+                                            <th className="p-3 font-bold">Jam Ke</th>
+                                            <th className="p-3 font-bold">Waktu</th>
+                                            <th className="p-3 font-bold">Jenis Kegiatan</th>
+                                            <th className="p-3 font-bold text-right">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {(() => {
+                                            const filtered = (allJamList || [])
+                                                .filter((j) => j.sesi === jamFilterSesi && Number(j.hari) === Number(jamFilterHari))
+                                                .sort((a, b) => a.jam_ke - b.jam_ke);
+
+                                            if (filtered.length === 0) {
+                                                return (
+                                                    <tr>
+                                                        <td colSpan={4} className="p-6 text-center text-slate-400">
+                                                            Belum ada slot jam untuk {HARI_NAMES[jamFilterHari]} ({jamFilterSesi}).
+                                                        </td>
+                                                    </tr>
+                                                );
+                                            }
+
+                                            return filtered.map((item) => (
+                                                <tr key={item.id} className="border-t border-[#C5CEE3]/60 hover:bg-slate-50/70">
+                                                    <td className="p-3 font-bold text-[#143823]">Jam ke-{item.jam_ke}</td>
+                                                    <td className="p-3 font-mono text-[#3F463F]">
+                                                        {item.mulai?.slice(0, 5)} – {item.selesai?.slice(0, 5)}
+                                                    </td>
+                                                    <td className="p-3">
+                                                        <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                                                            item.jenis_kegiatan === 'istirahat'
+                                                                ? 'bg-amber-100 text-amber-800'
+                                                                : 'bg-[#E3F5EC] text-[#006C4A]'
+                                                        }`}>
+                                                            {item.jenis_kegiatan || 'kbm'}
+                                                        </span>
+                                                    </td>
+                                                    <td className="p-3 text-right space-x-2 whitespace-nowrap">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => applyJamWeek(item)}
+                                                            className="px-2 py-1 rounded-lg bg-[#E3F5EC] text-[#006C4A] hover:bg-[#82F5C1]/40 font-semibold text-[11px]"
+                                                            title="Terapkan slot ini ke Senin–Jumat"
+                                                        >
+                                                            Terapkan ke 1 Minggu
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => openJamForm(item)}
+                                                            className="text-[#006C4A] hover:underline font-semibold"
+                                                        >
+                                                            Edit
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => deleteJamItem(item)}
+                                                            className="text-rose-600 hover:underline font-semibold"
+                                                        >
+                                                            Hapus
+                                                        </button>
+                                                    </td>
+                                                </tr>
+                                            ));
+                                        })()}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    )}
+
+                    {jamManagerTab === 'form' && (
+                        <form onSubmit={submitJamCrud} className="space-y-4">
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                <div>
+                                    <InputLabel htmlFor="jam_sesi" value="Sesi" />
+                                    <select
+                                        id="jam_sesi"
+                                        value={jamCrudForm.data.sesi}
+                                        onChange={(e) => jamCrudForm.setData('sesi', e.target.value)}
+                                        className="mt-1 block w-full rounded-xl border-[#C5CEE3] text-xs py-2.5"
+                                    >
+                                        <option value="pagi">Pagi</option>
+                                        <option value="siang">Siang</option>
+                                    </select>
+                                    <InputError message={jamCrudForm.errors.sesi} className="mt-1" />
+                                </div>
+                                <div>
+                                    <InputLabel htmlFor="jam_hari" value="Hari" />
+                                    <select
+                                        id="jam_hari"
+                                        value={jamCrudForm.data.hari}
+                                        onChange={(e) => jamCrudForm.setData('hari', Number(e.target.value))}
+                                        className="mt-1 block w-full rounded-xl border-[#C5CEE3] text-xs py-2.5"
+                                    >
+                                        {[1, 2, 3, 4, 5].map((h) => (
+                                            <option key={h} value={h}>{HARI_NAMES[h]}</option>
+                                        ))}
+                                    </select>
+                                    <InputError message={jamCrudForm.errors.hari} className="mt-1" />
+                                </div>
+                                <div>
+                                    <InputLabel htmlFor="jam_ke" value="Jam Ke" />
+                                    <TextInput
+                                        id="jam_ke"
+                                        type="number"
+                                        min="1"
+                                        max="20"
+                                        value={jamCrudForm.data.jam_ke}
+                                        onChange={(e) => jamCrudForm.setData('jam_ke', Number(e.target.value))}
+                                        className="mt-1 block w-full text-xs"
+                                        required
+                                    />
+                                    <InputError message={jamCrudForm.errors.jam_ke} className="mt-1" />
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                <div>
+                                    <InputLabel htmlFor="jam_mulai" value="Jam Mulai" />
+                                    <TextInput
+                                        id="jam_mulai"
+                                        type="time"
+                                        value={jamCrudForm.data.mulai}
+                                        onChange={(e) => jamCrudForm.setData('mulai', e.target.value)}
+                                        className="mt-1 block w-full text-xs"
+                                        required
+                                    />
+                                    <InputError message={jamCrudForm.errors.mulai} className="mt-1" />
+                                </div>
+                                <div>
+                                    <InputLabel htmlFor="jam_selesai" value="Jam Selesai" />
+                                    <TextInput
+                                        id="jam_selesai"
+                                        type="time"
+                                        value={jamCrudForm.data.selesai}
+                                        onChange={(e) => jamCrudForm.setData('selesai', e.target.value)}
+                                        className="mt-1 block w-full text-xs"
+                                        required
+                                    />
+                                    <InputError message={jamCrudForm.errors.selesai} className="mt-1" />
+                                </div>
+                                <div>
+                                    <InputLabel htmlFor="jam_jenis" value="Jenis Kegiatan" />
+                                    <select
+                                        id="jam_jenis"
+                                        value={jamCrudForm.data.jenis_kegiatan}
+                                        onChange={(e) => jamCrudForm.setData('jenis_kegiatan', e.target.value)}
+                                        className="mt-1 block w-full rounded-xl border-[#C5CEE3] text-xs py-2.5"
+                                    >
+                                        <option value="kbm">KBM</option>
+                                        <option value="upacara">Upacara</option>
+                                        <option value="mengaji">Mengaji</option>
+                                        <option value="dhuha">Dhuha</option>
+                                        <option value="istirahat">Istirahat</option>
+                                    </select>
+                                    <InputError message={jamCrudForm.errors.jenis_kegiatan} className="mt-1" />
+                                </div>
+                            </div>
+
+                            <div>
+                                <InputLabel htmlFor="jam_cakupan_hari" value="Terapkan ke Hari" />
+                                <select
+                                    id="jam_cakupan_hari"
+                                    value={jamCrudForm.data.cakupan_hari || 'single'}
+                                    onChange={(e) => jamCrudForm.setData('cakupan_hari', e.target.value)}
+                                    className="mt-1 block w-full rounded-xl border-[#C5CEE3] text-xs py-2.5"
+                                >
+                                    <option value="single">Hanya Hari Terpilih ({HARI_NAMES[jamCrudForm.data.hari] || '1 Hari'})</option>
+                                    <option value="senin-kamis">Senin – Kamis</option>
+                                    <option value="seminggu">Satu Minggu (Senin – Jumat)</option>
+                                </select>
+                            </div>
+
+                            <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
+                                <SecondaryButton type="button" onClick={() => setJamManagerTab('list')}>
+                                    Kembali ke Daftar
+                                </SecondaryButton>
+                                <PrimaryButton disabled={jamCrudForm.processing}>
+                                    {jamCrudForm.processing ? 'Menyimpan...' : editingJamItem ? 'Simpan Perubahan' : 'Tambah Slot Jam'}
+                                </PrimaryButton>
+                            </div>
+                        </form>
+                    )}
+
+                    {jamManagerTab === 'generator' && (
+                        <form onSubmit={submitJamGen} className="space-y-4">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <InputLabel htmlFor="gen_kelompok" value="Kelompok Hari" />
+                                    <select
+                                        id="gen_kelompok"
+                                        value={jamGenForm.data.kelompok_hari}
+                                        onChange={(e) => jamGenForm.setData('kelompok_hari', e.target.value)}
+                                        className="mt-1 block w-full rounded-xl border-[#C5CEE3] text-xs py-2.5"
+                                    >
+                                        <option value="senin-kamis">Senin – Kamis</option>
+                                        <option value="jumat">Jumat</option>
+                                    </select>
+                                    <InputError message={jamGenForm.errors.kelompok_hari} className="mt-1" />
+                                </div>
+                                <div>
+                                    <InputLabel htmlFor="gen_sesi" value="Sesi" />
+                                    <select
+                                        id="gen_sesi"
+                                        value={jamGenForm.data.sesi}
+                                        onChange={(e) => jamGenForm.setData('sesi', e.target.value)}
+                                        className="mt-1 block w-full rounded-xl border-[#C5CEE3] text-xs py-2.5"
+                                    >
+                                        <option value="pagi">Sesi Pagi</option>
+                                        <option value="siang">Sesi Siang</option>
+                                    </select>
+                                    <InputError message={jamGenForm.errors.sesi} className="mt-1" />
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                <div>
+                                    <InputLabel htmlFor="gen_mulai" value="Jam Mulai Awal" />
+                                    <TextInput
+                                        id="gen_mulai"
+                                        type="time"
+                                        value={jamGenForm.data.jam_mulai_awal}
+                                        onChange={(e) => jamGenForm.setData('jam_mulai_awal', e.target.value)}
+                                        className="mt-1 block w-full text-xs"
+                                        required
+                                    />
+                                    <InputError message={jamGenForm.errors.jam_mulai_awal} className="mt-1" />
+                                </div>
+                                <div>
+                                    <InputLabel htmlFor="gen_jumlah" value="Jumlah Jam" />
+                                    <TextInput
+                                        id="gen_jumlah"
+                                        type="number"
+                                        min="1"
+                                        max="15"
+                                        value={jamGenForm.data.jumlah_jam}
+                                        onChange={(e) => jamGenForm.setData('jumlah_jam', Number(e.target.value))}
+                                        className="mt-1 block w-full text-xs"
+                                        required
+                                    />
+                                    <InputError message={jamGenForm.errors.jumlah_jam} className="mt-1" />
+                                </div>
+                                <div>
+                                    <InputLabel htmlFor="gen_durasi" value="Durasi per Jam (Menit)" />
+                                    <TextInput
+                                        id="gen_durasi"
+                                        type="number"
+                                        min="15"
+                                        max="120"
+                                        value={jamGenForm.data.durasi_menit}
+                                        onChange={(e) => jamGenForm.setData('durasi_menit', Number(e.target.value))}
+                                        className="mt-1 block w-full text-xs"
+                                        required
+                                    />
+                                    <InputError message={jamGenForm.errors.durasi_menit} className="mt-1" />
+                                </div>
+                            </div>
+
+                            <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-3">
+                                <label className="flex items-center gap-2 text-xs font-semibold text-amber-900 cursor-pointer">
+                                    <input
+                                        type="checkbox"
+                                        checked={jamGenForm.data.sisip_istirahat}
+                                        onChange={(e) => jamGenForm.setData('sisip_istirahat', e.target.checked)}
+                                        className="rounded border-amber-300 text-[#006C4A] focus:ring-[#006C4A]"
+                                    />
+                                    <span>Sisipkan jam istirahat otomatis</span>
+                                </label>
+                                {jamGenForm.data.sisip_istirahat && (
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                        <div>
+                                            <InputLabel htmlFor="gen_ist_after" value="Istirahat Setelah Jam Ke-" />
+                                            <TextInput
+                                                id="gen_ist_after"
+                                                type="number"
+                                                min="1"
+                                                max="14"
+                                                value={jamGenForm.data.istirahat_setelah_jam}
+                                                onChange={(e) => jamGenForm.setData('istirahat_setelah_jam', Number(e.target.value))}
+                                                className="mt-1 block w-full text-xs"
+                                            />
+                                        </div>
+                                        <div>
+                                            <InputLabel htmlFor="gen_ist_durasi" value="Durasi Istirahat (Menit)" />
+                                            <TextInput
+                                                id="gen_ist_durasi"
+                                                type="number"
+                                                min="5"
+                                                max="60"
+                                                value={jamGenForm.data.durasi_istirahat}
+                                                onChange={(e) => jamGenForm.setData('durasi_istirahat', Number(e.target.value))}
+                                                className="mt-1 block w-full text-xs"
+                                            />
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+
+                            <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
+                                <SecondaryButton type="button" onClick={() => setJamManagerTab('list')}>
+                                    Batal
+                                </SecondaryButton>
+                                <PrimaryButton disabled={jamGenForm.processing}>
+                                    {jamGenForm.processing ? 'Memproses...' : 'Generate Slot Jam'}
+                                </PrimaryButton>
+                            </div>
+                        </form>
+                    )}
+
+                    <div className="flex justify-end pt-2 border-t border-slate-100">
+                        <SecondaryButton type="button" onClick={() => setShowJamManagerModal(false)}>
+                            Tutup
+                        </SecondaryButton>
+                    </div>
+                </div>
             </Modal>
         </AuthenticatedLayout>
     );
