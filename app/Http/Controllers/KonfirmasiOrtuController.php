@@ -8,6 +8,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -60,7 +62,12 @@ class KonfirmasiOrtuController extends Controller
             'nis' => $siswa?->nis ?? '-',
             'kelas' => $kelas ? ($kelas->tingkat ? $kelas->tingkat.' '.$kelas->nama : $kelas->nama) : '-',
             'status' => $absenSiswa->status,
-            'status_label' => $absenSiswa->status === 'S' ? 'Sakit' : ($absenSiswa->status === 'I' ? 'Izin' : $absenSiswa->status),
+            'status_label' => match ($absenSiswa->status) {
+                'S' => 'Sakit',
+                'I' => 'Izin',
+                'A' => 'Alfa',
+                default => $absenSiswa->status,
+            },
             'catatan_guru' => $absenSiswa->catatan,
             'guru_pencatat' => $absenSiswa->dicatatOleh?->nama ?? 'Guru Pengajar',
             'mapel' => $mapel?->nama ?? '-',
@@ -96,7 +103,7 @@ class KonfirmasiOrtuController extends Controller
                 'state' => 'expired',
                 'dataSiswa' => $dataSiswa,
                 'token' => $token,
-                'message' => 'Batas waktu pengunggahan bukti surat sakit/izin (1 minggu) telah berakhir. Status kehadiran ananda tetap tercatat sesuai input guru di kelas.',
+                'message' => 'Batas waktu pengunggahan bukti atau klarifikasi ketidakhadiran (1 minggu) telah berakhir. Status kehadiran ananda tetap tercatat sesuai input guru di kelas.',
             ]);
         }
 
@@ -139,22 +146,61 @@ class KonfirmasiOrtuController extends Controller
             return back()->with('error', 'Masa berlaku tautan konfirmasi ini telah habis (kadaluarsa).');
         }
 
-        // Validasi berkas bukti
+        // Validasi input teks dan alasan klarifikasi (wajib untuk status Alfa)
         $request->validate([
-            'bukti' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
+            'alasan_klarifikasi' => [
+                Rule::requiredIf($absenSiswa->status === 'A'),
+                'nullable',
+                'string',
+                Rule::in(['Sakit', 'Izin', 'Klarifikasi Lainnya']),
+            ],
             'keterangan' => ['nullable', 'string', 'max:500'],
         ], [
-            'bukti.required' => 'Foto atau dokumen surat bukti (surat dokter / surat izin) wajib dipilih.',
-            'bukti.file' => 'Berkas yang diunggah tidak valid.',
-            'bukti.mimes' => 'Format berkas bukti harus berupa gambar (JPG, JPEG, PNG) atau dokumen PDF.',
-            'bukti.max' => 'Ukuran berkas tidak boleh lebih dari 5 MB.',
+            'alasan_klarifikasi.required' => 'Silakan pilih alasan klarifikasi ketidakhadiran ananda.',
+            'alasan_klarifikasi.in' => 'Pilihan alasan klarifikasi tidak valid.',
             'keterangan.max' => 'Keterangan tambahan maksimal 500 karakter.',
         ]);
 
+        // Validasi berkas bukti secara manual tanpa bergantung pada ekstensi PHP fileinfo (mimes/guessExtension)
+        if (! $request->hasFile('bukti')) {
+            throw ValidationException::withMessages([
+                'bukti' => 'Foto atau dokumen surat bukti (surat dokter / surat izin) wajib dipilih.',
+            ]);
+        }
+
         $file = $request->file('bukti');
-        $ext = $file->getClientOriginalExtension();
+        if (! $file || ! $file->isValid()) {
+            throw ValidationException::withMessages([
+                'bukti' => 'Berkas yang diunggah tidak valid atau gagal diterima server.',
+            ]);
+        }
+
+        $ext = strtolower($file->getClientOriginalExtension());
+        if (! in_array($ext, ['jpg', 'jpeg', 'png', 'pdf'], true)) {
+            throw ValidationException::withMessages([
+                'bukti' => 'Format berkas bukti harus berupa gambar (JPG, JPEG, PNG) atau dokumen PDF.',
+            ]);
+        }
+
+        $fileSize = (int) $file->getSize();
+        if ($fileSize <= 0 || $fileSize > 5120 * 1024) {
+            throw ValidationException::withMessages([
+                'bukti' => 'Ukuran berkas tidak boleh lebih dari 5 MB.',
+            ]);
+        }
+
+        $dir = 'bukti_absen/'.date('Y/m');
+        Storage::disk('public')->makeDirectory($dir);
+
         $safeFilename = 'bukti_'.$absenSiswa->siswa_id.'_'.date('Ymd_His').'_'.Str::lower(Str::random(8)).'.'.$ext;
-        $path = $file->storeAs('bukti_absen/'.date('Y/m'), $safeFilename, 'public');
+        $path = $dir.'/'.$safeFilename;
+        Storage::disk('public')->put($path, (string) file_get_contents($file->getRealPath()));
+
+        $alasan = $request->input('alasan_klarifikasi');
+        $catatan = trim((string) $request->input('keterangan', ''));
+        $keteranganKonfirmasi = $alasan
+            ? ($catatan !== '' ? "[Alasan: {$alasan}] {$catatan}" : "[Alasan: {$alasan}]")
+            : ($catatan !== '' ? $catatan : null);
 
         $appTz = config('app.timezone', 'UTC');
         $serverNow = $now->copy()->setTimezone($appTz);
@@ -164,16 +210,16 @@ class KonfirmasiOrtuController extends Controller
             'bukti_path' => $path,
             'status_konfirmasi' => 'terkonfirmasi',
             'bukti_diunggah_pada' => $serverNow,
-            'keterangan_konfirmasi' => $request->input('keterangan'),
+            'keterangan_konfirmasi' => $keteranganKonfirmasi,
         ]);
 
-        // Quality-of-life: Sinkronisasi ke sesi lain milik siswa pada tanggal yang sama jika ada status S/I yang menunggu
+        // Quality-of-life: Sinkronisasi ke sesi lain milik siswa pada tanggal yang sama jika ada status A/S/I yang menunggu
         if ($absenSiswa->sesi) {
             $sesiTanggal = $absenSiswa->sesi->tanggal;
             AbsenSiswa::query()
                 ->where('siswa_id', $absenSiswa->siswa_id)
                 ->where('id', '!=', $absenSiswa->id)
-                ->whereIn('status', ['S', 'I'])
+                ->whereIn('status', ['A', 'S', 'I'])
                 ->whereHas('sesi', fn ($q) => $q->whereDate('tanggal', $sesiTanggal))
                 ->where('status_konfirmasi', 'menunggu')
                 ->whereNull('bukti_path')
@@ -181,7 +227,7 @@ class KonfirmasiOrtuController extends Controller
                     'bukti_path' => $path,
                     'status_konfirmasi' => 'terkonfirmasi',
                     'bukti_diunggah_pada' => $serverNow,
-                    'keterangan_konfirmasi' => $request->input('keterangan'),
+                    'keterangan_konfirmasi' => $keteranganKonfirmasi,
                 ]);
         }
 

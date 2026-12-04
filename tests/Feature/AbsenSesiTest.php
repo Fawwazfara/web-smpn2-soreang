@@ -140,6 +140,22 @@ class AbsenSesiTest extends TestCase
         $this->assertEquals('menunggu', $absen->status_konfirmasi);
     }
 
+    public function test_status_alfa_generates_konfirmasi_token(): void
+    {
+        $this->actingAs($this->guru)
+            ->post(route('guru.absen-sesi.store', $this->sesi), [
+                'absen' => [
+                    ['siswa_id' => $this->siswa1->id, 'status' => 'A', 'catatan' => 'Tanpa keterangan'],
+                ],
+            ]);
+
+        $absen = AbsenSiswa::where('sesi_id', $this->sesi->id)->where('siswa_id', $this->siswa1->id)->first();
+        $this->assertNotNull($absen->konfirmasi_token);
+        $this->assertEquals('menunggu', $absen->status_konfirmasi);
+        $this->assertNotNull($absen->token_berlaku_sampai);
+        $this->assertTrue($absen->token_berlaku_sampai->isFuture());
+    }
+
     public function test_existing_token_is_preserved_on_re_mark_si(): void
     {
         // First mark as S

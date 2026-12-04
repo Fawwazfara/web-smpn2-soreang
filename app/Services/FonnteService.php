@@ -29,6 +29,28 @@ class FonnteService implements WhatsAppServiceInterface
     }
 
     /**
+     * Normalisasi nomor HP tujuan ke format 628...
+     */
+    public static function normalizePhoneNumber(string $target): string
+    {
+        $digits = preg_replace('/\D+/', '', $target) ?? '';
+
+        if ($digits === '') {
+            return '';
+        }
+
+        if (str_starts_with($digits, '0')) {
+            return '62'.substr($digits, 1);
+        }
+
+        if (str_starts_with($digits, '8')) {
+            return '62'.$digits;
+        }
+
+        return $digits;
+    }
+
+    /**
      * Kirim pesan WhatsApp melalui Fonnte Gateway.
      *
      * @param string $target Nomor tujuan
@@ -37,11 +59,31 @@ class FonnteService implements WhatsAppServiceInterface
      */
     public function sendMessage(string $target, string $message): array
     {
+        $normalizedTarget = static::normalizePhoneNumber($target);
+
+        if ($normalizedTarget === '') {
+            return [
+                'success' => false,
+                'status_code' => 422,
+                'message_id' => null,
+                'response_payload' => ['error' => 'Nomor WhatsApp tujuan tidak valid.'],
+            ];
+        }
+
+        if (trim($this->token) === '') {
+            return [
+                'success' => false,
+                'status_code' => 401,
+                'message_id' => null,
+                'response_payload' => ['error' => 'FONNTE_TOKEN belum dikonfigurasi.'],
+            ];
+        }
+
         try {
             $response = Http::withHeaders([
                 'Authorization' => $this->token,
-            ])->timeout(15)->post($this->url, [
-                'target' => $target,
+            ])->asForm()->timeout(15)->post($this->url, [
+                'target' => $normalizedTarget,
                 'message' => $message,
                 'countryCode' => '62',
             ]);

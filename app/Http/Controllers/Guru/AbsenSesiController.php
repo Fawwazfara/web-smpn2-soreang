@@ -95,7 +95,7 @@ class AbsenSesiController extends Controller
             $tokenBerlakuSampai = null;
             $statusKonfirmasi = 'tidak perlu';
 
-            if (in_array($item['status'], ['S', 'I'])) {
+            if (in_array($item['status'], ['A', 'S', 'I'])) {
                 if ($existing && $existing->konfirmasi_token && $existing->token_berlaku_sampai?->isFuture()) {
                     $konfirmasiToken = $existing->konfirmasi_token;
                     $tokenBerlakuSampai = $existing->token_berlaku_sampai;

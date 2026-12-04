@@ -110,9 +110,17 @@ class NotifikasiWaTest extends TestCase
 
         Http::assertSent(function ($request) {
             return $request->hasHeader('Authorization', 'test-token-abc') &&
-                $request['target'] === '081234567890' &&
+                $request['target'] === '6281234567890' &&
                 $request['message'] === 'Halo orang tua murid';
         });
+    }
+
+    public function test_fonnte_service_normalizes_various_indonesian_phone_formats(): void
+    {
+        $this->assertEquals('6281234567890', FonnteService::normalizePhoneNumber('081234567890'));
+        $this->assertEquals('6281234567890', FonnteService::normalizePhoneNumber('+62 812-3456-7890'));
+        $this->assertEquals('6281234567890', FonnteService::normalizePhoneNumber('6281234567890'));
+        $this->assertEquals('6281234567890', FonnteService::normalizePhoneNumber('81234567890'));
     }
 
     public function test_fonnte_service_handles_failure_gracefully(): void
@@ -141,23 +149,24 @@ class NotifikasiWaTest extends TestCase
             ], 200),
         ]);
 
-        $job = new SendWhatsAppNotification($this->siswa, 'A');
+        $tokenAlfa = 'random-token-alfa-111';
+        $job = new SendWhatsAppNotification($this->siswa, 'A', $tokenAlfa);
         $log = $job->handle(new FonnteService());
 
         $this->assertNotNull($log);
         $this->assertEquals($this->siswa->id, $log->siswa_id);
-        $this->assertEquals('081234567890', $log->no_wa);
+        $this->assertEquals('6281234567890', $log->no_wa);
         $this->assertEquals('alfa', $log->jenis_pesan);
         $this->assertEquals('terkirim', $log->status_delivery);
         $this->assertStringContainsString('📢 *Pemberitahuan Presensi SMP Negeri 2 Soreang*', $log->isi_pesan);
         $this->assertStringContainsString('*ALFA*', $log->isi_pesan);
         $this->assertStringContainsString($this->siswa->nama, $log->isi_pesan);
         $this->assertStringContainsString(now()->locale('id')->translatedFormat('d F Y'), $log->isi_pesan);
-        $this->assertStringNotContainsString('/konfirmasi/', $log->isi_pesan);
+        $this->assertStringContainsString("/konfirmasi/{$tokenAlfa}", $log->isi_pesan);
 
         $this->assertDatabaseHas('notifikasi_wa', [
             'siswa_id' => $this->siswa->id,
-            'no_wa' => '081234567890',
+            'no_wa' => '6281234567890',
             'jenis_pesan' => 'alfa',
             'status_delivery' => 'terkirim',
         ]);

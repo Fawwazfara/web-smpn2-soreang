@@ -273,9 +273,12 @@ class AbsenHarianController extends Controller
         $status = $now->lte($batasTepatWaktu) ? 'tepat waktu' : 'terlambat';
 
         $capture = $request->decodedCapture();
+        $fotoDir = 'absen-harian/'.$tanggal;
+        Storage::disk('public')->makeDirectory($fotoDir);
+
         $fotoPath = sprintf(
-            'absen-harian/%s/%d-masuk-%s.%s',
-            $tanggal,
+            '%s/%d-masuk-%s.%s',
+            $fotoDir,
             $user->id,
             Str::uuid(),
             $capture['extension']
@@ -361,9 +364,12 @@ class AbsenHarianController extends Controller
         $faceCheck = $this->verifyOrEnrollFace($user, $request->validatedFaceDescriptor());
 
         $capture = $request->decodedCapture();
+        $fotoDir = 'absen-harian/'.$tanggal;
+        Storage::disk('public')->makeDirectory($fotoDir);
+
         $fotoPulangPath = sprintf(
-            'absen-harian/%s/%d-pulang-%s.%s',
-            $tanggal,
+            '%s/%d-pulang-%s.%s',
+            $fotoDir,
             $user->id,
             Str::uuid(),
             $capture['extension']
@@ -620,7 +626,23 @@ class AbsenHarianController extends Controller
             abort(404);
         }
 
-        return Storage::disk('public')->response($absenHarian->foto_path);
+        $ext = strtolower(pathinfo($absenHarian->foto_path, PATHINFO_EXTENSION));
+        $mimeType = match ($ext) {
+            'png' => 'image/png',
+            'webp' => 'image/webp',
+            default => 'image/jpeg',
+        };
+
+        return response()->stream(function () use ($absenHarian): void {
+            $stream = Storage::disk('public')->readStream($absenHarian->foto_path);
+            if ($stream !== false) {
+                fpassthru($stream);
+                fclose($stream);
+            }
+        }, 200, [
+            'Content-Type' => $mimeType,
+            'Content-Disposition' => 'inline; filename="'.basename($absenHarian->foto_path).'"',
+        ]);
     }
 
     /**

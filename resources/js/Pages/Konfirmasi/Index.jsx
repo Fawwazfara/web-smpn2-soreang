@@ -15,6 +15,7 @@ export default function Index({
     const [isPdf, setIsPdf] = useState(false);
 
     const { data, setData, post, processing, errors, reset } = useForm({
+        alasan_klarifikasi: '',
         bukti: null,
         keterangan: '',
     });
@@ -288,10 +289,14 @@ export default function Index({
                                 Formulir Konfirmasi Orang Tua / Wali
                             </span>
                             <h1 className="mt-2.5 text-xl sm:text-2xl font-extrabold text-[#111C2D]">
-                                Unggah Bukti Kehadiran Siswa
+                                {dataSiswa.status === 'A'
+                                    ? 'Klarifikasi & Unggah Bukti Kehadiran'
+                                    : 'Unggah Bukti Kehadiran Siswa'}
                             </h1>
                             <p className="mt-1.5 text-xs sm:text-sm text-[#3F463F] leading-relaxed max-w-md mx-auto">
-                                Mohon lampirkan foto surat dokter atau surat izin dari orang tua/wali untuk verifikasi ketidakhadiran ananda di sekolah.
+                                {dataSiswa.status === 'A'
+                                    ? 'Ananda tercatat Alfa di kelas. Mohon pilih alasan klarifikasi dan lampirkan bukti pendukung (surat dokter/izin) jika berhalangan hadir.'
+                                    : 'Mohon lampirkan foto surat dokter atau surat izin dari orang tua/wali untuk verifikasi ketidakhadiran ananda di sekolah.'}
                             </p>
                         </div>
 
@@ -313,9 +318,11 @@ export default function Index({
                                     <span className="text-base font-extrabold text-[#111C2D]">{dataSiswa.nama}</span>
                                 </div>
                                 <span className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-extrabold ${
-                                    dataSiswa.status === 'S'
-                                        ? 'bg-amber-100 text-amber-900 border border-amber-300'
-                                        : 'bg-[#CFD9F0] text-[#111C2D] border border-[#C5CEE3]'
+                                    dataSiswa.status === 'A'
+                                        ? 'bg-[#C41E1E]/10 text-[#C41E1E] border border-[#C41E1E]/30'
+                                        : dataSiswa.status === 'S'
+                                            ? 'bg-amber-100 text-amber-900 border border-amber-300'
+                                            : 'bg-[#CFD9F0] text-[#111C2D] border border-[#C5CEE3]'
                                 }`}>
                                     Status: {dataSiswa.status_label}
                                 </span>
@@ -354,6 +361,45 @@ export default function Index({
 
                         {/* FORM UNGGAH BUKTI */}
                         <form onSubmit={handleSubmit} className="mt-6 space-y-5">
+                            {/* PILIHAN ALASAN KLARIFIKASI (KHUSUS STATUS ALFA) */}
+                            {dataSiswa.status === 'A' && (
+                                <div>
+                                    <label className="block text-xs font-extrabold text-[#111C2D] mb-1.5 uppercase tracking-wider">
+                                        Alasan Klarifikasi Ketidakhadiran <span className="text-[#C41E1E]">*</span>
+                                    </label>
+                                    <p className="text-[11px] text-[#3F463F] mb-2.5">
+                                        Pilih alasan mengapa ananda tidak hadir di kelas saat pencatatan berlangsung.
+                                    </p>
+                                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                                        {['Sakit', 'Izin', 'Klarifikasi Lainnya'].map((opsi) => {
+                                            const active = data.alasan_klarifikasi === opsi;
+                                            return (
+                                                <button
+                                                    key={opsi}
+                                                    type="button"
+                                                    onClick={() => setData('alasan_klarifikasi', opsi)}
+                                                    className={`px-3.5 py-2.5 rounded-xl border text-xs font-bold transition-all text-left flex items-center justify-between ${
+                                                        active
+                                                            ? 'border-[#143823] bg-[#143823] text-white shadow-sm'
+                                                            : 'border-[#C5CEE3] bg-[#F5F8FF] text-[#111C2D] hover:bg-white'
+                                                    }`}
+                                                >
+                                                    <span>{opsi}</span>
+                                                    {active && (
+                                                        <span className="w-2 h-2 rounded-full bg-[#82F5C1]" />
+                                                    )}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                    {errors.alasan_klarifikasi && (
+                                        <p className="mt-1.5 text-xs text-[#C41E1E] font-semibold">
+                                            {errors.alasan_klarifikasi}
+                                        </p>
+                                    )}
+                                </div>
+                            )}
+
                             {/* FILE UPLOAD DROPZONE */}
                             <div>
                                 <label className="block text-xs font-extrabold text-[#111C2D] mb-1.5 uppercase tracking-wider">
@@ -480,9 +526,9 @@ export default function Index({
                             {/* SUBMIT BUTTON */}
                             <button
                                 type="submit"
-                                disabled={processing || !data.bukti}
+                                disabled={processing || !data.bukti || (dataSiswa.status === 'A' && !data.alasan_klarifikasi)}
                                 className={`w-full py-3.5 ps-3.5 pe-4 rounded-lg font-extrabold text-xs tracking-wide uppercase flex items-center justify-center gap-2 transition-[transform,background-color,box-shadow] duration-150 ease-out shadow-border ${
-                                    processing || !data.bukti
+                                    processing || !data.bukti || (dataSiswa.status === 'A' && !data.alasan_klarifikasi)
                                         ? 'bg-[#C5CEE3] text-[#3F463F] cursor-not-allowed'
                                         : 'bg-[#002114] text-white hover:bg-[#143823] motion-safe:enabled:active:scale-[0.96]'
                                 }`}
