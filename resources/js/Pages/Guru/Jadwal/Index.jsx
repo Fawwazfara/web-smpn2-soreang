@@ -1,6 +1,8 @@
 import { useState } from 'react';
-import { Head } from '@inertiajs/react';
+import { Head, usePage } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import { CetakJadwalModal, PrintJadwalSection } from '@/Components/GuruSchedulePrint';
+import { MessageCircle, Printer, ShieldCheck } from 'lucide-react';
 
 const NAMA_HARI = {
     1: 'Senin',
@@ -24,20 +26,42 @@ export default function JadwalIndex({
     tahunAjaranAktif = null,
     hariIniIso = 1,
 }) {
+    const { auth } = usePage().props;
+    const guruUser = auth?.user;
     const [tabAktif, setTabAktif] = useState('hariIni');
+    const [showPrintModal, setShowPrintModal] = useState(false);
+    const [printMode, setPrintMode] = useState('hariIni');
     const namaHariIni = NAMA_HARI[hariIniIso] ?? 'Hari Ini';
 
-    const handlePrint = () => {
-        window.print();
+    const handleOpenPrintModal = () => {
+        setShowPrintModal(true);
+    };
+
+    const handleSelectPrintMode = (mode) => {
+        setPrintMode(mode);
+        setShowPrintModal(false);
+        setTimeout(() => {
+            window.print();
+        }, 120);
     };
 
     return (
         <AuthenticatedLayout header="Jadwal Mengajar & Guru Piket">
             <Head title="Jadwal Mengajar & Kontak Guru Piket" />
 
-            <div className="space-y-6 max-w-7xl mx-auto pb-12">
+            <div className="space-y-6 max-w-7xl mx-auto pb-12 print:pb-0">
+                {/* Print-Only Official Schedule Header & Table (Hari Ini / Mingguan per Hari) */}
+                <PrintJadwalSection
+                    mode={printMode}
+                    user={guruUser}
+                    tahunAjaranAktif={tahunAjaranAktif}
+                    jadwalHariIni={jadwalHariIni}
+                    jadwalMingguan={jadwalMingguan}
+                    hariIniIso={hariIniIso}
+                />
+
                 {/* Header Banner & Metadata */}
-                <div className="bg-[#143823] text-white rounded-3xl p-6 sm:p-8 shadow-sm relative overflow-hidden">
+                <div className="bg-[#143823] text-white rounded-3xl p-6 sm:p-8 shadow-sm relative overflow-hidden print:hidden">
                     <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
                         <div>
                             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#82F5C1]/15 text-[#82F5C1] text-xs font-semibold uppercase tracking-wider mb-3">
@@ -54,26 +78,22 @@ export default function JadwalIndex({
                         <div className="flex items-center gap-2 self-start md:self-auto print:hidden">
                             <button
                                 type="button"
-                                onClick={handlePrint}
+                                onClick={handleOpenPrintModal}
                                 className="inline-flex items-center gap-2 ps-3.5 pe-4 py-2.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-sm font-semibold transition-[transform,background-color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96] border border-white/15"
                             >
-                                <svg className="w-4 h-4 text-[#82F5C1]" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M6.72 13.829c-.24-1.07-.34-2.18-.34-3.329 0-4.418 3.582-8 8-8s8 3.582 8 8c0 1.15-.1 2.26-.34 3.329m-15.32 0A9.004 9.004 0 0012 21a9.004 9.004 0 007.66-4.171m-15.32 0a8.96 8.96 0 010-6.658m15.32 6.658a8.96 8.96 0 000-6.658M9 13h6m-6 4h6" />
-                                </svg>
-                                Cetak Jadwal
+                                <Printer className="w-4 h-4 shrink-0 text-[#82F5C1]" />
+                                <span>Cetak Jadwal</span>
                             </button>
                         </div>
                     </div>
                 </div>
 
                 {/* Section Guru Piket Hari Ini */}
-                <div className="bg-[#E8EEFF] border border-[#C5CEE3] rounded-3xl p-6 sm:p-7">
+                <div className="bg-[#E8EEFF] border border-[#C5CEE3] rounded-3xl p-6 sm:p-7 print:hidden">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
                         <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-2xl bg-[#143823] flex items-center justify-center text-[#82F5C1] shadow-sm">
-                                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
-                                </svg>
+                            <div className="w-10 h-10 rounded-2xl bg-[#143823] flex items-center justify-center text-[#82F5C1] shadow-sm shrink-0">
+                                <ShieldCheck className="w-5 h-5 shrink-0" />
                             </div>
                             <div>
                                 <h2 className="text-lg font-bold text-[#111C2D]">Guru Piket Bertugas Hari Ini</h2>
@@ -130,10 +150,8 @@ export default function JadwalIndex({
                                                 rel="noopener noreferrer"
                                                 className="inline-flex items-center justify-center gap-2 w-full py-2 ps-3 pe-3.5 rounded-lg bg-[#006C4A] hover:bg-[#143823] text-white text-xs font-semibold transition-[transform,background-color] duration-150 ease-out motion-safe:active:scale-[0.96] shadow-border"
                                             >
-                                                <svg className="w-4 h-4 text-[#82F5C1]" viewBox="0 0 24 24" fill="currentColor">
-                                                    <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.007c.106.005.249-.04.39.299.144.347.491 1.199.534 1.286.043.087.072.188.014.303-.058.116-.087.188-.173.289l-.26.303c-.087.087-.179.182-.077.357.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86.174.086.275.072.376-.043.101-.116.433-.506.549-.679.116-.173.231-.145.39-.087.159.058 1.011.477 1.184.563.174.087.289.13.332.203.043.072.043.419-.101.824z" />
-                                                </svg>
-                                                Hubungi WhatsApp
+                                                <MessageCircle className="w-4 h-4 shrink-0 text-[#82F5C1]" />
+                                                <span>Hubungi WhatsApp</span>
                                             </a>
                                         ) : (
                                             <button
@@ -187,7 +205,7 @@ export default function JadwalIndex({
 
                 {/* Konten Tab 1: Jadwal Hari Ini */}
                 {tabAktif === 'hariIni' && (
-                    <div className="space-y-4">
+                    <div className="space-y-4 print:hidden">
                         <div className="flex items-center justify-between">
                             <h2 className="text-lg font-bold text-[#111C2D]">
                                 Sesi Mengajar Hari Ini ({namaHariIni})
@@ -262,7 +280,7 @@ export default function JadwalIndex({
                 )}
 
                 {tabAktif === 'mingguan' && (
-                    <div className="space-y-4">
+                    <div className="space-y-4 print:hidden">
                         <div className="flex items-center justify-between">
                             <h2 className="text-lg font-bold text-[#111C2D]">
                                 Matriks Mengajar Mingguan
@@ -349,6 +367,13 @@ export default function JadwalIndex({
                     </div>
                 )}
             </div>
+
+            <CetakJadwalModal
+                show={showPrintModal}
+                onClose={() => setShowPrintModal(false)}
+                onSelectMode={handleSelectPrintMode}
+                namaHariIni={namaHariIni}
+            />
         </AuthenticatedLayout>
     );
 }

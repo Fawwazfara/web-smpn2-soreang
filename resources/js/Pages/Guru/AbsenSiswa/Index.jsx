@@ -1,6 +1,7 @@
 import { useState, useMemo, useCallback } from 'react';
 import { Head, router, usePage } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import { KeyRound } from 'lucide-react';
 
 /* ─────────────────── helpers ─────────────────── */
 function initials(name = '') {
@@ -212,7 +213,7 @@ export default function Index({ sesi, sesiBerjalan = [], siswas = [], absenMap =
                                 disabled={!sesi}
                                 className="inline-flex items-center justify-center gap-1.5 sm:gap-2 ps-3 pe-3.5 sm:ps-3.5 sm:pe-4 py-2 sm:py-2.5 rounded-lg bg-[#263147] text-white hover:bg-[#111C2D] shadow-border transition-[transform,background-color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96] text-sm font-semibold flex-1 sm:flex-initial disabled:opacity-45 disabled:cursor-not-allowed"
                             >
-                                <span className="material-symbols-outlined text-[#82F5C1] text-[18px]">vpn_key</span>
+                                <KeyRound className="w-4 h-4 shrink-0 text-[#82F5C1]" />
                                 <span className="truncate">Generate Kode Pengganti</span>
                             </button>
                         </div>
