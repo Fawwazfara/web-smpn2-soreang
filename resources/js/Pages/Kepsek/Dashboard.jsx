@@ -21,12 +21,15 @@ export default function Dashboard({
 
     const handleSelectTabAndScroll = (tabId) => {
         setActiveTab(tabId);
-        requestAnimationFrame(() => {
-            tabSectionRef.current?.scrollIntoView({
+        window.setTimeout(() => {
+            const el = tabSectionRef.current;
+            if (!el) return;
+            const top = el.getBoundingClientRect().top + window.scrollY - 96;
+            window.scrollTo({
+                top: Math.max(0, top),
                 behavior: 'smooth',
-                block: 'start',
             });
-        });
+        }, 60);
     };
 
     // Filters for Sesi Tab

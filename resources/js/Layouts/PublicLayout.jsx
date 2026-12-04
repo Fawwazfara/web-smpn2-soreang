@@ -26,8 +26,8 @@ export default function PublicLayout({
             </Head>
 
             {/* FLOATING PILL NAVIGATION BAR */}
-            <div className="sticky top-3 z-50 px-3 sm:px-5 lg:px-8 pt-3">
-                <header className="max-w-7xl mx-auto rounded-[22px] bg-[#143823]/95 backdrop-blur-md border border-[#82F5C1]/20 shadow-border px-4 sm:px-6">
+            <div className="sticky top-0 z-50 bg-[#CFD9F0] px-3 sm:px-5 lg:px-8 pt-3 pb-2">
+                <header className="max-w-7xl mx-auto rounded-[22px] bg-[#143823] border border-[#82F5C1]/20 shadow-sm px-4 sm:px-6">
                     <div className="flex items-center justify-between h-16">
                         {/* School Logo & Title */}
                         <Link href="/" className="flex items-center gap-3 group focus:outline-none">
