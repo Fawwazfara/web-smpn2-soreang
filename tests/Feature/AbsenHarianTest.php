@@ -469,4 +469,42 @@ class AbsenHarianTest extends TestCase
         $this->assertNull($guru->face_descriptor);
         $this->assertNull($guru->face_registered_at);
     }
+
+    public function test_guru_piket_can_enroll_face_and_submit_attendance(): void
+    {
+        Storage::fake('public');
+        Carbon::setTestNow(Carbon::create(2026, 10, 30, 6, 45, 0, 'Asia/Jakarta'));
+
+        $piket = User::factory()->create([
+            'role' => 'guru_piket',
+            'no_wa' => '6281234567890',
+        ]);
+
+        $descriptor = $this->sampleFaceDescriptor(0.42);
+
+        $this->actingAs($piket)
+            ->post(route('absen-harian.enroll-face'), [
+                'sumber' => 'live',
+                'face_descriptor' => $descriptor,
+                'redirect_to' => 'index',
+            ])
+            ->assertRedirect(route('absen-harian.index'))
+            ->assertSessionHasNoErrors();
+
+        $piket->refresh();
+        $this->assertCount(128, $piket->face_descriptor);
+        $this->assertNotNull($piket->face_registered_at);
+
+        $this->actingAs($piket)
+            ->post(route('absen-harian.store'), [
+                'foto_capture' => $this->validLiveCaptureDataUri(),
+                'waktu_ambil' => Carbon::now('UTC')->toIso8601String(),
+                'sumber' => 'live',
+                'face_descriptor' => $this->sampleFaceDescriptor(0.43),
+            ])
+            ->assertRedirect(route('absen-harian.index'))
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(1, AbsenHarian::where('user_id', $piket->id)->count());
+    }
 }

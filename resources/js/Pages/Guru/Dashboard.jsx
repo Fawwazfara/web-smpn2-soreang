@@ -180,7 +180,13 @@ export default function Dashboard({
         }
     };
 
-    const { modelsReady, modelsLoading, modelError, faceState, latestDescriptorRef } =
+    const serverOffsetMs = useMemo(() => {
+        if (!aturanJam.server_now_iso) return 0;
+        const parsed = Date.parse(aturanJam.server_now_iso);
+        return Number.isNaN(parsed) ? 0 : parsed - Date.now();
+    }, [aturanJam.server_now_iso]);
+
+    const { modelsReady, modelsLoading, modelError, faceState, latestDescriptorRef, detectDescriptorNow } =
         useFaceRecognition({
             videoRef,
             overlayCanvasRef,
@@ -303,10 +309,15 @@ export default function Dashboard({
             return;
         }
 
-        const descriptor = latestDescriptorRef.current;
+        let descriptor = latestDescriptorRef.current;
         if (!Array.isArray(descriptor) || descriptor.length !== 128) {
-            setCameraNote('Wajah belum terdeteksi dengan jelas. Arahkan wajah lurus ke kamera.');
-            return;
+            const onDemand = await detectDescriptorNow();
+            if (onDemand?.ok && Array.isArray(onDemand.descriptor) && onDemand.descriptor.length === 128) {
+                descriptor = onDemand.descriptor;
+            } else {
+                setCameraNote('Wajah belum terdeteksi dengan jelas. Arahkan wajah lurus ke kamera.');
+                return;
+            }
         }
 
         setSubmittingMode('enroll');
@@ -363,10 +374,20 @@ export default function Dashboard({
             return;
         }
 
-        const descriptor = latestDescriptorRef.current;
+        let descriptor = latestDescriptorRef.current;
         if (!Array.isArray(descriptor) || descriptor.length !== 128) {
-            setCameraNote('Wajah belum terdeteksi dengan jelas oleh sensor Face Recognition.');
-            return;
+            const onDemand = await detectDescriptorNow();
+            if (onDemand?.ok && Array.isArray(onDemand.descriptor) && onDemand.descriptor.length === 128) {
+                descriptor = onDemand.descriptor;
+            } else if (onDemand?.reason === 'mismatch') {
+                setCameraNote(
+                    'Verifikasi ditolak: Wajah di depan kamera tidak cocok dengan data biometrik pemilik akun ini.'
+                );
+                return;
+            } else {
+                setCameraNote('Wajah belum terdeteksi dengan jelas oleh sensor Face Recognition.');
+                return;
+            }
         }
 
         const video = videoRef.current;
@@ -398,7 +419,7 @@ export default function Dashboard({
         ctx.restore();
 
         const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
-        const waktuAmbilIso = new Date().toISOString();
+        const waktuAmbilIso = new Date(Date.now() + serverOffsetMs).toISOString();
 
         setCapturedPreview(dataUrl);
         setSubmittingMode(mode);

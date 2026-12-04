@@ -3,13 +3,41 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 let modelsLoadedPromise = null;
 
+async function ensureTfBackendReady() {
+    const tf = faceapi.tf;
+    if (!tf) return;
+
+    try {
+        await tf.ready();
+        const currentBackend = typeof tf.getBackend === 'function' ? tf.getBackend() : null;
+        if (currentBackend) return;
+    } catch {
+        // Fallback below if default backend fails to initialize
+    }
+
+    for (const backend of ['webgl', 'cpu']) {
+        try {
+            if (typeof tf.setBackend === 'function') {
+                const ok = await tf.setBackend(backend);
+                await tf.ready();
+                if (ok !== false) return;
+            }
+        } catch {
+            // Try next backend
+        }
+    }
+}
+
 async function loadFaceApiAndModels() {
     if (!modelsLoadedPromise) {
-        modelsLoadedPromise = Promise.all([
-            faceapi.nets.tinyFaceDetector.loadFromUri('/models/face-api'),
-            faceapi.nets.faceLandmark68TinyNet.loadFromUri('/models/face-api'),
-            faceapi.nets.faceRecognitionNet.loadFromUri('/models/face-api'),
-        ]).catch((err) => {
+        modelsLoadedPromise = (async () => {
+            await ensureTfBackendReady();
+            await Promise.all([
+                faceapi.nets.tinyFaceDetector.loadFromUri('/models/face-api'),
+                faceapi.nets.faceLandmark68TinyNet.loadFromUri('/models/face-api'),
+                faceapi.nets.faceRecognitionNet.loadFromUri('/models/face-api'),
+            ]);
+        })().catch((err) => {
             modelsLoadedPromise = null;
             throw err;
         });
@@ -123,7 +151,16 @@ export function useFaceRecognition({
     });
 
     const latestDescriptorRef = useRef(null);
+    const lastDetectedAtRef = useRef(0);
+    const faceProfileRef = useRef(faceProfile);
+    faceProfileRef.current = faceProfile;
     const shortName = (userName || 'Pegawai').trim().split(/\s+/).slice(0, 2).join(' ');
+
+    const isRegisteredProfile = Boolean(
+        faceProfile?.registered &&
+            Array.isArray(faceProfile?.descriptor) &&
+            faceProfile.descriptor.length === 128
+    );
 
     const clearOverlay = useCallback(() => {
         const canvas = overlayCanvasRef?.current;
@@ -134,9 +171,60 @@ export function useFaceRecognition({
         }
     }, [overlayCanvasRef]);
 
+    const detectDescriptorNow = useCallback(async () => {
+        const video = videoRef?.current;
+        if (!video || video.paused || video.ended || video.readyState < 2 || video.videoWidth === 0) {
+            return { ok: false, reason: 'video_not_ready' };
+        }
+
+        try {
+            const api = await loadFaceApiAndModels();
+            const detectorOptions = new api.TinyFaceDetectorOptions({
+                inputSize: 320,
+                scoreThreshold: 0.35,
+            });
+            const detections = await api
+                .detectAllFaces(video, detectorOptions)
+                .withFaceLandmarks(true)
+                .withFaceDescriptors();
+
+            if (detections.length === 0) {
+                return { ok: false, reason: 'no_face' };
+            }
+            if (detections.length > 1) {
+                return { ok: false, reason: 'multiple_faces' };
+            }
+
+            const primary = detections[0];
+            const descriptorArr = Array.from(primary.descriptor).map((v) =>
+                Number(v.toFixed(6))
+            );
+            const profile = faceProfileRef.current;
+            const hasRegistered =
+                profile?.registered &&
+                Array.isArray(profile?.descriptor) &&
+                profile.descriptor.length === 128;
+
+            if (hasRegistered) {
+                const threshold = Number(profile.threshold ?? 0.55);
+                const dist = api.euclideanDistance(primary.descriptor, profile.descriptor);
+                if (dist > threshold) {
+                    return { ok: false, reason: 'mismatch' };
+                }
+            }
+
+            latestDescriptorRef.current = descriptorArr;
+            lastDetectedAtRef.current = Date.now();
+            return { ok: true, descriptor: descriptorArr };
+        } catch {
+            return { ok: false, reason: 'model_error' };
+        }
+    }, [videoRef]);
+
     useEffect(() => {
         if (!active) {
             latestDescriptorRef.current = null;
+            lastDetectedAtRef.current = 0;
             clearOverlay();
             return;
         }
@@ -163,7 +251,7 @@ export function useFaceRecognition({
 
             const detectorOptions = new faceapi.TinyFaceDetectorOptions({
                 inputSize: 320,
-                scoreThreshold: 0.45,
+                scoreThreshold: 0.4,
             });
 
             const tick = async () => {
@@ -227,7 +315,9 @@ export function useFaceRecognition({
                     };
 
                     if (detections.length === 0) {
-                        latestDescriptorRef.current = null;
+                        if (Date.now() - lastDetectedAtRef.current > 1200) {
+                            latestDescriptorRef.current = null;
+                        }
                         setFaceState({
                             status: 'no_face',
                             canSubmit: false,
@@ -240,6 +330,7 @@ export function useFaceRecognition({
                         });
                     } else if (detections.length > 1) {
                         latestDescriptorRef.current = null;
+                        lastDetectedAtRef.current = 0;
                         if (ctx) {
                             detections.forEach((d, idx) => {
                                 const mapped = mapBoxToOverlay(d.detection.box);
@@ -271,16 +362,17 @@ export function useFaceRecognition({
                             Number(v.toFixed(6))
                         );
 
+                        const currentProfile = faceProfileRef.current;
                         const hasRegistered =
-                            faceProfile?.registered &&
-                            Array.isArray(faceProfile?.descriptor) &&
-                            faceProfile.descriptor.length === 128;
+                            currentProfile?.registered &&
+                            Array.isArray(currentProfile?.descriptor) &&
+                            currentProfile.descriptor.length === 128;
 
                         if (hasRegistered) {
-                            const threshold = Number(faceProfile.threshold ?? 0.55);
+                            const threshold = Number(currentProfile.threshold ?? 0.55);
                             const dist = faceapi.euclideanDistance(
                                 primary.descriptor,
-                                faceProfile.descriptor
+                                currentProfile.descriptor
                             );
                             const isMatch = dist <= threshold;
                             const similarity = Number(
@@ -289,6 +381,7 @@ export function useFaceRecognition({
 
                             if (isMatch) {
                                 latestDescriptorRef.current = descriptorArr;
+                                lastDetectedAtRef.current = Date.now();
                                 if (ctx) {
                                     drawTrackingBracketBox(
                                         ctx,
@@ -312,6 +405,7 @@ export function useFaceRecognition({
                                 });
                             } else {
                                 latestDescriptorRef.current = null;
+                                lastDetectedAtRef.current = 0;
                                 if (ctx) {
                                     drawTrackingBracketBox(
                                         ctx,
@@ -336,6 +430,7 @@ export function useFaceRecognition({
                             }
                         } else {
                             latestDescriptorRef.current = descriptorArr;
+                            lastDetectedAtRef.current = Date.now();
                             if (ctx) {
                                 drawTrackingBracketBox(
                                     ctx,
@@ -378,7 +473,7 @@ export function useFaceRecognition({
             if (timerId) clearTimeout(timerId);
             clearOverlay();
         };
-    }, [active, videoRef, overlayCanvasRef, faceProfile, shortName, clearOverlay]);
+    }, [active, videoRef, overlayCanvasRef, isRegisteredProfile, shortName, clearOverlay]);
 
     return {
         modelsReady,
@@ -386,6 +481,7 @@ export function useFaceRecognition({
         modelError,
         faceState,
         latestDescriptorRef,
+        detectDescriptorNow,
         clearOverlay,
     };
 }

@@ -499,8 +499,8 @@ export default function AuthenticatedLayout({ header, children }) {
             {/* Main Workspace Canvas */}
             <div className="flex-1 lg:pl-[274px] flex flex-col min-h-screen min-w-0 print:pl-0 print:m-0">
                 {/* Floating Bento Topbar */}
-                <div className="sticky top-3 z-20 px-4 sm:px-6 lg:px-7 pt-3.5 print:hidden">
-                    <header className="flex h-[60px] shrink-0 items-center justify-between rounded-[20px] border border-[#C5CEE3] bg-[#E8EEFF]/95 backdrop-blur-md px-3.5 sm:px-5 shadow-border">
+                <div className="sticky top-0 z-30 bg-[#CFD9F0] px-4 sm:px-6 lg:px-7 pt-3.5 pb-2 print:hidden">
+                    <header className="flex h-[60px] shrink-0 items-center justify-between rounded-[20px] border border-[#C5CEE3] bg-[#E8EEFF] px-3.5 sm:px-5 shadow-border">
                         {/* Left Area */}
                         <div className="flex items-center gap-3 flex-1 min-w-0">
                             <button
@@ -680,7 +680,7 @@ export default function AuthenticatedLayout({ header, children }) {
                 )}
 
                 {/* Main Canvas */}
-                <main className="flex-1 px-4 pt-5 pb-24 sm:px-6 lg:px-7 lg:pb-8 print:p-0">
+                <main className="flex-1 px-4 pt-3 pb-24 sm:px-6 lg:px-7 lg:pb-8 print:p-0">
                     {children}
                 </main>
 

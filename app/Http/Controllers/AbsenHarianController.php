@@ -191,6 +191,13 @@ class AbsenHarianController extends Controller
             'face_descriptor' => ['required', 'array', 'size:'.$expectedLen],
             'face_descriptor.*' => ['required', 'numeric', 'between:-5,5'],
             'redirect_to' => ['nullable', 'string', Rule::in(['index', 'dashboard'])],
+        ], [
+            'sumber.required' => 'Pendaftaran wajah wajib menggunakan kamera live.',
+            'sumber.in' => 'Sumber foto tidak valid. Pendaftaran wajah wajib menggunakan kamera live.',
+            'face_descriptor.required' => 'Wajah belum terdeteksi oleh sensor Face Recognition. Pastikan wajah terlihat jelas menghadap kamera.',
+            'face_descriptor.array' => 'Format data biometrik wajah tidak valid.',
+            'face_descriptor.size' => 'Vektor biometrik wajah tidak lengkap (wajib 128 dimensi).',
+            'face_descriptor.*.numeric' => 'Data vektor biometrik wajah tidak valid. Silakan ulangi pemindaian wajah.',
         ]);
 
         $user = $request->user();

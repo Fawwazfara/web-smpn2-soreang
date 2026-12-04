@@ -68,7 +68,7 @@ export default function Index({
     const overlayCanvasRef = useRef(null);
     const streamRef = useRef(null);
 
-    const { modelsReady, modelsLoading, modelError, faceState, latestDescriptorRef } =
+    const { modelsReady, modelsLoading, modelError, faceState, latestDescriptorRef, detectDescriptorNow } =
         useFaceRecognition({
             videoRef,
             overlayCanvasRef,
@@ -147,11 +147,13 @@ export default function Index({
         }
     }, []);
 
-    useEffect(() => {
-        const needsCamera =
-            !absenHariIni ||
+    const needsCamera = Boolean(
+        !absenHariIni ||
             (absenHariIni && !absenHariIni.jam_pulang) ||
-            !faceProfile?.registered;
+            !faceProfile?.registered
+    );
+
+    useEffect(() => {
         if (needsCamera) {
             startCamera();
         }
@@ -159,7 +161,7 @@ export default function Index({
         return () => {
             stopCamera();
         };
-    }, [absenHariIni, faceProfile?.registered, startCamera, stopCamera]);
+    }, [needsCamera, startCamera, stopCamera]);
 
     useEffect(() => {
         if (videoRef.current && streamRef.current && videoRef.current.srcObject !== streamRef.current) {
@@ -280,12 +282,22 @@ export default function Index({
             return;
         }
 
-        const descriptor = latestDescriptorRef.current;
+        let descriptor = latestDescriptorRef.current;
         if (!Array.isArray(descriptor) || descriptor.length !== 128) {
-            setCameraError(
-                'Wajah belum terdeteksi dengan jelas oleh sensor biometrik. Arahkan wajah lurus ke kamera.'
-            );
-            return;
+            const onDemand = await detectDescriptorNow();
+            if (onDemand?.ok && Array.isArray(onDemand.descriptor) && onDemand.descriptor.length === 128) {
+                descriptor = onDemand.descriptor;
+            } else if (onDemand?.reason === 'multiple_faces') {
+                setCameraError(
+                    'Terdeteksi lebih dari 1 wajah. Pastikan hanya wajah Anda yang berada di depan kamera.'
+                );
+                return;
+            } else {
+                setCameraError(
+                    'Wajah belum terdeteksi dengan jelas oleh sensor biometrik. Arahkan wajah lurus ke kamera dengan pencahayaan cukup.'
+                );
+                return;
+            }
         }
 
         setSubmittingMode('enroll');
@@ -300,6 +312,7 @@ export default function Index({
                 preserveScroll: true,
                 onSuccess: () => {
                     setSubmittingMode(null);
+                    setCameraError(null);
                 },
                 onError: () => {
                     setSubmittingMode(null);
@@ -344,12 +357,27 @@ export default function Index({
             return;
         }
 
-        const descriptor = latestDescriptorRef.current;
+        let descriptor = latestDescriptorRef.current;
         if (!Array.isArray(descriptor) || descriptor.length !== 128) {
-            setCameraError(
-                'Wajah belum terdeteksi dengan jelas oleh sensor Face Recognition. Posisikan 1 wajah menghadap kamera.'
-            );
-            return;
+            const onDemand = await detectDescriptorNow();
+            if (onDemand?.ok && Array.isArray(onDemand.descriptor) && onDemand.descriptor.length === 128) {
+                descriptor = onDemand.descriptor;
+            } else if (onDemand?.reason === 'mismatch') {
+                setCameraError(
+                    'Verifikasi Face Recognition ditolak: Wajah di depan kamera tidak cocok dengan data biometrik pemilik akun ini.'
+                );
+                return;
+            } else if (onDemand?.reason === 'multiple_faces') {
+                setCameraError(
+                    'Terdeteksi lebih dari 1 wajah. Pastikan hanya wajah Anda yang berada di depan kamera.'
+                );
+                return;
+            } else {
+                setCameraError(
+                    'Wajah belum terdeteksi dengan jelas oleh sensor Face Recognition. Posisikan 1 wajah menghadap kamera.'
+                );
+                return;
+            }
         }
 
         const video = videoRef.current;
@@ -381,7 +409,7 @@ export default function Index({
         ctx.restore();
 
         const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
-        const waktuAmbilIso = new Date().toISOString();
+        const waktuAmbilIso = new Date(Date.now() + initialOffsetMs).toISOString();
 
         setCapturedPreview(dataUrl);
         setSubmittingMode(mode);
@@ -481,12 +509,14 @@ export default function Index({
         user.role === 'guru_piket' ? 'DASHBOARD PIKET' : 'DASHBOARD GURU';
 
     const withinRadius = geoState.distance <= (sekolah.radius_meter || 50);
+    const firstServerError = Object.values(errors || {}).find(Boolean) || null;
     const serverErrorMsg =
         errors.absen ||
         errors.face_descriptor ||
         errors.foto_capture ||
         errors.waktu_ambil ||
         errors.sumber ||
+        firstServerError ||
         modelError ||
         null;
 
@@ -648,7 +678,7 @@ export default function Index({
                             )}
                         </div>
 
-                        {!faceProfile?.registered && absenHariIni && (
+                        {!faceProfile?.registered && (
                             <div className="mt-3 rounded-xl border border-[#CBE9DA] bg-[#EFF8F4] p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
                                 <p className="text-[11.5px] font-medium text-[#0F382A]">
                                     Akun Anda belum memiliki kunci biometrik wajah. Arahkan wajah ke kamera live lalu daftarkan sekarang.
