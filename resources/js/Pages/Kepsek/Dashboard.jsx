@@ -1,6 +1,6 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, Link, usePage } from '@inertiajs/react';
-import { useMemo, useState, useEffect } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 export default function Dashboard({
     stats = {},
@@ -17,6 +17,17 @@ export default function Dashboard({
 
     // View Tabs: 'sesi' | 'presensi' | 'rombel' | 'piket'
     const [activeTab, setActiveTab] = useState('sesi');
+    const tabSectionRef = useRef(null);
+
+    const handleSelectTabAndScroll = (tabId) => {
+        setActiveTab(tabId);
+        requestAnimationFrame(() => {
+            tabSectionRef.current?.scrollIntoView({
+                behavior: 'smooth',
+                block: 'start',
+            });
+        });
+    };
 
     // Filters for Sesi Tab
     const [sesiTingkatFilter, setSesiTingkatFilter] = useState('all');
@@ -397,7 +408,7 @@ export default function Dashboard({
                         <div className="mt-4 pt-3 border-t border-[#C5CEE3]/60 flex items-center justify-between text-[11px]">
                             <button
                                 type="button"
-                                onClick={() => setActiveTab('presensi')}
+                                onClick={() => handleSelectTabAndScroll('presensi')}
                                 className="font-bold text-[#006C4A] hover:underline"
                             >
                                 Lihat Daftar Hadir →
@@ -443,7 +454,7 @@ export default function Dashboard({
                         <div className="mt-4 pt-3 border-t border-[#C5CEE3] flex items-center justify-between text-[11px]">
                             <button
                                 type="button"
-                                onClick={() => setActiveTab('sesi')}
+                                onClick={() => handleSelectTabAndScroll('sesi')}
                                 className="font-bold text-[#006C4A] hover:underline"
                             >
                                 Pantau Sesi Kelas →
@@ -477,7 +488,7 @@ export default function Dashboard({
                         <div className="mt-4 pt-3 border-t border-[#C5CEE3] flex items-center justify-between text-[11px]">
                             <button
                                 type="button"
-                                onClick={() => setActiveTab('rombel')}
+                                onClick={() => handleSelectTabAndScroll('rombel')}
                                 className="font-bold text-[#006C4A] hover:underline"
                             >
                                 Daftar Rombel &amp; Wali →
@@ -511,7 +522,7 @@ export default function Dashboard({
                         <div className="mt-4 pt-3 border-t border-[#C5CEE3] flex items-center justify-between text-[11px]">
                             <button
                                 type="button"
-                                onClick={() => setActiveTab('piket')}
+                                onClick={() => handleSelectTabAndScroll('piket')}
                                 className="font-bold text-[#006C4A] hover:underline"
                             >
                                 Kontak &amp; Status Piket →
@@ -522,7 +533,10 @@ export default function Dashboard({
                 </div>
 
                 {/* 3. Tab Switcher Navigation */}
-                <div className="flex items-center gap-2 border-b border-[#C5CEE3] pb-1 overflow-x-auto">
+                <div
+                    ref={tabSectionRef}
+                    className="scroll-mt-24 flex items-center gap-2 border-b border-[#C5CEE3] pb-1 overflow-x-auto"
+                >
                     {[
                         {
                             id: 'sesi',
