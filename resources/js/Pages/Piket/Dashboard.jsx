@@ -404,51 +404,49 @@ export default function Dashboard({
                     {/* Right Column (8 cols): Grid Daftar Kelas & Sesi Hari Ini (Locked Strict) */}
                     <div className="lg:col-span-8 rounded-[24px] border border-[#C5CEE3] bg-[#E8EEFF] p-6 shadow-sm space-y-5">
                         {/* Header & Filter Sesi */}
-                        <div className="flex flex-col gap-3">
-                            <div className="flex flex-col xl:flex-row xl:items-start xl:justify-between gap-3">
-                                <div className="min-w-0">
-                                    <div className="flex flex-wrap items-center gap-2">
-                                        <h2 className="text-lg font-bold text-[#111C2D] leading-snug">
-                                            Daftar Sesi Pembelajaran Kelas Hari Ini
-                                        </h2>
-                                        <span className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-full bg-[#C41E1E]/10 px-2.5 py-0.5 text-[10px] font-bold text-[#C41E1E]">
-                                            <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                                            </svg>
-                                            Status Terkunci
-                                        </span>
-                                    </div>
-                                    <p className="text-xs text-[#3F463F] mt-1 leading-relaxed">
-                                        Seluruh kelas & sesi berstatus terkunci (locked). Absensi terbuka khusus sesi yang telah diklaim kode unik 6-digit.
-                                    </p>
+                        <div className="space-y-3">
+                            <div className="min-w-0">
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <h2 className="text-lg font-bold text-[#111C2D] leading-snug">
+                                        Daftar Sesi Pembelajaran Kelas Hari Ini
+                                    </h2>
+                                    <span className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-full bg-[#C41E1E]/10 px-2.5 py-0.5 text-[10px] font-bold text-[#C41E1E]">
+                                        <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                                        </svg>
+                                        Status Terkunci
+                                    </span>
                                 </div>
+                                <p className="text-xs text-[#3F463F] mt-1 leading-relaxed">
+                                    Seluruh kelas & sesi berstatus terkunci (locked). Absensi terbuka khusus sesi yang telah diklaim kode unik 6-digit.
+                                </p>
+                            </div>
 
-                                {/* Tingkat Tabs */}
-                                <div className="shrink-0 max-w-full overflow-x-auto pb-0.5">
-                                    <div className="inline-flex items-center gap-0.5 rounded-[10px] bg-white border border-[#C5CEE3] p-1 text-xs">
-                                        {[
-                                            { key: 'all', label: 'Semua Tingkat' },
-                                            { key: '7', label: 'Kelas 7' },
-                                            { key: '8', label: 'Kelas 8' },
-                                            { key: '9', label: 'Kelas 9' },
-                                        ].map((tab) => (
-                                            <button
-                                                key={tab.key}
-                                                type="button"
-                                                onClick={() => {
-                                                    setTingkatFilter(tab.key);
-                                                    setKelasFilter('all');
-                                                }}
-                                                className={`whitespace-nowrap shrink-0 rounded-[7px] px-3 py-1.5 text-xs font-semibold transition ${
-                                                    tingkatFilter === tab.key
-                                                        ? 'bg-[#002114] text-white shadow-2xs'
-                                                        : 'text-[#3F463F] hover:bg-[#E8EEFF]/70 hover:text-[#111C2D]'
-                                                }`}
-                                            >
-                                                {tab.label}
-                                            </button>
-                                        ))}
-                                    </div>
+                            {/* Tingkat Tabs (Dedicated Full Row — Anti-Wrap & Responsive) */}
+                            <div className="w-full overflow-x-auto pb-0.5">
+                                <div className="inline-flex items-center gap-1 rounded-[12px] bg-white border border-[#C5CEE3] p-1 text-xs shadow-2xs">
+                                    {[
+                                        { key: 'all', label: 'Semua Tingkat' },
+                                        { key: '7', label: 'Kelas 7' },
+                                        { key: '8', label: 'Kelas 8' },
+                                        { key: '9', label: 'Kelas 9' },
+                                    ].map((tab) => (
+                                        <button
+                                            key={tab.key}
+                                            type="button"
+                                            onClick={() => {
+                                                setTingkatFilter(tab.key);
+                                                setKelasFilter('all');
+                                            }}
+                                            className={`whitespace-nowrap shrink-0 rounded-[8px] px-3.5 py-1.5 text-xs font-semibold transition ${
+                                                tingkatFilter === tab.key
+                                                    ? 'bg-[#002114] text-white shadow-2xs'
+                                                    : 'text-[#3F463F] hover:bg-[#E8EEFF]/70 hover:text-[#111C2D]'
+                                            }`}
+                                        >
+                                            {tab.label}
+                                        </button>
+                                    ))}
                                 </div>
                             </div>
                         </div>
@@ -470,7 +468,7 @@ export default function Dashboard({
                                         </button>
                                     )}
                                 </div>
-                                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5 max-h-[280px] overflow-y-auto pr-1">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-3 gap-3 max-h-[300px] overflow-y-auto pr-1">
                                     {filteredKelasList.map((kls) => {
                                         const sesiKelas = sesiHariIni.filter((s) => s.kelas?.id === kls.id);
                                         const unlockedCount = sesiKelas.filter((s) => s.status_kunci === 'terbuka').length;
@@ -483,20 +481,20 @@ export default function Dashboard({
                                                 onClick={() =>
                                                     setKelasFilter(isSelectedKelas ? 'all' : String(kls.id))
                                                 }
-                                                className={`rounded-[14px] border p-3 text-left transition flex flex-col justify-between gap-1.5 min-w-0 ${
+                                                className={`rounded-[16px] border p-3.5 text-left transition flex flex-col justify-between gap-2 min-w-0 ${
                                                     isSelectedKelas
-                                                        ? 'border-[#002114] bg-[#002114] text-white shadow-xs'
+                                                        ? 'border-[#002114] bg-[#002114] text-white shadow-xs ring-2 ring-[#002114]/20'
                                                         : unlockedCount > 0
                                                           ? 'border-[#006C4A] bg-white text-[#111C2D] hover:bg-[#F5F8FF]'
-                                                          : 'border-[#C5CEE3] bg-white/95 text-[#111C2D] hover:bg-white'
+                                                          : 'border-[#C5CEE3] bg-white/95 text-[#111C2D] hover:bg-white hover:border-[#006C4A]/40'
                                                 }`}
                                             >
                                                 <div className="flex items-center justify-between gap-2 w-full">
-                                                    <span className="text-xs font-extrabold truncate">
+                                                    <span className="text-[13px] font-extrabold truncate">
                                                         Kelas {kls.nama}
                                                     </span>
                                                     <span
-                                                        className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold shrink-0 whitespace-nowrap ${
+                                                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold shrink-0 whitespace-nowrap ${
                                                             unlockedCount > 0
                                                                 ? 'bg-[#82F5C1] text-[#002114]'
                                                                 : isSelectedKelas

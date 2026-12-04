@@ -270,11 +270,6 @@ export default function Index({
             return;
         }
 
-        if (modelsLoading || !modelsReady) {
-            setCameraError('Model Face Recognition sedang disiapkan, mohon tunggu sebentar...');
-            return;
-        }
-
         if (faceState.status === 'multiple_faces') {
             setCameraError(
                 'Terdeteksi lebih dari 1 wajah. Pastikan hanya wajah Anda yang berada di depan kamera.'
@@ -282,17 +277,27 @@ export default function Index({
             return;
         }
 
+        setSubmittingMode('enroll');
+
         let descriptor = latestDescriptorRef.current;
         if (!Array.isArray(descriptor) || descriptor.length !== 128) {
             const onDemand = await detectDescriptorNow();
             if (onDemand?.ok && Array.isArray(onDemand.descriptor) && onDemand.descriptor.length === 128) {
                 descriptor = onDemand.descriptor;
             } else if (onDemand?.reason === 'multiple_faces') {
+                setSubmittingMode(null);
                 setCameraError(
                     'Terdeteksi lebih dari 1 wajah. Pastikan hanya wajah Anda yang berada di depan kamera.'
                 );
                 return;
+            } else if (onDemand?.reason === 'model_error') {
+                setSubmittingMode(null);
+                setCameraError(
+                    'Gagal memuat sensor Face Recognition. Muat ulang halaman lalu coba kembali.'
+                );
+                return;
             } else {
+                setSubmittingMode(null);
                 setCameraError(
                     'Wajah belum terdeteksi dengan jelas oleh sensor biometrik. Arahkan wajah lurus ke kamera dengan pencahayaan cukup.'
                 );
@@ -300,7 +305,6 @@ export default function Index({
             }
         }
 
-        setSubmittingMode('enroll');
         router.post(
             route('absen-harian.enroll-face'),
             {
@@ -338,11 +342,6 @@ export default function Index({
             return;
         }
 
-        if (modelsLoading || !modelsReady) {
-            setCameraError('Model Face Recognition sedang dimuat, tunggu 1–2 detik lalu tekan kembali.');
-            return;
-        }
-
         if (faceState.status === 'mismatch') {
             setCameraError(
                 'Verifikasi Face Recognition ditolak: Wajah di depan kamera tidak cocok dengan data biometrik pemilik akun ini.'
@@ -357,22 +356,33 @@ export default function Index({
             return;
         }
 
+        setSubmittingMode(mode);
+
         let descriptor = latestDescriptorRef.current;
         if (!Array.isArray(descriptor) || descriptor.length !== 128) {
             const onDemand = await detectDescriptorNow();
             if (onDemand?.ok && Array.isArray(onDemand.descriptor) && onDemand.descriptor.length === 128) {
                 descriptor = onDemand.descriptor;
             } else if (onDemand?.reason === 'mismatch') {
+                setSubmittingMode(null);
                 setCameraError(
                     'Verifikasi Face Recognition ditolak: Wajah di depan kamera tidak cocok dengan data biometrik pemilik akun ini.'
                 );
                 return;
             } else if (onDemand?.reason === 'multiple_faces') {
+                setSubmittingMode(null);
                 setCameraError(
                     'Terdeteksi lebih dari 1 wajah. Pastikan hanya wajah Anda yang berada di depan kamera.'
                 );
                 return;
+            } else if (onDemand?.reason === 'model_error') {
+                setSubmittingMode(null);
+                setCameraError(
+                    'Gagal memuat sensor Face Recognition. Muat ulang halaman lalu coba kembali.'
+                );
+                return;
             } else {
+                setSubmittingMode(null);
                 setCameraError(
                     'Wajah belum terdeteksi dengan jelas oleh sensor Face Recognition. Posisikan 1 wajah menghadap kamera.'
                 );
@@ -384,6 +394,7 @@ export default function Index({
         const canvas = canvasRef.current;
 
         if (!canvas || video.readyState < 2 || video.videoWidth === 0 || video.videoHeight === 0) {
+            setSubmittingMode(null);
             setCameraError('Sensor kamera sedang memuat gambar, tunggu 1 detik lalu tekan kembali.');
             return;
         }
@@ -398,6 +409,7 @@ export default function Index({
 
         const ctx = canvas.getContext('2d');
         if (!ctx) {
+            setSubmittingMode(null);
             setCameraError('Gagal memproses kanvas kamera pada browser ini.');
             return;
         }
@@ -412,7 +424,6 @@ export default function Index({
         const waktuAmbilIso = new Date(Date.now() + initialOffsetMs).toISOString();
 
         setCapturedPreview(dataUrl);
-        setSubmittingMode(mode);
 
         const targetRoute =
             mode === 'pulang' ? route('absen-harian.pulang') : route('absen-harian.store');

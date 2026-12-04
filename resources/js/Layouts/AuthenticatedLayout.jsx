@@ -473,7 +473,7 @@ export default function AuthenticatedLayout({ header, children }) {
 
             {/* Mobile Sidebar Drawer */}
             {sidebarOpen && (
-                <div className="fixed inset-0 z-40 lg:hidden print:hidden">
+                <div className="fixed inset-0 z-50 lg:hidden print:hidden">
                     <div
                         className="fixed inset-0 bg-[#111C2D]/50 backdrop-blur-[2px] transition-opacity duration-150 ease-out"
                         onClick={() => setSidebarOpen(false)}
@@ -499,8 +499,8 @@ export default function AuthenticatedLayout({ header, children }) {
             {/* Main Workspace Canvas */}
             <div className="flex-1 lg:pl-[274px] flex flex-col min-h-screen min-w-0 print:pl-0 print:m-0">
                 {/* Floating Bento Topbar */}
-                <div className="sticky top-0 z-30 bg-[#CFD9F0] px-4 sm:px-6 lg:px-7 pt-3.5 pb-2 print:hidden">
-                    <header className="flex h-[60px] shrink-0 items-center justify-between rounded-[20px] border border-[#C5CEE3] bg-[#E8EEFF] px-3.5 sm:px-5 shadow-border">
+                <div className="sticky top-0 z-40 bg-[#CFD9F0] px-4 sm:px-6 lg:px-7 pt-3.5 pb-2 print:hidden">
+                    <header className="flex h-[60px] shrink-0 items-center justify-between rounded-[20px] border border-[#C5CEE3] bg-[#E8EEFF] px-3.5 sm:px-5 shadow-sm">
                         {/* Left Area */}
                         <div className="flex items-center gap-3 flex-1 min-w-0">
                             <button
