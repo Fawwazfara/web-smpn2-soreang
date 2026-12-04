@@ -2,25 +2,81 @@ import * as faceapi from '@vladmandic/face-api';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 let modelsLoadedPromise = null;
+let preferredBackend = null;
+let frameScratchCanvas = null;
 
-async function ensureTfBackendReady() {
+function getFrameScratchCanvas() {
+    if (typeof document === 'undefined') return null;
+    if (!frameScratchCanvas) {
+        frameScratchCanvas = document.createElement('canvas');
+    }
+    return frameScratchCanvas;
+}
+
+function captureVideoFrameForDetection(video, maxWidth = 640) {
+    const vw = video?.videoWidth || 0;
+    const vh = video?.videoHeight || 0;
+    if (!vw || !vh) return null;
+
+    const canvas = getFrameScratchCanvas();
+    if (!canvas) {
+        return { input: video, scaleBackX: 1, scaleBackY: 1 };
+    }
+
+    const scale = Math.min(1, maxWidth / vw);
+    const tw = Math.max(1, Math.round(vw * scale));
+    const th = Math.max(1, Math.round(vh * scale));
+
+    if (canvas.width !== tw || canvas.height !== th) {
+        canvas.width = tw;
+        canvas.height = th;
+    }
+
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) {
+        return { input: video, scaleBackX: 1, scaleBackY: 1 };
+    }
+
+    ctx.drawImage(video, 0, 0, tw, th);
+    return {
+        input: canvas,
+        scaleBackX: vw / tw,
+        scaleBackY: vh / th,
+    };
+}
+
+async function ensureTfBackendReady(forceBackend = null) {
     const tf = faceapi.tf;
     if (!tf) return;
 
-    try {
-        await tf.ready();
-        const currentBackend = typeof tf.getBackend === 'function' ? tf.getBackend() : null;
-        if (currentBackend) return;
-    } catch {
-        // Fallback below if default backend fails to initialize
+    const targetList = forceBackend
+        ? [forceBackend]
+        : preferredBackend
+          ? [preferredBackend, 'cpu']
+          : ['webgl', 'cpu'];
+
+    if (!forceBackend) {
+        try {
+            await tf.ready();
+            const currentBackend = typeof tf.getBackend === 'function' ? tf.getBackend() : null;
+            if (currentBackend && (!preferredBackend || currentBackend === preferredBackend)) {
+                preferredBackend = currentBackend;
+                return;
+            }
+        } catch {
+            // Fall through to explicit backend selection
+        }
     }
 
-    for (const backend of ['webgl', 'cpu']) {
+    for (const backend of targetList) {
         try {
             if (typeof tf.setBackend === 'function') {
                 const ok = await tf.setBackend(backend);
                 await tf.ready();
-                if (ok !== false) return;
+                if (ok !== false) {
+                    preferredBackend = backend;
+                    return;
+                }
             }
         } catch {
             // Try next backend
@@ -28,17 +84,25 @@ async function ensureTfBackendReady() {
     }
 }
 
-async function loadFaceApiAndModels() {
+async function loadFaceApiAndModels(forceBackend = null) {
+    if (forceBackend && preferredBackend !== forceBackend) {
+        modelsLoadedPromise = null;
+    }
+
     if (!modelsLoadedPromise) {
         modelsLoadedPromise = (async () => {
-            await ensureTfBackendReady();
+            await ensureTfBackendReady(forceBackend);
             await Promise.all([
                 faceapi.nets.tinyFaceDetector.loadFromUri('/models/face-api'),
                 faceapi.nets.faceLandmark68TinyNet.loadFromUri('/models/face-api'),
                 faceapi.nets.faceRecognitionNet.loadFromUri('/models/face-api'),
             ]);
-        })().catch((err) => {
+        })().catch(async (err) => {
             modelsLoadedPromise = null;
+            if (forceBackend !== 'cpu' && preferredBackend !== 'cpu') {
+                preferredBackend = 'cpu';
+                return loadFaceApiAndModels('cpu');
+            }
             throw err;
         });
     }
@@ -47,13 +111,38 @@ async function loadFaceApiAndModels() {
     return faceapi;
 }
 
+async function runDetectionWithCpuFallback(api, input, optionsList) {
+    const attempt = async (currentApi) => {
+        for (const opt of optionsList) {
+            const detections = await currentApi
+                .detectAllFaces(input, new currentApi.TinyFaceDetectorOptions(opt))
+                .withFaceLandmarks(true)
+                .withFaceDescriptors();
+            if (detections.length > 0) {
+                return detections;
+            }
+        }
+        return [];
+    };
+
+    try {
+        return await attempt(api);
+    } catch (err) {
+        if (preferredBackend !== 'cpu') {
+            console.warn('[FaceRecognition] Fallback ke backend CPU setelah kendala WebGL:', err);
+            const cpuApi = await loadFaceApiAndModels('cpu');
+            return await attempt(cpuApi);
+        }
+        throw err;
+    }
+}
+
 function drawTrackingBracketBox(ctx, x, y, w, h, color, badgeText) {
     const cornerLen = Math.max(14, Math.min(26, Math.min(w, h) * 0.22));
     const radius = 8;
 
     ctx.save();
 
-    // Subtle translucent frame outline
     ctx.strokeStyle = `${color}44`;
     ctx.lineWidth = 1.25;
     ctx.beginPath();
@@ -64,41 +153,35 @@ function drawTrackingBracketBox(ctx, x, y, w, h, color, badgeText) {
     }
     ctx.stroke();
 
-    // Crisp corner brackets
     ctx.strokeStyle = color;
     ctx.lineWidth = 3;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
-    // Top-left
     ctx.beginPath();
     ctx.moveTo(x, y + cornerLen);
     ctx.lineTo(x, y);
     ctx.lineTo(x + cornerLen, y);
     ctx.stroke();
 
-    // Top-right
     ctx.beginPath();
     ctx.moveTo(x + w - cornerLen, y);
     ctx.lineTo(x + w, y);
     ctx.lineTo(x + w, y + cornerLen);
     ctx.stroke();
 
-    // Bottom-left
     ctx.beginPath();
     ctx.moveTo(x, y + h - cornerLen);
     ctx.lineTo(x, y + h);
     ctx.lineTo(x + cornerLen, y + h);
     ctx.stroke();
 
-    // Bottom-right
     ctx.beginPath();
     ctx.moveTo(x + w - cornerLen, y + h);
     ctx.lineTo(x + w, y + h);
     ctx.lineTo(x + w, y + h - cornerLen);
     ctx.stroke();
 
-    // Floating status badge above box
     if (badgeText) {
         ctx.font = '700 11px "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif';
         const textWidth = ctx.measureText(badgeText).width;
@@ -140,7 +223,7 @@ export function useFaceRecognition({
     const [modelsLoading, setModelsLoading] = useState(false);
     const [modelError, setModelError] = useState(null);
     const [faceState, setFaceState] = useState({
-        status: 'idle', // idle | loading | no_face | multiple_faces | ready_enroll | matched | mismatch
+        status: 'idle',
         canSubmit: false,
         matched: false,
         descriptor: null,
@@ -152,6 +235,7 @@ export function useFaceRecognition({
 
     const latestDescriptorRef = useRef(null);
     const lastDetectedAtRef = useRef(0);
+    const inFlightRef = useRef(null);
     const faceProfileRef = useRef(faceProfile);
     faceProfileRef.current = faceProfile;
     const shortName = (userName || 'Pegawai').trim().split(/\s+/).slice(0, 2).join(' ');
@@ -171,55 +255,86 @@ export function useFaceRecognition({
         }
     }, [overlayCanvasRef]);
 
-    const detectDescriptorNow = useCallback(async () => {
-        const video = videoRef?.current;
-        if (!video || video.paused || video.ended || video.readyState < 2 || video.videoWidth === 0) {
-            return { ok: false, reason: 'video_not_ready' };
-        }
-
-        try {
-            const api = await loadFaceApiAndModels();
-            const detectorOptions = new api.TinyFaceDetectorOptions({
-                inputSize: 320,
-                scoreThreshold: 0.35,
-            });
-            const detections = await api
-                .detectAllFaces(video, detectorOptions)
-                .withFaceLandmarks(true)
-                .withFaceDescriptors();
-
-            if (detections.length === 0) {
-                return { ok: false, reason: 'no_face' };
-            }
-            if (detections.length > 1) {
-                return { ok: false, reason: 'multiple_faces' };
+    const detectDescriptorNow = useCallback(
+        async ({ skipMatchCheck = false } = {}) => {
+            const video = videoRef?.current;
+            if (!video || video.paused || video.ended || video.readyState < 2 || video.videoWidth === 0) {
+                return { ok: false, reason: 'video_not_ready' };
             }
 
-            const primary = detections[0];
-            const descriptorArr = Array.from(primary.descriptor).map((v) =>
-                Number(v.toFixed(6))
-            );
-            const profile = faceProfileRef.current;
-            const hasRegistered =
-                profile?.registered &&
-                Array.isArray(profile?.descriptor) &&
-                profile.descriptor.length === 128;
+            if (inFlightRef.current) {
+                await inFlightRef.current.catch(() => {});
+            }
 
-            if (hasRegistered) {
-                const threshold = Number(profile.threshold ?? 0.55);
-                const dist = api.euclideanDistance(primary.descriptor, profile.descriptor);
-                if (dist > threshold) {
-                    return { ok: false, reason: 'mismatch' };
+            const runTask = async () => {
+                const api = await loadFaceApiAndModels();
+                setModelsReady(true);
+                setModelsLoading(false);
+                setModelError(null);
+
+                const frame = captureVideoFrameForDetection(video, 640);
+                if (!frame) {
+                    return { ok: false, reason: 'video_not_ready' };
+                }
+
+                const detections = await runDetectionWithCpuFallback(api, frame.input, [
+                    { inputSize: 320, scoreThreshold: 0.3 },
+                    { inputSize: 416, scoreThreshold: 0.2 },
+                    { inputSize: 224, scoreThreshold: 0.18 },
+                ]);
+
+                if (detections.length === 0) {
+                    return { ok: false, reason: 'no_face' };
+                }
+                if (detections.length > 1) {
+                    return { ok: false, reason: 'multiple_faces' };
+                }
+
+                const primary = detections[0];
+                const descriptorArr = Array.from(primary.descriptor).map((v) =>
+                    Number(v.toFixed(6))
+                );
+
+                if (descriptorArr.length !== 128 || descriptorArr.some((n) => !Number.isFinite(n))) {
+                    return { ok: false, reason: 'no_face' };
+                }
+
+                const profile = faceProfileRef.current;
+                const hasRegistered =
+                    !skipMatchCheck &&
+                    profile?.registered &&
+                    Array.isArray(profile?.descriptor) &&
+                    profile.descriptor.length === 128;
+
+                if (hasRegistered) {
+                    const threshold = Number(profile.threshold ?? 0.55);
+                    const dist = api.euclideanDistance(primary.descriptor, profile.descriptor);
+                    if (dist > threshold) {
+                        return { ok: false, reason: 'mismatch' };
+                    }
+                }
+
+                latestDescriptorRef.current = descriptorArr;
+                lastDetectedAtRef.current = Date.now();
+                return { ok: true, descriptor: descriptorArr };
+            };
+
+            const promise = runTask();
+            inFlightRef.current = promise;
+
+            try {
+                return await promise;
+            } catch (err) {
+                console.error('[FaceRecognition] detectDescriptorNow gagal:', err);
+                return { ok: false, reason: 'model_error' };
+            } finally {
+                if (inFlightRef.current === promise) {
+                    inFlightRef.current = null;
                 }
             }
-
-            latestDescriptorRef.current = descriptorArr;
-            lastDetectedAtRef.current = Date.now();
-            return { ok: true, descriptor: descriptorArr };
-        } catch {
-            return { ok: false, reason: 'model_error' };
-        }
-    }, [videoRef]);
+        },
+        [videoRef]
+    );
 
     useEffect(() => {
         if (!active) {
@@ -233,29 +348,32 @@ export function useFaceRecognition({
         let timerId = null;
 
         const bootAndLoop = async () => {
-            setModelsLoading(true);
+            if (!modelsLoadedPromise) {
+                setModelsLoading(true);
+            }
             setModelError(null);
 
-            let faceapi;
+            let api;
             try {
-                faceapi = await loadFaceApiAndModels();
+                api = await loadFaceApiAndModels();
                 if (cancelled) return;
                 setModelsReady(true);
                 setModelsLoading(false);
-            } catch {
+            } catch (err) {
+                console.error('[FaceRecognition] Gagal memuat model:', err);
                 if (cancelled) return;
                 setModelsLoading(false);
                 setModelError('Gagal memuat model Face Recognition. Muat ulang halaman lalu coba kembali.');
                 return;
             }
 
-            const detectorOptions = new faceapi.TinyFaceDetectorOptions({
-                inputSize: 320,
-                scoreThreshold: 0.4,
-            });
-
             const tick = async () => {
                 if (cancelled) return;
+
+                if (inFlightRef.current) {
+                    timerId = setTimeout(tick, 180);
+                    return;
+                }
 
                 const video = videoRef?.current;
                 const overlay = overlayCanvasRef?.current;
@@ -272,11 +390,16 @@ export function useFaceRecognition({
                     return;
                 }
 
-                try {
-                    const detections = await faceapi
-                        .detectAllFaces(video, detectorOptions)
-                        .withFaceLandmarks(true)
-                        .withFaceDescriptors();
+                const frame = captureVideoFrameForDetection(video, 512);
+                if (!frame) {
+                    timerId = setTimeout(tick, 180);
+                    return;
+                }
+
+                const runTick = async () => {
+                    const detections = await runDetectionWithCpuFallback(api, frame.input, [
+                        { inputSize: 320, scoreThreshold: 0.32 },
+                    ]);
 
                     if (cancelled) return;
 
@@ -302,20 +425,25 @@ export function useFaceRecognition({
                     }
 
                     const mapBoxToOverlay = (box) => {
+                        const origX = box.x * frame.scaleBackX;
+                        const origY = box.y * frame.scaleBackY;
+                        const origW = box.width * frame.scaleBackX;
+                        const origH = box.height * frame.scaleBackY;
+
                         const scale = Math.max(cw / vw, ch / vh);
                         const offsetX = (vw * scale - cw) / 2;
                         const offsetY = (vh * scale - ch) / 2;
-                        const rawX = box.x * scale - offsetX;
-                        const rawY = box.y * scale - offsetY;
-                        const boxW = box.width * scale;
-                        const boxH = box.height * scale;
+                        const rawX = origX * scale - offsetX;
+                        const rawY = origY * scale - offsetY;
+                        const boxW = origW * scale;
+                        const boxH = origH * scale;
                         const mirroredX = cw - (rawX + boxW);
 
                         return { x: mirroredX, y: rawY, w: boxW, h: boxH };
                     };
 
                     if (detections.length === 0) {
-                        if (Date.now() - lastDetectedAtRef.current > 1200) {
+                        if (Date.now() - lastDetectedAtRef.current > 3500) {
                             latestDescriptorRef.current = null;
                         }
                         setFaceState({
@@ -370,7 +498,7 @@ export function useFaceRecognition({
 
                         if (hasRegistered) {
                             const threshold = Number(currentProfile.threshold ?? 0.55);
-                            const dist = faceapi.euclideanDistance(
+                            const dist = api.euclideanDistance(
                                 primary.descriptor,
                                 currentProfile.descriptor
                             );
@@ -454,12 +582,23 @@ export function useFaceRecognition({
                             });
                         }
                     }
-                } catch {
-                    // Lewati satu frame bila video baru berubah dimensi
+                };
+
+                const tickPromise = runTick();
+                inFlightRef.current = tickPromise;
+
+                try {
+                    await tickPromise;
+                } catch (err) {
+                    console.warn('[FaceRecognition] Lewati frame deteksi:', err);
+                } finally {
+                    if (inFlightRef.current === tickPromise) {
+                        inFlightRef.current = null;
+                    }
                 }
 
                 if (!cancelled) {
-                    timerId = setTimeout(tick, 150);
+                    timerId = setTimeout(tick, 180);
                 }
             };
 

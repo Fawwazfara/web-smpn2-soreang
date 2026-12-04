@@ -108,4 +108,23 @@ class PasswordResetTest extends TestCase
         $response->assertSessionHasErrors('email');
         Notification::assertNothingSent();
     }
+
+    public function test_reset_password_link_matches_email_case_insensitively(): void
+    {
+        Notification::fake();
+
+        $user = User::factory()->create([
+            'email' => 'GuruPiket.Mixed@smpn2soreang.sch.id',
+            'aktif' => true,
+        ]);
+
+        $response = $this->from('/forgot-password')->post('/forgot-password', [
+            'email' => '  gurupiket.mixed@smpn2soreang.sch.id  ',
+        ]);
+
+        $response->assertRedirect('/forgot-password');
+        $response->assertSessionHasNoErrors();
+        $response->assertSessionHas('status');
+        Notification::assertSentTo($user, ResetPassword::class);
+    }
 }

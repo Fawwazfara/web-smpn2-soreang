@@ -113,14 +113,22 @@ export default function Index({
                 streamRef.current.getTracks().forEach((t) => t.stop());
             }
 
-            const stream = await navigator.mediaDevices.getUserMedia({
-                video: {
-                    facingMode: 'user',
-                    width: { ideal: 1280 },
-                    height: { ideal: 720 },
-                },
-                audio: false,
-            });
+            let stream;
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        facingMode: 'user',
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 },
+                    },
+                    audio: false,
+                });
+            } catch {
+                stream = await navigator.mediaDevices.getUserMedia({
+                    video: true,
+                    audio: false,
+                });
+            }
 
             streamRef.current = stream;
             const track = stream.getVideoTracks()[0];
@@ -129,8 +137,24 @@ export default function Index({
             }
 
             if (videoRef.current) {
-                videoRef.current.srcObject = stream;
-                await videoRef.current.play().catch(() => {});
+                const videoEl = videoRef.current;
+                videoEl.srcObject = stream;
+                if (videoEl.readyState < 1) {
+                    await new Promise((resolve) => {
+                        let settled = false;
+                        const done = () => {
+                            if (settled) return;
+                            settled = true;
+                            videoEl.removeEventListener('loadedmetadata', done);
+                            videoEl.removeEventListener('loadeddata', done);
+                            resolve();
+                        };
+                        videoEl.addEventListener('loadedmetadata', done, { once: true });
+                        videoEl.addEventListener('loadeddata', done, { once: true });
+                        window.setTimeout(done, 2500);
+                    });
+                }
+                await videoEl.play().catch(() => {});
             }
 
             setCapturedPreview(null);
@@ -281,9 +305,15 @@ export default function Index({
 
         let descriptor = latestDescriptorRef.current;
         if (!Array.isArray(descriptor) || descriptor.length !== 128) {
-            const onDemand = await detectDescriptorNow();
+            const onDemand = await detectDescriptorNow({ skipMatchCheck: true });
             if (onDemand?.ok && Array.isArray(onDemand.descriptor) && onDemand.descriptor.length === 128) {
                 descriptor = onDemand.descriptor;
+            } else if (onDemand?.reason === 'video_not_ready') {
+                setSubmittingMode(null);
+                setCameraError(
+                    'Stream kamera masih menyiapkan gambar. Tunggu 1 detik lalu tekan kembali.'
+                );
+                return;
             } else if (onDemand?.reason === 'multiple_faces') {
                 setSubmittingMode(null);
                 setCameraError(
@@ -319,6 +349,9 @@ export default function Index({
                     setCameraError(null);
                 },
                 onError: () => {
+                    setSubmittingMode(null);
+                },
+                onFinish: () => {
                     setSubmittingMode(null);
                 },
             }
@@ -445,11 +478,15 @@ export default function Index({
             preserveScroll: true,
             onSuccess: () => {
                 setSubmittingMode(null);
+                setCameraError(null);
                 stopCamera();
             },
             onError: () => {
                 setSubmittingMode(null);
                 setCapturedPreview(null);
+            },
+            onFinish: () => {
+                setSubmittingMode(null);
             },
         });
     };
@@ -717,12 +754,12 @@ export default function Index({
                             </div>
                         )}
 
-                        {(serverErrorMsg || cameraError) && (
+                        {(cameraError || serverErrorMsg) && (
                             <div className="mt-3.5 rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-xs font-semibold text-[#B91C1C] flex items-start gap-2">
                                 <svg className="w-4 h-4 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor">
                                     <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
                                 </svg>
-                                <span>{serverErrorMsg || cameraError}</span>
+                                <span>{cameraError || serverErrorMsg}</span>
                             </div>
                         )}
 

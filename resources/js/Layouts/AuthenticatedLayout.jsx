@@ -498,8 +498,11 @@ export default function AuthenticatedLayout({ header, children }) {
 
             {/* Main Workspace Canvas */}
             <div className="flex-1 lg:pl-[274px] flex flex-col min-h-screen min-w-0 print:pl-0 print:m-0">
-                {/* Floating Bento Topbar */}
-                <div className="sticky top-0 z-40 bg-[#CFD9F0] px-4 sm:px-6 lg:px-7 pt-3.5 pb-2 print:hidden">
+                {/* Fixed Opaque Bento Topbar */}
+                <div
+                    data-app-topbar="true"
+                    className="fixed top-0 left-0 right-0 lg:left-[274px] z-40 bg-[#CFD9F0] px-4 sm:px-6 lg:px-7 pt-3.5 pb-2.5 print:hidden"
+                >
                     <header className="flex h-[60px] shrink-0 items-center justify-between rounded-[20px] border border-[#C5CEE3] bg-[#E8EEFF] px-3.5 sm:px-5 shadow-sm">
                         {/* Left Area */}
                         <div className="flex items-center gap-3 flex-1 min-w-0">
@@ -637,6 +640,9 @@ export default function AuthenticatedLayout({ header, children }) {
                     </header>
                 </div>
 
+                {/* Topbar Clearance Spacer */}
+                <div className="h-[84px] shrink-0 print:hidden" aria-hidden="true" />
+
                 {/* Optional Header Banner */}
                 {header && (
                     <div className="px-4 sm:px-6 lg:px-7 pt-4 print:hidden">
@@ -688,7 +694,7 @@ export default function AuthenticatedLayout({ header, children }) {
                 {mobileQuickLinks.length > 0 && (
                     <nav
                         aria-label="Navigasi Cepat Mobile"
-                        className="lg:hidden fixed bottom-3 inset-x-4 z-30 flex items-center justify-around rounded-full border border-[#C5CEE3] bg-[#E8EEFF]/95 backdrop-blur-md px-2 py-1.5 shadow-border print:hidden"
+                        className="lg:hidden fixed bottom-3 inset-x-4 z-30 flex items-center justify-around rounded-full border border-[#C5CEE3] bg-[#E8EEFF] px-2 py-1.5 shadow-border print:hidden"
                     >
                         {mobileQuickLinks.map((item, idx) => {
                             const active = isRouteActive(item);

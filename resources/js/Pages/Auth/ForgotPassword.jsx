@@ -2,17 +2,23 @@ import InputError from '@/Components/InputError';
 import PrimaryButton from '@/Components/PrimaryButton';
 import TextInput from '@/Components/TextInput';
 import GuestLayout from '@/Layouts/GuestLayout';
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
 
 export default function ForgotPassword({ status }) {
-    const { data, setData, post, processing, errors } = useForm({
+    const { flash } = usePage().props;
+    const statusMessage = status || flash?.status;
+
+    const { data, setData, post, processing, errors, clearErrors } = useForm({
         email: '',
     });
 
     const submit = (e) => {
         e.preventDefault();
+        clearErrors();
 
-        post(route('password.email'));
+        post(route('password.email'), {
+            preserveScroll: true,
+        });
     };
 
     return (
@@ -28,9 +34,9 @@ export default function ForgotPassword({ status }) {
                 </p>
             </div>
 
-            {status && (
+            {statusMessage && (
                 <div className="mb-4 rounded-xl border border-[#006C4A]/25 bg-[#82F5C1]/40 px-3.5 py-2.5 text-xs font-semibold text-[#002114]">
-                    {status}
+                    {statusMessage}
                 </div>
             )}
 
@@ -65,7 +71,7 @@ export default function ForgotPassword({ status }) {
                         &larr; Kembali ke halaman masuk
                     </Link>
 
-                    <PrimaryButton disabled={processing} className="w-full sm:w-auto py-2.5">
+                    <PrimaryButton type="submit" disabled={processing} className="w-full sm:w-auto py-2.5">
                         {processing ? 'Mengirim...' : 'Kirim Tautan Reset Kata Sandi'}
                     </PrimaryButton>
                 </div>

@@ -185,6 +185,13 @@ class AbsenHarianController extends Controller
             ]);
         }
 
+        if (is_string($request->input('face_descriptor'))) {
+            $decoded = json_decode((string) $request->input('face_descriptor'), true);
+            if (is_array($decoded)) {
+                $request->merge(['face_descriptor' => $decoded]);
+            }
+        }
+
         $expectedLen = (int) config('absensi.face_recognition.descriptor_length', 128);
         $validated = $request->validate([
             'sumber' => ['required', 'string', Rule::in(['live'])],
