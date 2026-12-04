@@ -1,6 +1,7 @@
 import { useState, useMemo, useCallback } from 'react';
 import { Head, router, usePage } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import { AlertTriangle, CheckCheck, FileCheck, HeartPulse, KeyRound, UserCheck, Users } from 'lucide-react';
 
 /* ─────────────────── helpers ─────────────────── */
 function initials(name = '') {
@@ -29,10 +30,12 @@ const AVATAR_COLORS = [
 /* ─────────────────── sub-components ─────────────────── */
 function SessionCard({ sesi, isActive, onClick }) {
     const jam = sesi.jam_pelajaran;
-    const waktu = jam ? `${jam.waktu_mulai ?? ''} – ${jam.waktu_selesai ?? ''}` : '—';
-    const kelas = sesi.kelas?.nama_kelas ?? '—';
-    const mapel = sesi.mapel?.nama_mapel ?? '—';
-    const ruang = sesi.slot?.ruang ?? '—';
+    const mulai = jam?.mulai ? jam.mulai.slice(0, 5) : (jam?.waktu_mulai ?? '');
+    const selesai = jam?.selesai ? jam.selesai.slice(0, 5) : (jam?.waktu_selesai ?? '');
+    const waktu = jam ? `${mulai} – ${selesai}` : '—';
+    const kelas = sesi.kelas?.nama ?? sesi.kelas?.nama_kelas ?? '—';
+    const mapel = sesi.mapel?.nama ?? sesi.mapel?.nama_mapel ?? '—';
+    const ruang = sesi.slot?.ruang ?? (kelas !== '—' ? `Ruang ${kelas}` : 'Ruang Kelas');
 
     return (
         <button
@@ -81,18 +84,16 @@ function SessionCard({ sesi, isActive, onClick }) {
     );
 }
 
-function MetricPill({ icon, label, value, colorClass, subLabel }) {
+function MetricPill({ Icon, label, value, colorClass }) {
     return (
         <div className="p-3.5 sm:p-4 rounded-[20px] bg-[#E8EEFF] shadow-border border border-[#C5CEE3] flex items-center gap-3">
             <div className={`w-10 sm:w-11 h-10 sm:h-11 rounded-xl flex items-center justify-center shrink-0 ${colorClass}`}>
-                <span className="material-symbols-outlined text-[20px] sm:text-[22px]">{icon}</span>
+                <Icon className="w-5 h-5 shrink-0" />
             </div>
             <div className="flex flex-col min-w-0">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#3F463F] truncate">{label}</span>
-                <div className="flex items-baseline gap-1.5">
-                    <span className="text-xl font-extrabold text-[#111C2D] tabular-nums">{value}</span>
-                    {subLabel && <span className="text-[12px] text-[#3F463F]">{subLabel}</span>}
-                </div>
+                <span className="text-sm font-extrabold text-[#111C2D] tabular-nums truncate">
+                    {label} - {value}
+                </span>
             </div>
         </div>
     );
@@ -185,38 +186,20 @@ export default function Index({ sesi, sesiBerjalan = [], siswas = [], absenMap =
     /* ── Render ── */
     return (
         <AuthenticatedLayout>
-            <Head title="Presensi Siswa – Input Absen Kelas" />
+            <Head title="Presensi Siswa / KBM - SiSADA" />
 
             <div className="w-full max-w-7xl mx-auto space-y-6 text-left">
-                {/* Page Header */}
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-                        <div className="flex flex-col space-y-1">
-                            <nav className="flex items-center gap-1.5 text-[#3F463F] flex-wrap text-sm">
-                                <span>KBM &amp; Presensi</span>
-                                <span className="material-symbols-outlined text-[14px]">chevron_right</span>
-                                <span className="font-bold text-[#006C4A] uppercase tracking-wider text-[11px]">Input Absen Kelas</span>
-                            </nav>
-                            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#111C2D] tracking-tight">Presensi Siswa Kelas</h1>
-                        </div>
-
-                        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
-                            <button
-                                onClick={handleMarkAllHadir}
-                                disabled={!sesi}
-                                className="inline-flex items-center justify-center gap-1.5 sm:gap-2 ps-3 pe-3.5 sm:ps-3.5 sm:pe-4 py-2 sm:py-2.5 rounded-lg bg-[#E8EEFF] text-[#111C2D] hover:bg-[#F5F8FF] shadow-border border border-[#C5CEE3] transition-[transform,background-color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96] text-sm font-semibold flex-1 sm:flex-initial disabled:opacity-45 disabled:cursor-not-allowed"
-                            >
-                                <span className="material-symbols-outlined text-[#006C4A] text-[18px]">done_all</span>
-                                <span>Tandai Semua Hadir</span>
-                            </button>
-                            <button
-                                disabled={!sesi}
-                                className="inline-flex items-center justify-center gap-1.5 sm:gap-2 ps-3 pe-3.5 sm:ps-3.5 sm:pe-4 py-2 sm:py-2.5 rounded-lg bg-[#263147] text-white hover:bg-[#111C2D] shadow-border transition-[transform,background-color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96] text-sm font-semibold flex-1 sm:flex-initial disabled:opacity-45 disabled:cursor-not-allowed"
-                            >
-                                <span className="material-symbols-outlined text-[#82F5C1] text-[18px]">vpn_key</span>
-                                <span className="truncate">Generate Kode Pengganti</span>
-                            </button>
-                        </div>
+                {/* Standardized Page Header */}
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                        <h1 className="text-2xl sm:text-3xl font-extrabold text-[#111C2D] tracking-tight">
+                            Presensi Siswa / KBM
+                        </h1>
+                        <p className="text-sm text-[#3F463F] mt-1">
+                            Pilih jadwal mengajar hari ini dan catat kehadiran siswa (Hadir, Sakit, Izin, Alfa) beserta jurnal KBM.
+                        </p>
                     </div>
+                </div>
 
                     {/* No sesi state */}
                     {!sesi && (
@@ -239,7 +222,7 @@ export default function Index({ sesi, sesiBerjalan = [], siswas = [], absenMap =
                                     <div className="flex items-center gap-2">
                                         <span className="w-2 h-2 rounded-full bg-[#006C4A] motion-safe:animate-ping"></span>
                                         <span className="text-[12px] text-[#006C4A] font-semibold">
-                                            Menampilkan Kelas {sesi.kelas?.nama_kelas} yang dipilih
+                                            Menampilkan Kelas {sesi.kelas?.nama ?? sesi.kelas?.nama_kelas ?? '-'} yang dipilih
                                         </span>
                                     </div>
                                 )}
@@ -261,12 +244,14 @@ export default function Index({ sesi, sesiBerjalan = [], siswas = [], absenMap =
                     {sesi && (
                         <div className="relative overflow-hidden rounded-[24px] bg-[#E8EEFF] shadow-border border border-[#C5CEE3]">
                             <div className="h-2 w-full bg-[#143823]"></div>
-                            <div className="p-4 sm:p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                            <div className="p-4 sm:p-6 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
                                 <div className="flex flex-col sm:flex-row sm:items-center gap-4 w-full">
                                     <div className="flex sm:flex-col items-center justify-between sm:justify-center p-3 sm:p-4 rounded-xl bg-[#F5F8FF] border border-[#C5CEE3] min-w-[110px] text-center">
                                         <div>
                                             <span className="text-[11px] font-bold uppercase tracking-widest text-[#006C4A] block">Rombel</span>
-                                            <span className="text-2xl font-extrabold text-[#111C2D] leading-tight">{sesi.kelas?.nama_kelas ?? '—'}</span>
+                                            <span className="text-2xl font-extrabold text-[#111C2D] leading-tight">
+                                                {sesi.kelas?.nama ?? sesi.kelas?.nama_kelas ?? '—'}
+                                            </span>
                                         </div>
                                         <span className="text-[11px] text-[#3F463F] sm:mt-1 tabular-nums">{siswas.length} Siswa</span>
                                     </div>
@@ -274,22 +259,47 @@ export default function Index({ sesi, sesiBerjalan = [], siswas = [], absenMap =
                                         <div className="flex flex-wrap items-center gap-2">
                                             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#002114] text-[#82F5C1] text-[11px] font-bold uppercase tracking-wider">
                                                 <span className="material-symbols-outlined text-[14px]">calculate</span>
-                                                {sesi.mapel?.nama_mapel ?? 'Mapel'}
+                                                {sesi.mapel?.nama ?? sesi.mapel?.nama_mapel ?? 'Mapel'}
                                             </span>
                                             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F5F8FF] border border-[#C5CEE3] text-[#111C2D] text-[11px] font-semibold tabular-nums">
                                                 <span className="material-symbols-outlined text-[#006C4A] text-[14px]">schedule</span>
-                                                {sesi.jam_pelajaran?.waktu_mulai} – {sesi.jam_pelajaran?.waktu_selesai} WIB
+                                                {sesi.jam_pelajaran?.mulai ? sesi.jam_pelajaran.mulai.slice(0, 5) : (sesi.jam_pelajaran?.waktu_mulai ?? '—')} – {sesi.jam_pelajaran?.selesai ? sesi.jam_pelajaran.selesai.slice(0, 5) : (sesi.jam_pelajaran?.waktu_selesai ?? '—')} WIB
                                             </span>
                                             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F5F8FF] border border-[#C5CEE3] text-[#111C2D] text-[11px] font-semibold">
                                                 <span className="material-symbols-outlined text-[#006C4A] text-[14px]">meeting_room</span>
-                                                {sesi.slot?.ruang ?? 'Ruang —'}
+                                                {sesi.slot?.ruang ?? (sesi.kelas?.nama ? `Ruang Kelas ${sesi.kelas.nama}` : 'Ruang Kelas')}
                                             </span>
                                         </div>
                                         <div className="flex items-center gap-2 text-[#3F463F] text-[13px]">
                                             <span className="text-[11px] font-bold uppercase text-[#006C4A]">Status Sesi:</span>
-                                            <span>Sedang berlangsung sesuai jadwal kurikulum</span>
+                                            <span>
+                                                {sesi.guru_pengganti
+                                                    ? `Diwakilkan oleh ${sesi.guru_pengganti.nama}`
+                                                    : 'Sedang berlangsung sesuai jadwal kurikulum'}
+                                            </span>
                                         </div>
                                     </div>
+                                </div>
+
+                                <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0 w-full lg:w-auto">
+                                    <button
+                                        type="button"
+                                        onClick={handleMarkAllHadir}
+                                        className="inline-flex items-center justify-center gap-1.5 sm:gap-2 ps-3 pe-3.5 py-2.5 rounded-lg bg-[#F5F8FF] text-[#111C2D] hover:bg-white shadow-border border border-[#C5CEE3] transition-[transform,background-color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96] text-xs font-semibold flex-1 sm:flex-initial whitespace-nowrap"
+                                    >
+                                        <CheckCheck className="w-4 h-4 shrink-0 text-[#006C4A]" />
+                                        <span>Tandai Semua Hadir</span>
+                                    </button>
+                                    {!sesi.guru_pengganti_id && (
+                                        <button
+                                            type="button"
+                                            onClick={() => router.post(route('sesi.generate-kode', sesi.id), {}, { preserveScroll: true })}
+                                            className="inline-flex items-center justify-center gap-1.5 sm:gap-2 ps-3 pe-3.5 py-2.5 rounded-lg bg-[#263147] text-white hover:bg-[#111C2D] shadow-border transition-[transform,background-color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96] text-xs font-semibold flex-1 sm:flex-initial whitespace-nowrap"
+                                        >
+                                            <KeyRound className="w-4 h-4 shrink-0 text-[#82F5C1]" />
+                                            <span>Generate Kode Pengganti</span>
+                                        </button>
+                                    )}
                                 </div>
                             </div>
                         </div>
@@ -298,18 +308,12 @@ export default function Index({ sesi, sesiBerjalan = [], siswas = [], absenMap =
                     {/* Metric Pills */}
                     {sesi && (
                         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-                            <MetricPill icon="groups" label="Total Siswa" value={counts.total} subLabel="Anak" colorClass="bg-[#CFD9F0] text-[#111C2D]" />
-                            <MetricPill
-                                icon="check_circle"
-                                label={`Hadir (${counts.total > 0 ? Math.round((counts.H / counts.total) * 100) : 0}%)`}
-                                value={counts.H}
-                                subLabel="Siswa"
-                                colorClass="bg-[#82F5C1]/50 text-[#002114]"
-                            />
-                            <MetricPill icon="local_hospital" label="Sakit" value={counts.S} subLabel="Ada Bukti" colorClass="bg-[#263147]/15 text-[#263147]" />
-                            <MetricPill icon="assignment_turned_in" label="Izin" value={counts.I} subLabel="Dispensasi" colorClass="bg-[#006C4A]/15 text-[#006C4A]" />
+                            <MetricPill Icon={Users} label="Total Siswa" value={counts.total} colorClass="bg-[#CFD9F0] text-[#111C2D]" />
+                            <MetricPill Icon={UserCheck} label="Hadir" value={counts.H} colorClass="bg-[#82F5C1]/50 text-[#002114]" />
+                            <MetricPill Icon={HeartPulse} label="Sakit" value={counts.S} colorClass="bg-[#263147]/15 text-[#263147]" />
+                            <MetricPill Icon={FileCheck} label="Izin" value={counts.I} colorClass="bg-[#006C4A]/15 text-[#006C4A]" />
                             <div className="col-span-2 sm:col-span-1">
-                                <MetricPill icon="warning" label="Alfa" value={counts.A} subLabel="Alert WA" colorClass="bg-[#C41E1E]/15 text-[#C41E1E]" />
+                                <MetricPill Icon={AlertTriangle} label="Alfa" value={counts.A} colorClass="bg-[#C41E1E]/15 text-[#C41E1E]" />
                             </div>
                         </div>
                     )}
@@ -402,12 +406,12 @@ export default function Index({ sesi, sesiBerjalan = [], siswas = [], absenMap =
                                                 const att = attendance[siswa.id] ?? { status: null, catatan: '' };
                                                 const colorClass = AVATAR_COLORS[idx % AVATAR_COLORS.length];
                                                 const existing = absenMap[siswa.id];
-                                                const hasToken = existing?.konfirmasi_token && ['S', 'I'].includes(existing?.status);
+                                                const hasToken = existing?.konfirmasi_token && ['A', 'S', 'I'].includes(existing?.status);
 
                                                 return (
                                                     <tr
                                                         key={siswa.id}
-                                                        className={`hover:bg-[#E8EEFF]/60 transition-colors duration-100 ${['S', 'I'].includes(att.status) ? 'bg-[#E8EEFF]/40' : ''}`}
+                                                        className={`hover:bg-[#E8EEFF]/60 transition-colors duration-100 ${['A', 'S', 'I'].includes(att.status) ? 'bg-[#E8EEFF]/40' : ''}`}
                                                     >
                                                         <td className="py-3.5 px-3 sm:px-4 text-sm text-[#3F463F] text-center font-bold tabular-nums">{idx + 1}</td>
                                                         <td className="py-3.5 px-3 sm:px-4 text-sm text-[#3F463F] font-mono tabular-nums">{siswa.nis}</td>
@@ -459,8 +463,19 @@ export default function Index({ sesi, sesiBerjalan = [], siswas = [], absenMap =
                                                                         <span>Buka Link</span>
                                                                         <span className="material-symbols-outlined text-[13px]">open_in_new</span>
                                                                     </a>
+                                                                    {existing.bukti_path && (
+                                                                        <a
+                                                                            href={route('bukti-absen.show', { path: existing.bukti_path.replace(/^bukti_absen\//, '') })}
+                                                                            target="_blank"
+                                                                            rel="noreferrer"
+                                                                            className="ml-1 inline-flex items-center gap-0.5 text-[#263147] hover:text-[#006C4A] font-bold underline transition-colors"
+                                                                            title="Lihat berkas bukti yang diunggah orang tua"
+                                                                        >
+                                                                            <span>Lihat Bukti</span>
+                                                                        </a>
+                                                                    )}
                                                                 </div>
-                                                            ) : att.status === 'H' || att.status === 'A' ? (
+                                                            ) : att.status === 'H' ? (
                                                                 <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#82F5C1]/35 text-[#002114] text-[11px] font-semibold">
                                                                     <span className="material-symbols-outlined text-[14px]">check</span>
                                                                     Tervalidasi
@@ -502,16 +517,6 @@ export default function Index({ sesi, sesiBerjalan = [], siswas = [], absenMap =
                                 placeholder="Tulis catatan materi, kegiatan, atau kendala selama KBM berlangsung..."
                                 className="w-full px-4 py-3 bg-[#F5F8FF] rounded-lg text-sm text-[#111C2D] placeholder:text-[#3F463F]/50 focus:outline-none focus:bg-white focus:border-[#006C4A] focus:ring-1 focus:ring-[#006C4A] border border-[#C5CEE3] resize-none transition-[border-color,background-color] duration-150"
                             />
-                            <div className="flex justify-end mt-3">
-                                <button
-                                    onClick={handleSave}
-                                    disabled={saving}
-                                    className="inline-flex items-center gap-2 ps-3.5 pe-4 py-2.5 rounded-lg bg-[#002114] text-white font-semibold text-sm shadow-border hover:bg-[#143823] transition-[transform,background-color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96] disabled:opacity-50 disabled:cursor-not-allowed"
-                                >
-                                    <span className="material-symbols-outlined text-[18px] text-[#82F5C1]">save</span>
-                                    Simpan
-                                </button>
-                            </div>
                         </div>
                     )}
             </div>

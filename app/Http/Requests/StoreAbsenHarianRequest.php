@@ -108,7 +108,7 @@ class StoreAbsenHarianRequest extends FormRequest
 
                 $rawCapture = (string) $this->input('foto_capture', '');
 
-                if (! preg_match('/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+\/\r\n=]+)$/', $rawCapture, $matches)) {
+                if (! preg_match('/^data:image\/(jpeg|jpg|png|webp);base64,([A-Za-z0-9+\/\r\n=]+)$/', $rawCapture, $matches)) {
                     $validator->errors()->add(
                         'foto_capture',
                         'Format tangkapan kamera live tidak valid.'
@@ -117,6 +117,7 @@ class StoreAbsenHarianRequest extends FormRequest
                     return;
                 }
 
+                $headerType = strtolower($matches[1]);
                 $base64Payload = preg_replace('/\s+/', '', $matches[2]) ?? '';
                 $binary = base64_decode($base64Payload, true);
 
@@ -129,19 +130,9 @@ class StoreAbsenHarianRequest extends FormRequest
                     return;
                 }
 
-                $imageInfo = @getimagesizefromstring($binary);
-                $allowedMimes = [
-                    'image/jpeg' => 'jpg',
-                    'image/png' => 'png',
-                    'image/webp' => 'webp',
-                ];
+                $detectedFormat = $this->detectImageFormatFromBinary($binary, $headerType);
 
-                if (
-                    $imageInfo === false
-                    || ! isset($imageInfo['mime'], $allowedMimes[$imageInfo['mime']])
-                    || $imageInfo[0] < 1
-                    || $imageInfo[1] < 1
-                ) {
+                if ($detectedFormat === null) {
                     $validator->errors()->add(
                         'foto_capture',
                         'Data gambar kamera rusak atau bukan gambar hasil tangkapan kamera yang sah.'
@@ -173,11 +164,54 @@ class StoreAbsenHarianRequest extends FormRequest
                 $this->cleanDescriptor = $vector;
                 $this->decodedImage = [
                     'binary' => $binary,
-                    'extension' => $allowedMimes[$imageInfo['mime']],
-                    'mime' => $imageInfo['mime'],
+                    'extension' => $detectedFormat['extension'],
+                    'mime' => $detectedFormat['mime'],
                 ];
             },
         ];
+    }
+
+    /**
+     * Deteksi format gambar dari binary magic bytes tanpa bergantung pada ekstensi fileinfo.
+     *
+     * @return array{extension: string, mime: string}|null
+     */
+    protected function detectImageFormatFromBinary(string $binary, string $headerType): ?array
+    {
+        if (str_starts_with($binary, "\xFF\xD8\xFF")) {
+            return ['extension' => 'jpg', 'mime' => 'image/jpeg'];
+        }
+
+        if (str_starts_with($binary, "\x89PNG\r\n\x1A\n")) {
+            return ['extension' => 'png', 'mime' => 'image/png'];
+        }
+
+        if (strlen($binary) >= 12 && substr($binary, 0, 4) === 'RIFF' && substr($binary, 8, 4) === 'WEBP') {
+            return ['extension' => 'webp', 'mime' => 'image/webp'];
+        }
+
+        if (function_exists('getimagesizefromstring')) {
+            $imageInfo = @getimagesizefromstring($binary);
+            $allowedMimes = [
+                'image/jpeg' => 'jpg',
+                'image/png' => 'png',
+                'image/webp' => 'webp',
+            ];
+
+            if (
+                $imageInfo !== false
+                && isset($imageInfo['mime'], $allowedMimes[$imageInfo['mime']])
+                && $imageInfo[0] >= 1
+                && $imageInfo[1] >= 1
+            ) {
+                return [
+                    'extension' => $allowedMimes[$imageInfo['mime']],
+                    'mime' => $imageInfo['mime'],
+                ];
+            }
+        }
+
+        return null;
     }
 
     /**

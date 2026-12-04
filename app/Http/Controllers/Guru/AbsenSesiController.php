@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Guru;
 
 use App\Events\AbsenSiswaRecorded;
+use App\Http\Controllers\Admin\JadwalController;
 use App\Http\Controllers\Controller;
 use App\Models\AbsenSiswa;
 use App\Models\Sesi;
@@ -14,6 +15,8 @@ class AbsenSesiController extends Controller
 {
     public function index(Request $request)
     {
+        JadwalController::ensureTodaySessionsGenerated();
+
         $user = $request->user();
         $today = now()->toDateString();
 
@@ -95,7 +98,7 @@ class AbsenSesiController extends Controller
             $tokenBerlakuSampai = null;
             $statusKonfirmasi = 'tidak perlu';
 
-            if (in_array($item['status'], ['S', 'I'])) {
+            if (in_array($item['status'], ['A', 'S', 'I'])) {
                 if ($existing && $existing->konfirmasi_token && $existing->token_berlaku_sampai?->isFuture()) {
                     $konfirmasiToken = $existing->konfirmasi_token;
                     $tokenBerlakuSampai = $existing->token_berlaku_sampai;
@@ -134,7 +137,7 @@ class AbsenSesiController extends Controller
 
     private function authorize($user, Sesi $sesi): void
     {
-        $isAdmin = in_array($user->role, ['admin', 'kepsek']);
+        $isAdmin = $user->role === 'admin';
         $isGuru = $user->id === $sesi->guru_id;
         $isPengganti = $user->id === $sesi->guru_pengganti_id;
 

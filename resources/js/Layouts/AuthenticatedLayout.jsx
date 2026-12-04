@@ -414,7 +414,7 @@ export default function AuthenticatedLayout({ header, children }) {
                             </span>
                         </div>
                         <p className="text-xs text-[#E8EEFF]/80 leading-snug">
-                            Radius geofence sekolah siap diverifikasi kamera.
+                            Kamera live &amp; verifikasi wajah siap digunakan.
                         </p>
                         <div className="pt-1.5 border-t border-white/10 flex items-center justify-between text-[11px] font-bold text-[#82F5C1]">
                             <span className="truncate">

@@ -156,7 +156,8 @@ class SendWhatsAppNotification implements ShouldQueue
             return null;
         }
 
-        $noWa = $siswa->no_hp_ortu;
+        $rawNoWa = (string) ($siswa->no_hp_ortu ?? '');
+        $noWa = FonnteService::normalizePhoneNumber($rawNoWa);
         $jenisPesan = match ($this->status) {
             'A' => 'alfa',
             'S' => 'sakit',
@@ -166,8 +167,8 @@ class SendWhatsAppNotification implements ShouldQueue
 
         $isiPesan = $this->buildMessage($siswa);
 
-        // Jika nomor HP orang tua kosong, catat log gagal tanpa request ke gateway
-        if (empty($noWa)) {
+        // Jika nomor HP orang tua kosong/tidak valid, catat log gagal tanpa request ke gateway
+        if ($noWa === '') {
             return NotifikasiWa::create([
                 'siswa_id' => $siswa->id,
                 'absen_siswa_id' => $this->absenSiswaId,
@@ -185,6 +186,11 @@ class SendWhatsAppNotification implements ShouldQueue
                 'response_payload' => ['error' => 'Nomor HP orang tua / wali tidak ditemukan'],
                 'waktu' => now(),
             ]);
+        }
+
+        // Anti-ban delay acak saat dijalankan tanpa queue worker (mode dispatchAfterResponse / sync di shared hosting)
+        if ($this->job === null && ! app()->runningUnitTests()) {
+            usleep(random_int(500_000, 1_500_000));
         }
 
         // Kirim via Fonnte
@@ -223,11 +229,23 @@ class SendWhatsAppNotification implements ShouldQueue
         $baseUrl = rtrim(config('app.url', 'http://localhost:8000'), '/');
 
         if ($this->status === 'A') {
-            return "📢 *Pemberitahuan Presensi SMP Negeri 2 Soreang*\n\n"
+            $token = $this->token ?? '';
+            $link = $token !== '' ? "{$baseUrl}/konfirmasi/{$token}" : null;
+
+            $message = "📢 *Pemberitahuan Presensi SMP Negeri 2 Soreang*\n\n"
                 . "Yth. Orang Tua/Wali dari {$nama} ({$kelas})\n"
-                . "Diberitahukan bahwa siswa yang bersangkutan tercatat *ALFA* (tidak hadir tanpa keterangan) pada hari ini, {$tanggal}.\n\n"
-                . "Mohon konfirmasi atau hubungi pihak sekolah jika terdapat kendala.\n\n"
-                . "Terima kasih.";
+                . "Diberitahukan bahwa siswa yang bersangkutan tercatat *ALFA* (tidak hadir tanpa keterangan) pada hari ini, {$tanggal}.\n\n";
+
+            if ($link !== null) {
+                $message .= "Jika ananda berhalangan hadir karena sakit, izin, atau ada klarifikasi lain, mohon konfirmasi & unggah bukti melalui tautan berikut:\n"
+                    . "👉 *Klik untuk Klarifikasi:*\n"
+                    . "{$link}\n\n"
+                    . "⚠️ Tautan konfirmasi berlaku selama 7 hari.\n\n";
+            } else {
+                $message .= "Mohon konfirmasi atau hubungi pihak sekolah jika terdapat kendala.\n\n";
+            }
+
+            return $message . "Terima kasih.";
         }
 
         $statusLabel = $this->status === 'S' ? 'SAKIT' : 'IZIN';

@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\BeritaController;
 use App\Http\Controllers\Admin\SiswaController;
 use App\Http\Controllers\Admin\GuruPiketController;
 use App\Http\Controllers\Admin\JadwalController;
+use App\Http\Controllers\Admin\NotifikasiWaController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\JamPelajaranController;
 use App\Http\Controllers\KelasController;
@@ -31,6 +32,17 @@ Route::get('/kontak', [LandingPageController::class, 'kontak'])->name('kontak');
 // T13 — Konfirmasi Orang Tua (Link Token Publik Tanpa Login)
 Route::middleware('throttle:60,1')->get('/konfirmasi/{token}', [KonfirmasiOrtuController::class, 'show'])->name('konfirmasi.show');
 Route::middleware('throttle:15,1')->post('/konfirmasi/{token}', [KonfirmasiOrtuController::class, 'store'])->name('konfirmasi.store');
+Route::get('/bukti-absen/{path}', function (string $path) {
+    $cleanPath = ltrim(str_replace(['..', '\\'], ['', '/'], $path), '/');
+    if (! str_starts_with($cleanPath, 'bukti_absen/')) {
+        $cleanPath = 'bukti_absen/'.$cleanPath;
+    }
+    if (! \Illuminate\Support\Facades\Storage::disk('public')->exists($cleanPath)) {
+        abort(404, 'Berkas bukti tidak ditemukan.');
+    }
+
+    return \Illuminate\Support\Facades\Storage::disk('public')->response($cleanPath);
+})->where('path', '.*')->name('bukti-absen.show');
 
 Route::get('/dashboard', [DashboardController::class, 'index'])
     ->middleware(['auth', 'verified'])
@@ -90,6 +102,8 @@ Route::middleware(['auth', 'admin'])->group(function () {
     Route::delete('/mapel/{mapel}', [MapelController::class, 'destroy'])->name('mapel.destroy');
 
     Route::post('/jam-pelajaran', [JamPelajaranController::class, 'store'])->name('jam-pelajaran.store');
+    Route::post('/jam-pelajaran/generate', [JamPelajaranController::class, 'generate'])->name('jam-pelajaran.generate');
+    Route::post('/jam-pelajaran/{jamPelajaran}/apply-week', [JamPelajaranController::class, 'applyWeek'])->name('jam-pelajaran.apply-week');
     Route::patch('/jam-pelajaran/{jamPelajaran}', [JamPelajaranController::class, 'update'])->name('jam-pelajaran.update');
     Route::delete('/jam-pelajaran/{jamPelajaran}', [JamPelajaranController::class, 'destroy'])->name('jam-pelajaran.destroy');
 
@@ -138,6 +152,10 @@ Route::middleware(['auth', 'admin'])->group(function () {
 
     // Rekap Absensi Siswa (Admin)
     Route::get('/admin/rekap-absensi/siswa', [RekapAbsensiSiswaController::class, 'index'])->name('admin.rekap-absensi.siswa');
+
+    // Log Notifikasi WhatsApp (Admin - T14)
+    Route::get('/admin/notifikasi-wa', [NotifikasiWaController::class, 'index'])->name('admin.notifikasi-wa.index');
+    Route::post('/admin/notifikasi-wa/{notifikasiWa}/retry', [NotifikasiWaController::class, 'retry'])->name('admin.notifikasi-wa.retry');
 });
 
 Route::middleware(['auth', 'role:kepsek'])->group(function () {

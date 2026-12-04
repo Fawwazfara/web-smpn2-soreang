@@ -31,6 +31,7 @@
         "lightningcss-linux-x64-musl": "^1.33.0"
     },
     "dependencies": {
-        "@vladmandic/face-api": "^1.7.15"
+        "@vladmandic/face-api": "^1.7.15",
+        "lucide-react": "^1.87.0"
     }
 }

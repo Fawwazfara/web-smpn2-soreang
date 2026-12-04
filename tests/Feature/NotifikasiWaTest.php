@@ -110,9 +110,17 @@ class NotifikasiWaTest extends TestCase
 
         Http::assertSent(function ($request) {
             return $request->hasHeader('Authorization', 'test-token-abc') &&
-                $request['target'] === '081234567890' &&
+                $request['target'] === '6281234567890' &&
                 $request['message'] === 'Halo orang tua murid';
         });
+    }
+
+    public function test_fonnte_service_normalizes_various_indonesian_phone_formats(): void
+    {
+        $this->assertEquals('6281234567890', FonnteService::normalizePhoneNumber('081234567890'));
+        $this->assertEquals('6281234567890', FonnteService::normalizePhoneNumber('+62 812-3456-7890'));
+        $this->assertEquals('6281234567890', FonnteService::normalizePhoneNumber('6281234567890'));
+        $this->assertEquals('6281234567890', FonnteService::normalizePhoneNumber('81234567890'));
     }
 
     public function test_fonnte_service_handles_failure_gracefully(): void
@@ -141,23 +149,24 @@ class NotifikasiWaTest extends TestCase
             ], 200),
         ]);
 
-        $job = new SendWhatsAppNotification($this->siswa, 'A');
+        $tokenAlfa = 'random-token-alfa-111';
+        $job = new SendWhatsAppNotification($this->siswa, 'A', $tokenAlfa);
         $log = $job->handle(new FonnteService());
 
         $this->assertNotNull($log);
         $this->assertEquals($this->siswa->id, $log->siswa_id);
-        $this->assertEquals('081234567890', $log->no_wa);
+        $this->assertEquals('6281234567890', $log->no_wa);
         $this->assertEquals('alfa', $log->jenis_pesan);
         $this->assertEquals('terkirim', $log->status_delivery);
         $this->assertStringContainsString('📢 *Pemberitahuan Presensi SMP Negeri 2 Soreang*', $log->isi_pesan);
         $this->assertStringContainsString('*ALFA*', $log->isi_pesan);
         $this->assertStringContainsString($this->siswa->nama, $log->isi_pesan);
         $this->assertStringContainsString(now()->locale('id')->translatedFormat('d F Y'), $log->isi_pesan);
-        $this->assertStringNotContainsString('/konfirmasi/', $log->isi_pesan);
+        $this->assertStringContainsString("/konfirmasi/{$tokenAlfa}", $log->isi_pesan);
 
         $this->assertDatabaseHas('notifikasi_wa', [
             'siswa_id' => $this->siswa->id,
-            'no_wa' => '081234567890',
+            'no_wa' => '6281234567890',
             'jenis_pesan' => 'alfa',
             'status_delivery' => 'terkirim',
         ]);
@@ -384,6 +393,50 @@ class NotifikasiWaTest extends TestCase
                 $job->status === 'S' &&
                 $job->token === 'token-event-test';
         });
+    }
+
+    public function test_admin_can_view_wa_logs_with_masked_token_and_retry_failed_log(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'aktif' => true]);
+
+        $failedLog = NotifikasiWa::create([
+            'siswa_id' => $this->siswa->id,
+            'tujuan' => '6281234567890',
+            'no_wa' => '6281234567890',
+            'tipe' => 'sakit',
+            'jenis_pesan' => 'sakit',
+            'pesan' => 'Info sakit https://example.com/konfirmasi/SECRETTOKEN123',
+            'isi_pesan' => 'Info sakit https://example.com/konfirmasi/SECRETTOKEN123',
+            'status' => 'gagal',
+            'status_delivery' => 'gagal',
+            'provider' => 'fonnte',
+            'response_payload' => ['error' => 'device disconnected'],
+            'waktu' => now(),
+        ]);
+
+        $indexResp = $this->actingAs($admin)->get(route('admin.notifikasi-wa.index'));
+        $indexResp->assertOk();
+        $indexResp->assertInertia(fn ($page) => $page
+            ->component('Admin/NotifikasiWa/Index')
+            ->where('stats.total', 1)
+            ->where('stats.gagal', 1)
+            ->where('logs.data.0.ringkasan_pesan', 'Info sakit https://example.com/konfirmasi/[TOKEN]')
+            ->where('logs.data.0.has_konfirmasi_link', true)
+        );
+
+        Http::fake([
+            'https://api.fonnte.com/send' => Http::response([
+                'status' => true,
+                'id' => ['retry-msg-1'],
+            ], 200),
+        ]);
+
+        $retryResp = $this->actingAs($admin)->post(route('admin.notifikasi-wa.retry', $failedLog));
+        $retryResp->assertRedirect();
+
+        $failedLog->refresh();
+        $this->assertEquals('terkirim', $failedLog->status_delivery);
+        $this->assertEquals('retry-msg-1', $failedLog->provider_message_id);
     }
 }
 

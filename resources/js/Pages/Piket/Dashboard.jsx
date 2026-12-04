@@ -8,7 +8,10 @@ export default function Dashboard({
     sesiHariIni = [],
     absenHariIni = null,
     aturanJam = {},
+    jadwalPiketSaya = [],
+    isTugasPiketHariIni = false,
 }) {
+    const HARI_NAMES = { 1: 'Senin', 2: 'Selasa', 3: 'Rabu', 4: 'Kamis', 5: 'Jumat', 6: 'Sabtu' };
     const user = usePage().props.auth.user;
     const { flash, errors } = usePage().props;
     const [kodeInput, setKodeInput] = useState('');
@@ -17,7 +20,6 @@ export default function Dashboard({
     const [tingkatFilter, setTingkatFilter] = useState('all');
     const [processing, setProcessing] = useState(false);
     const [inputMsg, setInputMsg] = useState(null);
-    const [activeUnlockedNotice, setActiveUnlockedNotice] = useState(null);
     const [now, setNow] = useState(() => new Date());
     const kodeInputRef = useRef(null);
 
@@ -140,6 +142,19 @@ export default function Dashboard({
                             <p className="mt-1 text-xs text-[#82F5C1]">
                                 Guru Piket Bertugas • NIP: {user.username} • WhatsApp: {user.no_wa || 'Belum diatur'}
                             </p>
+                            <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px]">
+                                <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-bold ${
+                                    isTugasPiketHariIni
+                                        ? 'bg-[#82F5C1] text-[#002114]'
+                                        : 'bg-white/15 text-white'
+                                }`}>
+                                    <span className={`h-1.5 w-1.5 rounded-full ${isTugasPiketHariIni ? 'bg-[#006C4A]' : 'bg-[#CFD9F0]'}`} />
+                                    {isTugasPiketHariIni ? 'Bertugas Piket Hari Ini' : 'Tidak Bertugas Piket Hari Ini'}
+                                </span>
+                                <span className="text-[#CFD9F0]">
+                                    Jadwal Tugas: {jadwalPiketSaya.length > 0 ? jadwalPiketSaya.map((h) => HARI_NAMES[h] || `Hari ${h}`).join(', ') : 'Belum dijadwalkan Admin'}
+                                </span>
+                            </div>
                         </div>
 
                         {/* Live Clock Box */}
@@ -506,24 +521,6 @@ export default function Dashboard({
                             </div>
                         )}
 
-                        {activeUnlockedNotice && (
-                            <div className="rounded-[14px] border border-[#006C4A]/40 bg-[#82F5C1]/30 p-3.5 flex items-center justify-between gap-3 text-xs text-[#002114]">
-                                <div>
-                                    <strong>Sesi Terbuka (Guru Pengganti):</strong> Kelas{' '}
-                                    <strong>{activeUnlockedNotice.kelas?.nama}</strong> • Mapel{' '}
-                                    <strong>{activeUnlockedNotice.mapel?.nama}</strong> (Jam Ke-
-                                    {activeUnlockedNotice.jam_pelajaran?.jam_ke}). Form input absen siswa oleh guru piket disambungkan pada modul <strong>T16</strong>.
-                                </div>
-                                <button
-                                    type="button"
-                                    onClick={() => setActiveUnlockedNotice(null)}
-                                    className="font-bold text-[#002114] hover:opacity-70 px-1.5"
-                                >
-                                    ✕
-                                </button>
-                            </div>
-                        )}
-
                         {/* List Grid Sesi Kelas */}
                         {filteredSesi.length === 0 ? (
                             <div className="rounded-[16px] border border-dashed border-[#C5CEE3] bg-white/70 p-10 text-center space-y-2">
@@ -630,16 +627,15 @@ export default function Dashboard({
                                                         Masukkan Kode 6-Digit untuk Membuka Sesi
                                                     </button>
                                                 ) : (
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => setActiveUnlockedNotice(sesi)}
+                                                    <Link
+                                                        href={route('guru.absen-sesi.show', sesi.id)}
                                                         className="w-full rounded-[8px] bg-[#006C4A] hover:bg-[#002114] text-white py-2.5 ps-3 pe-3.5 text-xs font-bold transition-[transform,background-color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96] flex items-center justify-center gap-2 shadow-border"
                                                     >
                                                         <svg className="w-4 h-4 text-[#82F5C1]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                                                         </svg>
                                                         Mulai Absen Siswa
-                                                    </button>
+                                                    </Link>
                                                 )}
                                             </div>
                                         </div>

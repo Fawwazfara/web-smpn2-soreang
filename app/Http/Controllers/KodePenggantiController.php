@@ -176,7 +176,8 @@ class KodePenggantiController extends Controller
             'status' => 'digantikan',
         ]);
 
-        return back()->with('success', "Sesi Kelas {$sesi->kelas?->nama} (Mapel: {$sesi->mapel?->nama}) berhasil dibuka! Anda tercatat sebagai guru pengganti.");
+        return redirect()->route('guru.absen-sesi.show', $sesi->id)
+            ->with('success', "Sesi Kelas {$sesi->kelas?->nama} (Mapel: {$sesi->mapel?->nama}) berhasil dibuka! Anda tercatat sebagai guru pengganti.");
     }
 
     protected function claimThrottleKey(Request $request): string

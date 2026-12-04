@@ -27,11 +27,14 @@ class MapelController extends Controller
             ->get();
 
         $sesi = $request->query('sesi', 'pagi');
-        $hari = $request->query('hari', 1);
+        $hari = (int) $request->query('hari', 1);
+        if ($hari < 1 || $hari > 5) {
+            $hari = 1;
+        }
 
         $jamPelajaran = JamPelajaran::query()
-            ->where('sesi', $sesi)
-            ->where('hari', $hari)
+            ->orderBy('sesi')
+            ->orderBy('hari')
             ->orderBy('jam_ke')
             ->get();
 

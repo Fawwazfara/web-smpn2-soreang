@@ -381,4 +381,63 @@ class KonfirmasiOrtuTest extends TestCase
         $response->assertRedirect(route('konfirmasi.show', $token));
         $response->assertSessionHas('error');
     }
+
+    public function test_parent_can_clarify_alfa_status_with_reason_and_evidence(): void
+    {
+        Storage::fake('public');
+
+        $token = 'alfa_clarify_token_1234567890';
+        $absen = AbsenSiswa::create([
+            'sesi_id' => $this->sesi->id,
+            'siswa_id' => $this->siswa->id,
+            'status' => 'A',
+            'catatan' => 'Tanpa keterangan',
+            'dicatat_oleh' => $this->guru->id,
+            'waktu' => now(),
+            'konfirmasi_token' => $token,
+            'token_berlaku_sampai' => now()->addDays(7),
+            'status_konfirmasi' => 'menunggu',
+        ]);
+
+        $pageResponse = $this->get(route('konfirmasi.show', $token));
+        $pageResponse->assertOk();
+        $pageResponse->assertInertia(fn (Assert $page) => $page
+            ->component('Konfirmasi/Index')
+            ->where('state', 'active')
+            ->where('dataSiswa.status', 'A')
+            ->where('dataSiswa.status_label', 'Alfa')
+        );
+
+        $file = UploadedFile::fake()->create('surat_klarifikasi.jpg', 150, 'image/jpeg');
+
+        // Tanpa alasan_klarifikasi harus ditolak untuk status Alfa
+        $failResponse = $this->post(route('konfirmasi.store', $token), [
+            'bukti' => $file,
+        ]);
+        $failResponse->assertSessionHasErrors('alasan_klarifikasi');
+
+        // Dengan alasan_klarifikasi berhasil disimpan
+        $successResponse = $this->post(route('konfirmasi.store', $token), [
+            'alasan_klarifikasi' => 'Sakit',
+            'bukti' => $file,
+            'keterangan' => 'Tadi pagi lupa menghubungi wali kelas.',
+        ]);
+
+        $successResponse->assertRedirect(route('konfirmasi.show', $token));
+
+        $absen->refresh();
+        $this->assertEquals('terkonfirmasi', $absen->status_konfirmasi);
+        $this->assertEquals('A', $absen->status);
+        $this->assertEquals('[Alasan: Sakit] Tadi pagi lupa menghubungi wali kelas.', $absen->keterangan_konfirmasi);
+        Storage::disk('public')->assertExists($absen->bukti_path);
+    }
+
+    public function test_uploaded_proof_file_can_be_accessed_via_bukti_absen_route_without_403(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('bukti_absen/2026/12/test_bukti.jpg', 'fake-image-content');
+
+        $response = $this->get(route('bukti-absen.show', ['path' => '2026/12/test_bukti.jpg']));
+        $response->assertStatus(200);
+    }
 }

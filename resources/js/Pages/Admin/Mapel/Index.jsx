@@ -1,4 +1,5 @@
 import InputError from '@/Components/InputError';
+import InputLabel from '@/Components/InputLabel';
 import Modal from '@/Components/Modal';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
@@ -44,6 +45,7 @@ const emptyJam = {
     mulai: '06:30',
     selesai: '07:00',
     jenis_kegiatan: 'kbm',
+    cakupan_hari: 'single',
 };
 
 function formatTime(timeStr) {
@@ -75,10 +77,10 @@ export default function Index({
     tahunAjaranAktif,
     gurus = [],
     flash,
-    selectedSesi = 'pagi',
-    selectedHari = 1,
+    selectedSesi: initialSesi = 'pagi',
+    selectedHari: initialHari = 1,
 }) {
-    const { auth } = usePage().props;
+    const { auth, errors: pageErrors } = usePage().props;
     const user = auth?.user || {
         nama: 'Hj. Endang S., S.AP',
         role: 'admin',
@@ -90,6 +92,8 @@ export default function Index({
     const initialTab = urlParams.get('tab') === 'jam' ? 'jam' : 'mapel';
 
     const [activeTab, setActiveTab] = useState(initialTab);
+    const [selectedSesi, setSelectedSesi] = useState(initialSesi || 'pagi');
+    const [selectedHari, setSelectedHari] = useState(Number(initialHari) || 1);
     const [searchMapel, setSearchMapel] = useState('');
     const [kelompokFilter, setKelompokFilter] = useState('all');
 
@@ -99,6 +103,7 @@ export default function Index({
 
     const [jamModalOpen, setJamModalOpen] = useState(false);
     const [editingJam, setEditingJam] = useState(null);
+    const [generatorModalOpen, setGeneratorModalOpen] = useState(false);
 
     const [deleteModal, setDeleteModal] = useState({
         open: false,
@@ -109,6 +114,39 @@ export default function Index({
     // Forms
     const mapelForm = useForm(emptyMapel);
     const jamForm = useForm(emptyJam);
+    const generatorForm = useForm({
+        kelompok_hari: 'senin-kamis',
+        sesi: 'pagi',
+        jam_mulai_awal: '07:00',
+        jumlah_jam: 8,
+        durasi_menit: 40,
+        sisip_istirahat: true,
+        istirahat_setelah_jam: 4,
+        durasi_istirahat: 20,
+    });
+
+    const openGeneratorModal = () => {
+        generatorForm.clearErrors();
+        generatorForm.setData({
+            kelompok_hari: selectedHari === 5 ? 'jumat' : 'senin-kamis',
+            sesi: selectedSesi || 'pagi',
+            jam_mulai_awal: selectedSesi === 'siang' ? '12:30' : '07:00',
+            jumlah_jam: selectedHari === 5 ? 6 : 8,
+            durasi_menit: 40,
+            sisip_istirahat: true,
+            istirahat_setelah_jam: 4,
+            durasi_istirahat: 20,
+        });
+        setGeneratorModalOpen(true);
+    };
+
+    const submitGenerator = (e) => {
+        e.preventDefault();
+        generatorForm.post(route('jam-pelajaran.generate'), {
+            preserveScroll: true,
+            onSuccess: () => setGeneratorModalOpen(false),
+        });
+    };
 
     // Mapel Handlers
     const openCreateMapel = () => {
@@ -159,7 +197,7 @@ export default function Index({
         jamForm.clearErrors();
         jamForm.reset();
         const existingInGroup = jamPelajaran.filter(
-            (slot) => slot.sesi === selectedSesi && slot.hari === selectedHari,
+            (slot) => slot.sesi === selectedSesi && Number(slot.hari) === Number(selectedHari),
         );
         const maxJamKe = existingInGroup.reduce(
             (max, slot) => Math.max(max, slot.jam_ke || 0),
@@ -168,8 +206,9 @@ export default function Index({
         jamForm.setData({
             ...emptyJam,
             sesi: selectedSesi,
-            hari: selectedHari,
+            hari: Number(selectedHari) || 1,
             jam_ke: maxJamKe + 1,
+            cakupan_hari: 'single',
         });
         setJamModalOpen(true);
     };
@@ -180,13 +219,22 @@ export default function Index({
         const formatForInput = (val) => (val ? val.slice(0, 5) : '06:30');
         jamForm.setData({
             sesi: item.sesi || 'pagi',
-            hari: item.hari || 1,
+            hari: Number(item.hari) || 1,
             jam_ke: item.jam_ke,
             mulai: formatForInput(item.mulai || item.waktu_mulai),
             selesai: formatForInput(item.selesai || item.waktu_selesai),
             jenis_kegiatan: item.jenis_kegiatan || 'kbm',
+            cakupan_hari: 'single',
         });
         setJamModalOpen(true);
+    };
+
+    const applyJamWeek = (item) => {
+        router.post(
+            route('jam-pelajaran.apply-week', item.id),
+            {},
+            { preserveScroll: true },
+        );
     };
 
     const closeJamModal = () => {
@@ -267,7 +315,7 @@ export default function Index({
     // Filtered & Sorted Jam Pelajaran by sesi + hari
     const filteredJam = useMemo(() => {
         return jamPelajaran
-            .filter((slot) => slot.sesi === selectedSesi && slot.hari === selectedHari)
+            .filter((slot) => slot.sesi === selectedSesi && Number(slot.hari) === Number(selectedHari))
             .sort((a, b) => (a.jam_ke || 0) - (b.jam_ke || 0));
     }, [jamPelajaran, selectedSesi, selectedHari]);
 
@@ -327,11 +375,11 @@ export default function Index({
     };
 
     const handleSesiChange = (sesi) => {
-        router.get(route('mapel.index', { tab: 'jam', sesi, hari: 1 }));
+        setSelectedSesi(sesi);
     };
 
     const handleHariChange = (hari) => {
-        router.get(route('mapel.index', { tab: 'jam', sesi: selectedSesi, hari }));
+        setSelectedHari(Number(hari));
     };
 
     return (
@@ -348,6 +396,14 @@ export default function Index({
                             </span>
                             <span>{flash.message}</span>
                         </div>
+                    </div>
+                )}
+                {pageErrors?.jam_pelajaran && (
+                    <div className="mb-4 rounded-xl bg-rose-50 border border-rose-200 p-4 text-sm text-rose-800 flex items-center gap-2">
+                        <span className="material-symbols-outlined text-rose-600">
+                            error
+                        </span>
+                        <span>{pageErrors.jam_pelajaran}</span>
                     </div>
                 )}
 
@@ -409,7 +465,7 @@ export default function Index({
                                         Slot Aktif
                                     </div>
                                     <div className="text-base font-bold text-on-surface leading-none">
-                                        {filteredJam.length} Slot
+                                        {jamPelajaran.length} Slot
                                     </div>
                                 </div>
                             </div>
@@ -739,8 +795,19 @@ export default function Index({
                                     </select>
                                 </div>
                             </div>
-                            <div className="flex items-center gap-space-sm">
+                            <div className="flex flex-wrap items-center gap-space-sm">
                                 <button
+                                    type="button"
+                                    className="h-10 px-4 bg-[#002114] hover:bg-[#143823] text-white text-sm font-semibold rounded-lg flex items-center gap-1.5 transition-colors shadow-sm"
+                                    onClick={openGeneratorModal}
+                                >
+                                    <span className="material-symbols-outlined text-[18px] text-[#82F5C1]">
+                                        auto_fix_high
+                                    </span>
+                                    <span>Generator Slot Otomatis</span>
+                                </button>
+                                <button
+                                    type="button"
                                     className="h-10 px-space-lg bg-surface-container-lowest border border-outline-variant/60 hover:bg-surface-container hover:border-primary-container text-primary text-sm font-semibold rounded-lg flex items-center gap-space-xs transition-colors shadow-sm"
                                     onClick={openCreateJam}
                                 >
@@ -799,8 +866,8 @@ export default function Index({
                                                     className="py-12 text-center text-secondary text-sm"
                                                 >
                                                     Belum ada slot jam
-                                                    pelajaran untuk
-                                                    {SESI_OPTIONS.find(o => o.value === selectedSesi)?.label} - {HARI_OPTIONS.find(o => o.value === selectedHari)?.label}
+                                                    pelajaran untuk{' '}
+                                                    {SESI_OPTIONS.find(o => o.value === selectedSesi)?.label || 'Sesi Pagi'} - {HARI_OPTIONS.find(o => o.value === Number(selectedHari))?.label || 'Senin'}
                                                     .
                                                 </td>
                                             </tr>
@@ -889,6 +956,17 @@ export default function Index({
                                                             </td>
                                                             <td className="py-space-md px-space-lg text-center">
                                                                 <div className="inline-flex items-center gap-1 justify-center">
+                                                                    <button
+                                                                        type="button"
+                                                                        className="px-2 h-8 rounded-lg flex items-center gap-1 text-xs font-semibold text-[#006C4A] hover:bg-emerald-50 border border-emerald-200/70 transition-colors whitespace-nowrap"
+                                                                        onClick={() => applyJamWeek(slot)}
+                                                                        title="Terapkan slot ini ke Senin–Jumat"
+                                                                    >
+                                                                        <span className="material-symbols-outlined text-[15px]">
+                                                                            calendar_month
+                                                                        </span>
+                                                                        <span>1 Minggu</span>
+                                                                    </button>
                                                                     <button
                                                                         className="w-8 h-8 rounded-lg flex items-center justify-center text-secondary hover:text-primary hover:bg-emerald-50 transition-colors"
                                                                         onClick={() =>
@@ -1316,6 +1394,37 @@ export default function Index({
                                 </div>
                             </div>
 
+                            {/* Cakupan Penerapan Hari */}
+                            <div className="flex flex-col gap-1.5">
+                                <label
+                                    className="text-xs text-on-surface font-semibold"
+                                    htmlFor="select-cakupan-hari"
+                                >
+                                    Terapkan ke Hari
+                                </label>
+                                <div className="relative">
+                                    <select
+                                        id="select-cakupan-hari"
+                                        className="w-full h-10 px-3 pr-9 bg-none bg-surface-container-lowest border border-outline-variant rounded-lg text-sm text-on-surface appearance-none focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-[border-color,box-shadow] duration-150 cursor-pointer"
+                                        value={jamForm.data.cakupan_hari || 'single'}
+                                        onChange={(e) =>
+                                            jamForm.setData(
+                                                'cakupan_hari',
+                                                e.target.value,
+                                            )
+                                        }
+                                    >
+                                        <option value="single">Hanya Hari Terpilih ({HARI_OPTIONS.find(o => o.value === Number(jamForm.data.hari))?.label || '1 Hari'})</option>
+                                        <option value="senin-kamis">Senin – Kamis</option>
+                                        <option value="seminggu">Satu Minggu (Senin – Jumat)</option>
+                                    </select>
+                                    <span className="material-symbols-outlined absolute right-2.5 top-1/2 -translate-y-1/2 text-outline text-[18px] pointer-events-none">
+                                        expand_more
+                                    </span>
+                                </div>
+                                <InputError message={jamForm.errors.mulai || jamForm.errors.selesai || jamForm.errors.jam_pelajaran} />
+                            </div>
+
                             {/* Modal Footer Actions */}
                             <div className="mt-space-sm pt-space-md border-t border-outline-variant/30 flex items-center justify-end gap-space-sm">
                                 <button
@@ -1331,6 +1440,160 @@ export default function Index({
                                     type="submit"
                                 >
                                     <span>+ Simpan Slot</span>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </Modal>
+
+                {/* MODAL GENERATOR SLOT JAM OTOMATIS */}
+                <Modal
+                    show={generatorModalOpen}
+                    onClose={() => setGeneratorModalOpen(false)}
+                    maxWidth="lg"
+                >
+                    <div className="w-full bg-white rounded-2xl p-5 sm:p-6 shadow-xl">
+                        <div className="flex items-center justify-between pb-3 border-b border-slate-200 mb-4">
+                            <div>
+                                <h3 className="font-bold text-lg text-[#111C2D]">
+                                    Generator Slot Jam Otomatis
+                                </h3>
+                                <p className="text-xs text-[#3F463F] mt-0.5">
+                                    Buat rangkaian slot jam pelajaran tanpa tumpang tindih secara otomatis.
+                                </p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setGeneratorModalOpen(false)}
+                                className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                            >
+                                <span className="material-symbols-outlined text-[20px]">close</span>
+                            </button>
+                        </div>
+
+                        <form onSubmit={submitGenerator} className="space-y-4">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <InputLabel value="Kelompok Hari" />
+                                    <select
+                                        value={generatorForm.data.kelompok_hari}
+                                        onChange={(e) => generatorForm.setData('kelompok_hari', e.target.value)}
+                                        className="mt-1 w-full rounded-lg border-slate-300 text-sm focus:border-[#006C4A] focus:ring-[#006C4A]"
+                                    >
+                                        <option value="senin-kamis">Senin – Kamis (4 Hari)</option>
+                                        <option value="jumat">Jumat (1 Hari)</option>
+                                    </select>
+                                    <InputError message={generatorForm.errors.kelompok_hari} className="mt-1" />
+                                </div>
+
+                                <div>
+                                    <InputLabel value="Sesi" />
+                                    <select
+                                        value={generatorForm.data.sesi}
+                                        onChange={(e) => generatorForm.setData('sesi', e.target.value)}
+                                        className="mt-1 w-full rounded-lg border-slate-300 text-sm focus:border-[#006C4A] focus:ring-[#006C4A]"
+                                    >
+                                        <option value="pagi">Sesi Pagi</option>
+                                        <option value="siang">Sesi Siang</option>
+                                    </select>
+                                    <InputError message={generatorForm.errors.sesi} className="mt-1" />
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                <div>
+                                    <InputLabel value="Jam Mulai Awal" />
+                                    <input
+                                        type="time"
+                                        value={generatorForm.data.jam_mulai_awal}
+                                        onChange={(e) => generatorForm.setData('jam_mulai_awal', e.target.value)}
+                                        className="mt-1 w-full rounded-lg border-slate-300 text-sm focus:border-[#006C4A] focus:ring-[#006C4A]"
+                                    />
+                                    <InputError message={generatorForm.errors.jam_mulai_awal} className="mt-1" />
+                                </div>
+
+                                <div>
+                                    <InputLabel value="Jumlah Jam" />
+                                    <input
+                                        type="number"
+                                        min="1"
+                                        max="15"
+                                        value={generatorForm.data.jumlah_jam}
+                                        onChange={(e) => generatorForm.setData('jumlah_jam', Number(e.target.value))}
+                                        className="mt-1 w-full rounded-lg border-slate-300 text-sm focus:border-[#006C4A] focus:ring-[#006C4A]"
+                                    />
+                                    <InputError message={generatorForm.errors.jumlah_jam} className="mt-1" />
+                                </div>
+
+                                <div>
+                                    <InputLabel value="Durasi / Jam (Menit)" />
+                                    <input
+                                        type="number"
+                                        min="15"
+                                        max="90"
+                                        value={generatorForm.data.durasi_menit}
+                                        onChange={(e) => generatorForm.setData('durasi_menit', Number(e.target.value))}
+                                        className="mt-1 w-full rounded-lg border-slate-300 text-sm focus:border-[#006C4A] focus:ring-[#006C4A]"
+                                    />
+                                    <InputError message={generatorForm.errors.durasi_menit} className="mt-1" />
+                                </div>
+                            </div>
+
+                            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-3">
+                                <label className="flex items-center gap-2 cursor-pointer">
+                                    <input
+                                        type="checkbox"
+                                        checked={generatorForm.data.sisip_istirahat}
+                                        onChange={(e) => generatorForm.setData('sisip_istirahat', e.target.checked)}
+                                        className="rounded border-slate-300 text-[#006C4A] focus:ring-[#006C4A]"
+                                    />
+                                    <span className="text-xs font-bold text-[#111C2D]">
+                                        Sisipkan Jeda Jam Istirahat
+                                    </span>
+                                </label>
+
+                                {generatorForm.data.sisip_istirahat && (
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        <div>
+                                            <InputLabel value="Istirahat Setelah Jam Ke-" />
+                                            <input
+                                                type="number"
+                                                min="1"
+                                                max="14"
+                                                value={generatorForm.data.istirahat_setelah_jam}
+                                                onChange={(e) => generatorForm.setData('istirahat_setelah_jam', Number(e.target.value))}
+                                                className="mt-1 w-full rounded-lg border-slate-300 text-sm focus:border-[#006C4A] focus:ring-[#006C4A]"
+                                            />
+                                        </div>
+                                        <div>
+                                            <InputLabel value="Durasi Istirahat (Menit)" />
+                                            <input
+                                                type="number"
+                                                min="5"
+                                                max="60"
+                                                value={generatorForm.data.durasi_istirahat}
+                                                onChange={(e) => generatorForm.setData('durasi_istirahat', Number(e.target.value))}
+                                                className="mt-1 w-full rounded-lg border-slate-300 text-sm focus:border-[#006C4A] focus:ring-[#006C4A]"
+                                            />
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+
+                            <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
+                                <button
+                                    type="button"
+                                    onClick={() => setGeneratorModalOpen(false)}
+                                    className="h-10 px-4 rounded-lg border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                                >
+                                    Batal
+                                </button>
+                                <button
+                                    type="submit"
+                                    disabled={generatorForm.processing}
+                                    className="h-10 px-5 rounded-lg bg-[#002114] hover:bg-[#143823] text-white text-sm font-semibold disabled:opacity-50"
+                                >
+                                    {generatorForm.processing ? 'Memproses...' : 'Generate Slot Jam'}
                                 </button>
                             </div>
                         </form>

@@ -25,6 +25,7 @@ class StoreJamPelajaranRequest extends FormRequest
             'hari' => $this->input('hari') ?? $defaultHari,
             'jenis_kegiatan' => $this->input('jenis_kegiatan') ?? 'kbm',
             'kelompok_hari' => $kelompokHari ?? ($this->input('hari') == 5 ? 'jumat' : 'senin-kamis'),
+            'cakupan_hari' => $this->input('cakupan_hari') ?? 'single',
         ]);
     }
 
@@ -34,14 +35,12 @@ class StoreJamPelajaranRequest extends FormRequest
             'sesi' => ['required', 'string', Rule::in(['pagi', 'siang'])],
             'hari' => ['required', 'integer', 'min:1', 'max:5'],
             'kelompok_hari' => ['nullable', 'string', Rule::in(['senin-kamis', 'jumat'])],
+            'cakupan_hari' => ['nullable', 'string', Rule::in(['single', 'senin-kamis', 'seminggu'])],
             'jam_ke' => [
                 'required',
                 'integer',
                 'min:1',
                 'max:20',
-                Rule::unique('jam_pelajaran')->where(fn ($q) => $q
-                    ->where('sesi', $this->input('sesi'))
-                    ->where('hari', $this->input('hari'))),
             ],
             'mulai' => ['required', 'date_format:H:i'],
             'selesai' => ['required', 'date_format:H:i'],
@@ -55,7 +54,16 @@ class StoreJamPelajaranRequest extends FormRequest
             $mulai = $this->input('mulai');
             $selesai = $this->input('selesai');
             $sesi = $this->input('sesi');
-            $hari = $this->input('hari');
+            $hari = (int) $this->input('hari');
+            $jamKe = (int) $this->input('jam_ke');
+            $cakupan = $this->input('cakupan_hari', 'single');
+
+            $hariNames = [1 => 'Senin', 2 => 'Selasa', 3 => 'Rabu', 4 => 'Kamis', 5 => 'Jumat'];
+            $targetDays = match ($cakupan) {
+                'senin-kamis' => [1, 2, 3, 4],
+                'seminggu' => [1, 2, 3, 4, 5],
+                default => [$hari],
+            };
 
             if ($mulai && $selesai) {
                 if ($selesai <= $mulai) {
@@ -63,18 +71,36 @@ class StoreJamPelajaranRequest extends FormRequest
                     return;
                 }
 
-                if ($sesi && $hari) {
-                    $overlap = JamPelajaran::query()
-                        ->where('sesi', $sesi)
-                        ->where('hari', $hari)
-                        ->where(function ($q) use ($mulai, $selesai) {
-                            $q->where('mulai', '<', $selesai)
-                              ->where('selesai', '>', $mulai);
-                        })
-                        ->first();
+                if ($sesi) {
+                    foreach ($targetDays as $targetHari) {
+                        $namaHari = $hariNames[$targetHari] ?? "Hari {$targetHari}";
 
-                    if ($overlap) {
-                        $validator->errors()->add('mulai', "Slot jam pelajaran tumpang tindih dengan Jam Ke-{$overlap->jam_ke} ({$overlap->mulai} - {$overlap->selesai}).");
+                        $jamKeExists = JamPelajaran::query()
+                            ->where('sesi', $sesi)
+                            ->where('hari', $targetHari)
+                            ->where('jam_ke', $jamKe)
+                            ->exists();
+
+                        if ($jamKeExists) {
+                            $validator->errors()->add('jam_ke', "Bentrok pada hari {$namaHari}: Jam Ke-{$jamKe} sudah terdaftar pada sesi {$sesi}.");
+                            return;
+                        }
+
+                        $overlap = JamPelajaran::query()
+                            ->where('sesi', $sesi)
+                            ->where('hari', $targetHari)
+                            ->where(function ($q) use ($mulai, $selesai) {
+                                $q->where('mulai', '<', $selesai)
+                                  ->where('selesai', '>', $mulai);
+                            })
+                            ->first();
+
+                        if ($overlap) {
+                            $ovMulai = substr((string) $overlap->mulai, 0, 5);
+                            $ovSelesai = substr((string) $overlap->selesai, 0, 5);
+                            $validator->errors()->add('mulai', "Bentrok pada hari {$namaHari}: waktu {$mulai}–{$selesai} tumpang tindih dengan Jam Ke-{$overlap->jam_ke} ({$ovMulai}–{$ovSelesai}).");
+                            return;
+                        }
                     }
                 }
             }

@@ -15,6 +15,7 @@ use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -27,6 +28,8 @@ class JadwalController extends Controller
      */
     public function index(Request $request): Response
     {
+        static::ensureTodaySessionsGenerated();
+
         $versions = JadwalVersi::query()
             ->withCount('jadwalSlot')
             ->orderByDesc('berlaku_mulai')
@@ -50,17 +53,21 @@ class JadwalController extends Controller
             }
         }
 
-        $sesi = $request->query('sesi', 'pagi');
-        $hari = $request->query('hari', 1);
+        $sesi = $request->query('sesi', 'all');
+        $hari = $request->query('hari', 'all');
 
         $kelasList = Kelas::orderBy('tingkat')->orderBy('nama')->get();
         $mapelList = Mapel::orderBy('nama')->get();
         $guruList = User::where('role', 'guru')->orderBy('nama')->get();
-        $jamList = JamPelajaran::where('sesi', $sesi)
-            ->where('hari', $hari)
+        $jamList = JamPelajaran::query()
+            ->when($sesi !== 'all', fn ($q) => $q->where('sesi', $sesi))
+            ->when($hari !== 'all', fn ($q) => $q->where('hari', $hari))
+            ->orderBy('sesi')
+            ->orderBy('hari')
             ->orderBy('jam_ke')
             ->get();
-        $allJamList = JamPelajaran::where('sesi', $sesi)
+        $allJamList = JamPelajaran::query()
+            ->orderBy('sesi')
             ->orderBy('hari')
             ->orderBy('jam_ke')
             ->get();
@@ -85,7 +92,7 @@ class JadwalController extends Controller
     }
 
     /**
-     * Store a newly created schedule version.
+     * Store a newly created schedule version (optionally copying slots from a source version).
      */
     public function storeVersion(Request $request): RedirectResponse
     {
@@ -93,11 +100,30 @@ class JadwalController extends Controller
             'nama' => ['required', 'string', 'max:255'],
             'berlaku_mulai' => ['required', 'date'],
             'berlaku_sampai' => ['required', 'date', 'after_or_equal:berlaku_mulai'],
+            'source_versi_id' => ['nullable', 'integer', 'exists:jadwal_versi,id'],
         ]);
 
-        $validated['status'] = 'draf';
+        $versi = JadwalVersi::create([
+            'nama' => $validated['nama'],
+            'berlaku_mulai' => $validated['berlaku_mulai'],
+            'berlaku_sampai' => $validated['berlaku_sampai'],
+            'status' => 'draf',
+        ]);
 
-        $versi = JadwalVersi::create($validated);
+        if (! empty($validated['source_versi_id'])) {
+            $sourceSlots = JadwalSlot::where('versi_id', $validated['source_versi_id'])->get();
+            foreach ($sourceSlots as $slot) {
+                JadwalSlot::create([
+                    'versi_id' => $versi->id,
+                    'hari' => $slot->hari,
+                    'jam_pelajaran_id' => $slot->jam_pelajaran_id,
+                    'kelas_id' => $slot->kelas_id,
+                    'mapel_id' => $slot->mapel_id,
+                    'guru_id' => $slot->guru_id,
+                    'durasi' => $slot->durasi ?? 1,
+                ]);
+            }
+        }
 
         return redirect()->route('jadwal.index', ['versi_id' => $versi->id])
             ->with('success', 'Versi jadwal baru berhasil dibuat (Draf).');
@@ -130,6 +156,12 @@ class JadwalController extends Controller
 
         // Set this version to active
         $jadwalVersi->update(['status' => 'aktif']);
+
+        // Auto-generate sesi harian saat jadwal diterbitkan
+        $tz = config('absensi.timezone', 'Asia/Jakarta');
+        $todayStr = Carbon::now($tz)->toDateString();
+        Cache::forget("auto_sesi_{$todayStr}_v{$jadwalVersi->id}");
+        static::ensureTodaySessionsGenerated();
 
         return redirect()->route('jadwal.index', ['versi_id' => $jadwalVersi->id])
             ->with('success', "Versi jadwal '{$jadwalVersi->nama}' resmi diterbitkan sebagai Jadwal Aktif.");
@@ -511,6 +543,63 @@ class JadwalController extends Controller
     }
 
     /**
+     * Generate daily sessions automatically when an active weekday is accessed.
+     * Skips dates registered in hari_libur and prevents duplicate (tanggal, kelas_id, jam_pelajaran_id).
+     */
+    public static function ensureTodaySessionsGenerated(): void
+    {
+        $tz = config('absensi.timezone', 'Asia/Jakarta');
+        $today = Carbon::now($tz);
+        $dayOfWeek = (int) $today->dayOfWeekIso;
+
+        if ($dayOfWeek < 1 || $dayOfWeek > 5) {
+            return;
+        }
+
+        $todayStr = $today->toDateString();
+
+        $activeVersion = JadwalVersi::where('status', 'aktif')->first();
+        if (! $activeVersion) {
+            return;
+        }
+
+        $cacheKey = "auto_sesi_{$todayStr}_v{$activeVersion->id}";
+
+        Cache::remember($cacheKey, 300, function () use ($todayStr, $dayOfWeek, $activeVersion): bool {
+            $isHoliday = HariLibur::whereDate('tanggal', $todayStr)->exists();
+            if ($isHoliday) {
+                return true;
+            }
+
+            $daySlots = $activeVersion->jadwalSlot()
+                ->where('hari', $dayOfWeek)
+                ->get();
+
+            foreach ($daySlots as $slot) {
+                $exists = Sesi::query()
+                    ->whereDate('tanggal', $todayStr)
+                    ->where('kelas_id', $slot->kelas_id)
+                    ->where('jam_pelajaran_id', $slot->jam_pelajaran_id)
+                    ->exists();
+
+                if (! $exists) {
+                    Sesi::create([
+                        'tanggal' => $todayStr,
+                        'kelas_id' => $slot->kelas_id,
+                        'jam_pelajaran_id' => $slot->jam_pelajaran_id,
+                        'mapel_id' => $slot->mapel_id,
+                        'guru_id' => $slot->guru_id,
+                        'slot_id' => $slot->id,
+                        'status' => 'terjadwal',
+                    ]);
+                }
+            }
+
+            return true;
+        });
+    }
+
+    /**
      * Generate daily sessions from active schedule version.
      */
     public function generateSesi(Request $request): RedirectResponse
@@ -558,20 +647,25 @@ class JadwalController extends Controller
                 $daySlots = $slots->where('hari', $dayOfWeek);
 
                 foreach ($daySlots as $slot) {
-                    Sesi::firstOrCreate(
-                        [
-                            'tanggal' => $current->toDateString(),
+                    $dateStr = $current->toDateString();
+                    $exists = Sesi::query()
+                        ->whereDate('tanggal', $dateStr)
+                        ->where('kelas_id', $slot->kelas_id)
+                        ->where('jam_pelajaran_id', $slot->jam_pelajaran_id)
+                        ->exists();
+
+                    if (! $exists) {
+                        Sesi::create([
+                            'tanggal' => $dateStr,
                             'kelas_id' => $slot->kelas_id,
                             'jam_pelajaran_id' => $slot->jam_pelajaran_id,
-                        ],
-                        [
                             'mapel_id' => $slot->mapel_id,
                             'guru_id' => $slot->guru_id,
                             'slot_id' => $slot->id,
                             'status' => 'terjadwal',
-                        ]
-                    );
-                    $generatedCount++;
+                        ]);
+                        $generatedCount++;
+                    }
                 }
             }
 

@@ -20,7 +20,6 @@ export const SIDEBAR_NAV = {
             title: 'MAIN',
             items: [
                 { label: 'Dashboard', route: 'dashboard', icon: 'grid-4' },
-                { label: 'Live Monitor Kelas', route: null, icon: 'broadcast', liveDot: true },
             ],
         },
         {
@@ -41,8 +40,9 @@ export const SIDEBAR_NAV = {
         {
             title: 'ATTENDANCE',
             items: [
-                { label: 'Presensi Guru (Geofence)', route: 'absen-harian.rekap', icon: 'map-pin' },
+                { label: 'Rekap Presensi Pegawai', route: 'absen-harian.rekap', icon: 'map-pin' },
                 { label: 'Rekap Presensi Siswa', route: 'admin.rekap-absensi.siswa', icon: 'checklist', activePattern: 'admin.rekap-absensi.*' },
+                { label: 'Log Notifikasi WA', route: 'admin.notifikasi-wa.index', icon: 'broadcast', activePattern: 'admin.notifikasi-wa.*' },
             ],
         },
         {
@@ -61,8 +61,6 @@ export const SIDEBAR_NAV = {
                 { label: 'Presensi Mandiri', route: 'absen-harian.index', icon: 'portrait-badge' },
                 { label: 'Presensi Siswa / KBM', route: 'guru.absen-sesi.index', icon: 'checklist' },
                 { label: 'Jadwal Mengajar', route: 'guru.jadwal.index', icon: 'calendar-grid' },
-                { label: 'Jurnal Kelas', route: null, icon: 'open-book' },
-                { label: 'Nilai & Rapor', route: null, icon: 'star' },
             ],
         },
     ],
@@ -71,11 +69,9 @@ export const SIDEBAR_NAV = {
             title: null,
             items: [
                 { label: 'Dashboard Piket', route: 'dashboard', icon: 'layout-split' },
-                { label: 'Buka Sesi Pengganti', route: null, icon: 'key' },
-                { label: 'Monitor Kelas Terkunci', route: null, icon: 'lock' },
                 { label: 'Presensi Mandiri', route: 'absen-harian.index', icon: 'portrait-badge' },
+                { label: 'Presensi Siswa / KBM', route: 'guru.absen-sesi.index', icon: 'checklist' },
                 { label: 'Jadwal Mengajar Pribadi', route: 'guru.jadwal.index', icon: 'calendar-grid' },
-                { label: 'Jurnal Kelas', route: null, icon: 'open-book' },
             ],
         },
     ],

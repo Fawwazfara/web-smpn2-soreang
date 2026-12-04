@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Admin\JadwalController;
 use App\Models\AbsenHarian;
 use App\Models\AbsenSiswa;
 use App\Models\GuruPiket;
 use App\Models\HariLibur;
 use App\Models\JadwalSlot;
+use App\Models\JadwalVersi;
 use App\Models\JamPelajaran;
 use App\Models\Kelas;
 use App\Models\Sesi;
@@ -25,12 +27,14 @@ class DashboardController extends Controller
      */
     public function index(Request $request): Response
     {
+        JadwalController::ensureTodaySessionsGenerated();
+
         $user = $request->user();
         $tz = config('absensi.timezone', 'Asia/Jakarta');
         $now = Carbon::now($tz);
         $todayStr = $now->toDateString();
 
-        $tahunAjaranAktif = TahunAjaran::where('aktif', true)->first(['id', 'nama', 'semester']);
+        $tahunAjaranAktif = TahunAjaran::where('aktif', true)->first(['id', 'nama', 'semester', 'tanggal_mulai', 'tanggal_selesai']);
 
         $kelasAktifList = Kelas::query()
             ->with('waliKelas:id,nama')
@@ -389,6 +393,16 @@ class DashboardController extends Controller
                 fn ($a, $b) => ($a['kelas']->nama ?? '') <=> ($b['kelas']->nama ?? ''),
             ])->values();
 
+            $jadwalPiketSaya = GuruPiket::query()
+                ->where('user_id', $user->id)
+                ->when($tahunAjaranAktif, fn ($q) => $q->where('tahun_ajaran_id', $tahunAjaranAktif->id))
+                ->orderBy('hari')
+                ->pluck('hari')
+                ->map(fn ($h) => (int) $h)
+                ->unique()
+                ->values()
+                ->all();
+
             return Inertia::render('Piket/Dashboard', [
                 'stats' => [
                     'total_kelas' => $kelasAktifList->count() ?: Kelas::count(),
@@ -401,6 +415,8 @@ class DashboardController extends Controller
                 'sesiHariIni' => $listSesiSorted,
                 'absenHariIni' => $absenHariIniFormatted,
                 'aturanJam' => $aturanJam,
+                'jadwalPiketSaya' => $jadwalPiketSaya,
+                'isTugasPiketHariIni' => in_array($todayIso, $jadwalPiketSaya, true),
             ]);
         }
 
@@ -472,8 +488,51 @@ class DashboardController extends Controller
                 })
             : [];
 
+        $jadwalVersiAktif = null;
+        if ($tahunAjaranAktif && $tahunAjaranAktif->tanggal_mulai && $tahunAjaranAktif->tanggal_selesai) {
+            $jadwalVersiAktif = JadwalVersi::query()
+                ->where('status', 'aktif')
+                ->where(function ($query) use ($tahunAjaranAktif) {
+                    $query->whereBetween('berlaku_mulai', [$tahunAjaranAktif->tanggal_mulai, $tahunAjaranAktif->tanggal_selesai])
+                        ->orWhereBetween('berlaku_sampai', [$tahunAjaranAktif->tanggal_mulai, $tahunAjaranAktif->tanggal_selesai])
+                        ->orWhere(function ($sub) use ($tahunAjaranAktif) {
+                            $sub->where('berlaku_mulai', '<=', $tahunAjaranAktif->tanggal_mulai)
+                                ->where('berlaku_sampai', '>=', $tahunAjaranAktif->tanggal_selesai);
+                        });
+                })
+                ->latest('berlaku_mulai')
+                ->first();
+        }
+
+        if (! $jadwalVersiAktif) {
+            $jadwalVersiAktif = JadwalVersi::query()
+                ->where('status', 'aktif')
+                ->latest('berlaku_mulai')
+                ->first();
+        }
+
+        $jadwalSlots = $jadwalVersiAktif
+            ? JadwalSlot::query()
+                ->where('guru_id', $user->id)
+                ->where('versi_id', $jadwalVersiAktif->id)
+                ->with(['kelas:id,nama,tingkat', 'mapel:id,kode,nama', 'jamPelajaran:id,jam_ke,mulai,selesai'])
+                ->get()
+                ->sortBy([
+                    ['hari', 'asc'],
+                    fn ($a, $b) => ($a->jamPelajaran?->jam_ke ?? 0) <=> ($b->jamPelajaran?->jam_ke ?? 0),
+                ])
+                ->values()
+            : collect();
+
+        $jadwalMingguan = [];
+        for ($h = 1; $h <= 5; $h++) {
+            $jadwalMingguan[$h] = $jadwalSlots->where('hari', $h)->values();
+        }
+
         return Inertia::render('Guru/Dashboard', [
             'sesiHariIni' => $sesiMengajarHariIni,
+            'jadwalMingguan' => $jadwalMingguan,
+            'hariIniIso' => (int) $now->dayOfWeekIso,
             'piketHariIni' => $piketHariIni,
             'tahunAjaranAktif' => $tahunAjaranAktif,
             'absenHariIni' => $absenHariIniFormatted,
