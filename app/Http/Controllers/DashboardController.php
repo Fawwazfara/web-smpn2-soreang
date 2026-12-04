@@ -393,6 +393,16 @@ class DashboardController extends Controller
                 fn ($a, $b) => ($a['kelas']->nama ?? '') <=> ($b['kelas']->nama ?? ''),
             ])->values();
 
+            $jadwalPiketSaya = GuruPiket::query()
+                ->where('user_id', $user->id)
+                ->when($tahunAjaranAktif, fn ($q) => $q->where('tahun_ajaran_id', $tahunAjaranAktif->id))
+                ->orderBy('hari')
+                ->pluck('hari')
+                ->map(fn ($h) => (int) $h)
+                ->unique()
+                ->values()
+                ->all();
+
             return Inertia::render('Piket/Dashboard', [
                 'stats' => [
                     'total_kelas' => $kelasAktifList->count() ?: Kelas::count(),
@@ -405,6 +415,8 @@ class DashboardController extends Controller
                 'sesiHariIni' => $listSesiSorted,
                 'absenHariIni' => $absenHariIniFormatted,
                 'aturanJam' => $aturanJam,
+                'jadwalPiketSaya' => $jadwalPiketSaya,
+                'isTugasPiketHariIni' => in_array($todayIso, $jadwalPiketSaya, true),
             ]);
         }
 

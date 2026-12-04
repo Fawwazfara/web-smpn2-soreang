@@ -137,7 +137,7 @@ class AbsenSesiController extends Controller
 
     private function authorize($user, Sesi $sesi): void
     {
-        $isAdmin = in_array($user->role, ['admin', 'kepsek']);
+        $isAdmin = $user->role === 'admin';
         $isGuru = $user->id === $sesi->guru_id;
         $isPengganti = $user->id === $sesi->guru_pengganti_id;
 

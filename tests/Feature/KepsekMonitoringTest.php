@@ -214,6 +214,17 @@ class KepsekMonitoringTest extends TestCase
             'kode' => '123456',
         ]);
         $responseKlaim->assertForbidden();
+
+        // 4. Middleware Read-Only menolak seluruh request tulis (POST/PUT/PATCH/DELETE) dari kepsek, termasuk profile & absen
+        $this->actingAs($this->kepsek)->patch(route('profile.update'), [
+            'nama' => 'Ubah Nama',
+        ])->assertForbidden();
+
+        $this->actingAs($this->kepsek)->delete(route('profile.destroy'), [
+            'password' => 'password',
+        ])->assertForbidden();
+
+        $this->actingAs($this->kepsek)->post(route('absen-harian.store'), [])->assertForbidden();
     }
 }
 

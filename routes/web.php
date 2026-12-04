@@ -32,6 +32,17 @@ Route::get('/kontak', [LandingPageController::class, 'kontak'])->name('kontak');
 // T13 — Konfirmasi Orang Tua (Link Token Publik Tanpa Login)
 Route::middleware('throttle:60,1')->get('/konfirmasi/{token}', [KonfirmasiOrtuController::class, 'show'])->name('konfirmasi.show');
 Route::middleware('throttle:15,1')->post('/konfirmasi/{token}', [KonfirmasiOrtuController::class, 'store'])->name('konfirmasi.store');
+Route::get('/bukti-absen/{path}', function (string $path) {
+    $cleanPath = ltrim(str_replace(['..', '\\'], ['', '/'], $path), '/');
+    if (! str_starts_with($cleanPath, 'bukti_absen/')) {
+        $cleanPath = 'bukti_absen/'.$cleanPath;
+    }
+    if (! \Illuminate\Support\Facades\Storage::disk('public')->exists($cleanPath)) {
+        abort(404, 'Berkas bukti tidak ditemukan.');
+    }
+
+    return \Illuminate\Support\Facades\Storage::disk('public')->response($cleanPath);
+})->where('path', '.*')->name('bukti-absen.show');
 
 Route::get('/dashboard', [DashboardController::class, 'index'])
     ->middleware(['auth', 'verified'])

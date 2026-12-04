@@ -46,8 +46,8 @@ export default function JadwalIndex({
     };
 
     return (
-        <AuthenticatedLayout header="Jadwal Mengajar & Guru Piket">
-            <Head title="Jadwal Mengajar & Kontak Guru Piket" />
+        <AuthenticatedLayout>
+            <Head title="Jadwal Mengajar - SiSADA" />
 
             <div className="space-y-6 max-w-7xl mx-auto pb-12 print:pb-0">
                 {/* Print-Only Official Schedule Header & Table (Hari Ini / Mingguan per Hari) */}
@@ -60,31 +60,26 @@ export default function JadwalIndex({
                     hariIniIso={hariIniIso}
                 />
 
-                {/* Header Banner & Metadata */}
-                <div className="bg-[#143823] text-white rounded-3xl p-6 sm:p-8 shadow-sm relative overflow-hidden print:hidden">
-                    <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                        <div>
-                            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#82F5C1]/15 text-[#82F5C1] text-xs font-semibold uppercase tracking-wider mb-3">
-                                <span>Tahun Ajaran {tahunAjaranAktif ? `${tahunAjaranAktif.nama} (${tahunAjaranAktif.semester})` : '—'}</span>
-                            </div>
-                            <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-                                Jadwal Mengajar Saya
-                            </h1>
-                            <p className="text-slate-300 text-sm mt-1 max-w-2xl">
-                                Pantau jadwal tatap muka kelas, sesi KBM hari ini, serta akses kontak cepat guru piket untuk koordinasi pengalihan sesi.
-                            </p>
-                        </div>
+                {/* Standardized Page Header */}
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 print:hidden">
+                    <div>
+                        <h1 className="text-2xl sm:text-3xl font-extrabold text-[#111C2D] tracking-tight">
+                            Jadwal Mengajar
+                        </h1>
+                        <p className="text-sm text-[#3F463F] mt-1">
+                            Pantau jadwal tatap muka kelas, sesi KBM hari ini, serta akses kontak cepat guru piket untuk koordinasi pengalihan sesi.
+                        </p>
+                    </div>
 
-                        <div className="flex items-center gap-2 self-start md:self-auto print:hidden">
-                            <button
-                                type="button"
-                                onClick={handleOpenPrintModal}
-                                className="inline-flex items-center gap-2 ps-3.5 pe-4 py-2.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-sm font-semibold transition-[transform,background-color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96] border border-white/15"
-                            >
-                                <Printer className="w-4 h-4 shrink-0 text-[#82F5C1]" />
-                                <span>Cetak Jadwal</span>
-                            </button>
-                        </div>
+                    <div className="flex items-center gap-2 self-start md:self-auto shrink-0 print:hidden">
+                        <button
+                            type="button"
+                            onClick={handleOpenPrintModal}
+                            className="inline-flex items-center gap-2 ps-3.5 pe-4 py-2.5 rounded-lg bg-[#002114] hover:bg-[#143823] text-white text-sm font-semibold transition-[transform,background-color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96] shadow-border"
+                        >
+                            <Printer className="w-4 h-4 shrink-0 text-[#82F5C1]" />
+                            <span>Cetak Jadwal</span>
+                        </button>
                     </div>
                 </div>
 
@@ -97,9 +92,6 @@ export default function JadwalIndex({
                             </div>
                             <div>
                                 <h2 className="text-lg font-bold text-[#111C2D]">Guru Piket Bertugas Hari Ini</h2>
-                                <p className="text-xs text-[#3F463F]">
-                                    Hari {namaHariIni} — Hubungi guru piket bila berhalangan hadir untuk koordinasi kode pengganti sesi KBM.
-                                </p>
                             </div>
                         </div>
                         <span className="self-start sm:self-auto px-3 py-1 rounded-full bg-[#143823]/10 text-[#143823] text-xs font-bold">

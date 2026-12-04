@@ -78,7 +78,7 @@ class KonfirmasiOrtuController extends Controller
             'status_konfirmasi' => $absenSiswa->status_konfirmasi,
             'berlaku_sampai' => $waktuExpired ? $waktuExpired->translatedFormat('d F Y, H:i').' WIB' : null,
             'berlaku_sampai_iso' => $waktuExpired?->toIso8601String(),
-            'bukti_path' => $absenSiswa->bukti_path ? Storage::disk('public')->url($absenSiswa->bukti_path) : null,
+            'bukti_path' => $absenSiswa->bukti_path ? route('bukti-absen.show', ['path' => ltrim(str_replace('bukti_absen/', '', $absenSiswa->bukti_path), '/')]) : null,
             'bukti_diunggah_pada' => $absenSiswa->bukti_diunggah_pada ? Carbon::parse($absenSiswa->bukti_diunggah_pada, $tz)->translatedFormat('d F Y, H:i').' WIB' : null,
             'keterangan_konfirmasi' => $absenSiswa->keterangan_konfirmasi,
         ];
@@ -193,8 +193,7 @@ class KonfirmasiOrtuController extends Controller
         Storage::disk('public')->makeDirectory($dir);
 
         $safeFilename = 'bukti_'.$absenSiswa->siswa_id.'_'.date('Ymd_His').'_'.Str::lower(Str::random(8)).'.'.$ext;
-        $path = $dir.'/'.$safeFilename;
-        Storage::disk('public')->put($path, (string) file_get_contents($file->getRealPath()));
+        $path = $file->storeAs($dir, $safeFilename, 'public');
 
         $alasan = $request->input('alasan_klarifikasi');
         $catatan = trim((string) $request->input('keterangan', ''));

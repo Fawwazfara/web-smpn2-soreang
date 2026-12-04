@@ -492,55 +492,18 @@ export default function Index({
 
     return (
         <AuthenticatedLayout>
-            <Head title={`${pageTitleRole} - SiSADA`} />
+            <Head title="Presensi Mandiri - SiSADA" />
 
             <div className="space-y-6">
-                {/* 1. Header Row: Breadcrumb + TA Pill + Serif Title + NTP Server Clock Card */}
-                <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
+                {/* 1. Standardized Header Row */}
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div>
-                        <div className="flex items-center gap-2 text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
-                            <Link
-                                href={route('dashboard')}
-                                className="hover:text-[#0F382A] transition"
-                            >
-                                {breadcrumbParent}
-                            </Link>
-                            <span>›</span>
-                            <span className="text-[#0E7452]">PRESENSI MANDIRI</span>
-                        </div>
-
-                        <div className="mt-2">
-                            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E3F5EC] px-3 py-1 text-[11px] font-bold text-[#0E7452]">
-                                <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
-                                T.A. {tahunAjaranAktif?.nama ?? '2025/2026'} Semester{' '}
-                                {tahunAjaranAktif?.semester ?? 'Ganjil'} • Hari Ini:{' '}
-                                {aturanJam.tanggal_hari_ini_label}
-                            </span>
-                        </div>
-
-                        <h1 className="mt-2.5 text-2xl sm:text-3xl font-extrabold tracking-tight text-[#111C2D]">
-                            {pageTitleRole}
+                        <h1 className="text-2xl sm:text-3xl font-extrabold text-[#111C2D] tracking-tight">
+                            Presensi Mandiri
                         </h1>
-
-                        <p className="mt-1.5 text-xs sm:text-[13px] text-slate-500 max-w-2xl leading-relaxed">
-                            Verifikasi kehadiran harian tenaga pendidik menggunakan kamera live dan sensor biometrik wajah waktu-nyata.
+                        <p className="text-sm text-[#3F463F] mt-1">
+                            Verifikasi kehadiran harian tenaga pendidik menggunakan kamera live dan pengenalan wajah waktu-nyata.
                         </p>
-                    </div>
-
-                    {/* Server Clock Box */}
-                    <div className="inline-flex items-center gap-3 rounded-2xl border border-[#E5ECE9] bg-white px-5 py-3 shadow-2xs self-start lg:self-auto">
-                        <span className="relative flex h-2.5 w-2.5">
-                            <span className="motion-safe:animate-ping absolute inline-flex h-full w-full rounded-full bg-[#82F5C1] opacity-75" />
-                            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#10B981]" />
-                        </span>
-                        <div>
-                            <div className="text-[9.5px] font-extrabold uppercase tracking-wider text-slate-400">
-                                WAKTU SERVER (WIB)
-                            </div>
-                            <div className="font-mono text-base font-extrabold tracking-wider text-[#111C2D] mt-0.5">
-                                {wibClockParts.spaced}
-                            </div>
-                        </div>
                     </div>
                 </div>
 
@@ -971,83 +934,16 @@ export default function Index({
                                 </div>
                             </div>
                         </div>
-
-                        {/* Card 2: Agenda Mengajar Hari Ini */}
-                        <div className="rounded-2xl border border-[#E5ECE9] bg-white p-5 sm:p-6 shadow-2xs">
-                            <div className="flex items-center justify-between gap-2 mb-4">
-                                <div className="flex items-center gap-2">
-                                    <svg className="w-4 h-4 text-[#0E7452]" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-                                        <path strokeLinecap="round" strokeLinejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
-                                    </svg>
-                                    <h3 className="text-sm font-extrabold text-[#111C2D]">
-                                        Agenda Mengajar Hari Ini
-                                    </h3>
-                                </div>
-                                <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
-                                    {agendaHariIni.length} SESI TERJADWAL
-                                </span>
-                            </div>
-
-                            {agendaHariIni.length > 0 ? (
-                                <div className="space-y-2.5">
-                                    {agendaHariIni.map((slot, idx) => (
-                                        <div
-                                            key={slot.id}
-                                            className="flex items-center justify-between gap-3 rounded-xl bg-[#F6F9F8] p-3"
-                                        >
-                                            <div className="flex items-center gap-3 min-w-0">
-                                                <div
-                                                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[11px] font-extrabold leading-tight text-center ${
-                                                        idx === 0
-                                                            ? 'bg-[#103728] text-white'
-                                                            : 'bg-[#E6F5EE] text-[#0F382A]'
-                                                    }`}
-                                                >
-                                                    {slot.kelas_nama}
-                                                </div>
-                                                <div className="min-w-0">
-                                                    <div className="truncate text-xs font-extrabold text-[#111C2D]">
-                                                        {slot.mapel_nama}
-                                                    </div>
-                                                    <div className="text-[11px] text-slate-500">
-                                                        Kelas {slot.kelas_nama}
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <div className="text-right shrink-0">
-                                                <div className="font-mono text-[11.5px] font-extrabold text-[#111C2D]">
-                                                    {slot.mulai} – {slot.selesai}
-                                                </div>
-                                                <div className="text-[10.5px] text-slate-500">
-                                                    Jam Ke-{slot.jam_ke ?? '-'}
-                                                </div>
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
-                            ) : (
-                                <div className="rounded-xl bg-[#F6F9F8] p-4 text-xs text-slate-500 leading-relaxed">
-                                    {user.jenis_pegawai === 'tenaga_kependidikan'
-                                        ? 'Akun Tenaga Kependidikan tidak memiliki jadwal sesi mengajar kelas (fokus tugas operasional & administrasi sekolah).'
-                                        : user.role === 'guru_piket'
-                                          ? 'Siaga pemantauan seluruh rombel dan pembukaan sesi kelas pengganti melalui kode unik 6 digit.'
-                                          : 'Belum ada slot jadwal mengajar aktif yang tercatat untuk hari ini.'}
-                                </div>
-                            )}
-                        </div>
                     </div>
                 </div>
 
-                {/* 4. Bottom Full-Width Section: Riwayat Presensi Guru Bulan Ini (Exact Match to Figma Image 1) */}
+                {/* 4. Bottom Full-Width Section: Riwayat Presensi Guru Bulan Ini */}
                 <div className="rounded-2xl border border-[#E5ECE9] bg-white p-5 sm:p-6 shadow-2xs space-y-5">
                     <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4 pb-4 border-b border-[#EDF2F0]">
                         <div>
                             <h2 className="text-base sm:text-lg font-extrabold text-[#111C2D]">
                                 Riwayat Presensi Guru Bulan Ini
                             </h2>
-                            <p className="mt-1 text-xs text-slate-500">
-                                Log rekaman presensi harian berbasis kamera live dan verifikasi biometrik wajah.
-                            </p>
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2.5">

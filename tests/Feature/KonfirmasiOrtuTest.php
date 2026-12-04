@@ -431,4 +431,13 @@ class KonfirmasiOrtuTest extends TestCase
         $this->assertEquals('[Alasan: Sakit] Tadi pagi lupa menghubungi wali kelas.', $absen->keterangan_konfirmasi);
         Storage::disk('public')->assertExists($absen->bukti_path);
     }
+
+    public function test_uploaded_proof_file_can_be_accessed_via_bukti_absen_route_without_403(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('bukti_absen/2026/12/test_bukti.jpg', 'fake-image-content');
+
+        $response = $this->get(route('bukti-absen.show', ['path' => '2026/12/test_bukti.jpg']));
+        $response->assertStatus(200);
+    }
 }
