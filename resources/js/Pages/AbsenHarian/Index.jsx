@@ -763,7 +763,7 @@ export default function Index({
                             </div>
                         )}
 
-                        {/* Action Buttons Row (Exact Match to Figma Image 2) */}
+                        {/* Action Buttons Row */}
                         <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                             {/* Button 1: Absen Masuk */}
                             {!absenHariIni ? (
@@ -771,23 +771,35 @@ export default function Index({
                                     type="button"
                                     onClick={() => captureAndSubmit('masuk')}
                                     disabled={submittingMode !== null}
-                                    className="flex items-center justify-between gap-3 rounded-2xl bg-[#103728] px-4 py-3.5 text-left text-white shadow-xs hover:bg-[#164B38] disabled:opacity-60 transition"
+                                    className="group flex items-center justify-between gap-3 rounded-xl bg-[#002114] px-4 py-3 text-left text-white border-2 border-[#143823] shadow-md hover:bg-[#143823] hover:shadow-lg motion-safe:active:scale-[0.98] disabled:opacity-60 cursor-pointer transition-all duration-150"
                                 >
                                     <div className="flex items-center gap-3 min-w-0">
-                                        <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#34D399]" />
-                                        <span className="text-xs sm:text-[13px] font-bold leading-snug">
-                                            {submittingMode === 'masuk'
-                                                ? 'Menyimpan Presensi Masuk...'
-                                                : faceProfile?.registered
-                                                  ? 'Ambil Foto & Absen Masuk Sekarang'
-                                                  : 'Daftarkan Wajah & Absen Masuk'}
+                                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#82F5C1] text-[#002114] shadow-xs group-hover:scale-105 transition-transform">
+                                            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor">
+                                                <path strokeLinecap="round" strokeLinejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z" />
+                                                <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z" />
+                                            </svg>
                                         </span>
+                                        <div className="min-w-0">
+                                            <span className="block text-xs sm:text-[13.5px] font-extrabold leading-snug text-white">
+                                                {submittingMode === 'masuk'
+                                                    ? 'Menyimpan Foto & Presensi...'
+                                                    : faceProfile?.registered
+                                                      ? 'Potret & Absen Masuk'
+                                                      : 'Potret, Daftar & Absen Masuk'}
+                                            </span>
+                                            <span className="block text-[10.5px] font-medium text-[#82F5C1]">
+                                                {cameraReady
+                                                    ? 'Klik untuk ambil foto & simpan'
+                                                    : 'Klik untuk buka kamera'}
+                                            </span>
+                                        </div>
                                     </div>
-                                    <div className="shrink-0 rounded-xl bg-[#1F5C44] px-2.5 py-1.5 text-center leading-tight">
-                                        <div className="font-mono text-[11px] font-extrabold text-[#8CE9BE]">
+                                    <div className="shrink-0 rounded-lg bg-[#143823] border border-[#82F5C1]/25 px-2.5 py-1.5 text-center leading-tight">
+                                        <div className="font-mono text-[11px] font-extrabold text-[#82F5C1]">
                                             {wibClockParts.hhmm}
                                         </div>
-                                        <div className="text-[9px] font-bold text-[#8CE9BE]">
+                                        <div className="text-[9px] font-bold text-[#82F5C1]">
                                             WIB
                                         </div>
                                     </div>
@@ -837,19 +849,27 @@ export default function Index({
                                     type="button"
                                     onClick={() => captureAndSubmit('pulang')}
                                     disabled={submittingMode !== null}
-                                    className="flex items-center justify-between gap-3 rounded-2xl bg-[#0E7452] px-4 py-3.5 text-left text-white shadow-xs hover:bg-[#0A5D41] disabled:opacity-60 transition"
+                                    className="group flex items-center justify-between gap-3 rounded-xl bg-[#006C4A] px-4 py-3 text-left text-white border-2 border-[#005137] shadow-md hover:bg-[#005137] hover:shadow-lg motion-safe:active:scale-[0.98] disabled:opacity-60 cursor-pointer transition-all duration-150"
                                 >
-                                    <div className="flex items-center gap-2.5">
-                                        <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-                                            <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9" />
-                                        </svg>
-                                        <span className="text-xs sm:text-[13px] font-bold leading-snug">
-                                            {submittingMode === 'pulang'
-                                                ? 'Menyimpan Presensi Pulang...'
-                                                : 'Ambil Foto & Absen Pulang'}
+                                    <div className="flex items-center gap-3 min-w-0">
+                                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#82F5C1] text-[#002114] shadow-xs group-hover:scale-105 transition-transform">
+                                            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor">
+                                                <path strokeLinecap="round" strokeLinejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z" />
+                                                <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z" />
+                                            </svg>
                                         </span>
+                                        <div className="min-w-0">
+                                            <span className="block text-xs sm:text-[13.5px] font-extrabold leading-snug text-white">
+                                                {submittingMode === 'pulang'
+                                                    ? 'Menyimpan Foto Pulang...'
+                                                    : 'Potret & Absen Pulang'}
+                                            </span>
+                                            <span className="block text-[10.5px] font-medium text-[#82F5C1]">
+                                                Klik untuk ambil foto pulang
+                                            </span>
+                                        </div>
                                     </div>
-                                    <span className="shrink-0 rounded-xl bg-white/15 px-2.5 py-1 font-mono text-[11px] font-extrabold">
+                                    <span className="shrink-0 rounded-lg bg-[#002114]/40 border border-[#82F5C1]/25 px-2.5 py-1.5 font-mono text-[11px] font-extrabold text-[#82F5C1]">
                                         {wibClockParts.hhmm} WIB
                                     </span>
                                 </button>
@@ -857,9 +877,9 @@ export default function Index({
                                 <button
                                     type="button"
                                     disabled
-                                    className="flex items-center justify-center gap-2.5 rounded-2xl border border-[#E5ECE9] bg-[#F6F9F8] px-4 py-3.5 text-center text-xs font-semibold text-slate-500 cursor-not-allowed"
+                                    className="flex items-center justify-center gap-2.5 rounded-xl border border-[#C5CEE3] bg-[#F5F8FF] px-4 py-3 text-center text-xs font-semibold text-[#3F463F] cursor-not-allowed"
                                 >
-                                    <svg className="w-4 h-4 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" strokeWidth="1.9" stroke="currentColor">
+                                    <svg className="w-4 h-4 text-[#3F463F]/70 shrink-0" fill="none" viewBox="0 0 24 24" strokeWidth="1.9" stroke="currentColor">
                                         <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9" />
                                     </svg>
                                     <span>

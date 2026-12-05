@@ -53,7 +53,7 @@ class JadwalController extends Controller
             }
         }
 
-        $sesi = $request->query('sesi', 'all');
+        $sesi = $request->query('sesi', 'pagi');
         $hari = $request->query('hari', 'all');
 
         $kelasList = Kelas::orderBy('tingkat')->orderBy('nama')->get();

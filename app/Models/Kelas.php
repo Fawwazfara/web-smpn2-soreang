@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Table('kelas')]
-#[Fillable(['nama', 'tingkat', 'tahun_ajaran_id', 'wali_kelas_id'])]
+#[Fillable(['nama', 'tingkat', 'sesi', 'tahun_ajaran_id', 'wali_kelas_id'])]
 class Kelas extends Model
 {
     protected function casts(): array

@@ -60,7 +60,7 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
 
     const [editingVersion, setEditingVersion] = useState(null);
     const [matrixMode, setMatrixMode] = useState('by_day'); // 'by_day' | 'by_class'
-    const [sesiFilter, setSesiFilter] = useState(selectedSesi && selectedSesi !== 'all' ? selectedSesi : 'all');
+    const [sesiFilter, setSesiFilter] = useState(selectedSesi || 'pagi');
     const [hariFilter, setHariFilter] = useState(selectedHari && selectedHari !== 'all' ? String(selectedHari) : 'all');
     const [selectedKelasFilter, setSelectedKelasFilter] = useState('all');
     const [editingCell, setEditingCell] = useState(null);
@@ -486,7 +486,7 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
             if (s.hari !== slot.hari || s.kelas_id !== slot.kelas_id) return false;
             if (!s.durasi || s.durasi <= 1) return false;
             const parentJam = s.jam_pelajaran || s.jamPelajaran || fullJams.find(j => j.id === s.jam_pelajaran_id);
-            if (!parentJam) return false;
+            if (!parentJam || parentJam.sesi !== thisJam.sesi) return false;
             return thisJam.jam_ke > parentJam.jam_ke && thisJam.jam_ke < (parentJam.jam_ke + s.durasi);
         });
         
@@ -511,7 +511,7 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
     }, [slots, jamList, allJamList, isPrimarySlot]);
 
     // Build a set of continuation cells (cells covered by multi-period slots)
-    // Format key: `${hari}-${jam_ke}-${kelas_id}`
+    // Format key: `${hari}-${sesi}-${jam_ke}-${kelas_id}`
     const continuationCells = useMemo(() => {
         const set = new Set();
         const fullJams = (allJamList && allJamList.length > 0) ? allJamList : jamList;
@@ -523,7 +523,7 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
                 if (startJam) {
                     for (let i = 1; i < durasi; i++) {
                         const targetJamKe = startJam.jam_ke + i;
-                        set.add(`${s.hari}-${targetJamKe}-${s.kelas_id}`);
+                        set.add(`${s.hari}-${startJam.sesi}-${targetJamKe}-${s.kelas_id}`);
                     }
                 }
             }
@@ -563,10 +563,15 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
         return [Number(hariFilter)];
     }, [hariFilter]);
 
+    const sesiFilteredKelasList = useMemo(() => {
+        if (sesiFilter === 'all') return kelasList;
+        return kelasList.filter((k) => (k.sesi || 'pagi') === sesiFilter);
+    }, [kelasList, sesiFilter]);
+
     const activeKelasToRender = useMemo(() => {
-        if (selectedKelasFilter === 'all' || !selectedKelasFilter) return kelasList;
-        return kelasList.filter((k) => String(k.id) === String(selectedKelasFilter));
-    }, [kelasList, selectedKelasFilter]);
+        if (selectedKelasFilter === 'all' || !selectedKelasFilter) return sesiFilteredKelasList;
+        return sesiFilteredKelasList.filter((k) => String(k.id) === String(selectedKelasFilter));
+    }, [sesiFilteredKelasList, selectedKelasFilter]);
 
     return (
         <AuthenticatedLayout
@@ -784,14 +789,17 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
                                 <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Sesi</span>
                                 <div className="inline-flex items-center p-1 bg-[#E8EEFF] rounded-xl border border-[#C5CEE3]/60" role="radiogroup" aria-label="Pilih Sesi">
                                     {[
-                                        { value: 'all', label: 'Semua Sesi' },
                                         { value: 'pagi', label: 'Sesi Pagi' },
                                         { value: 'siang', label: 'Sesi Siang' },
+                                        { value: 'all', label: 'Semua Sesi' },
                                     ].map((opt) => (
                                         <button
                                             key={opt.value}
                                             type="button"
-                                            onClick={() => setSesiFilter(opt.value)}
+                                            onClick={() => {
+                                                setSesiFilter(opt.value);
+                                                setSelectedKelasFilter('all');
+                                            }}
                                             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
                                                 sesiFilter === opt.value
                                                     ? 'bg-[#002114] text-white shadow-xs'
@@ -829,8 +837,10 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
                                         className="w-44 rounded-xl border-[#C5CEE3] bg-[#E8EEFF] text-xs font-semibold text-[#111C2D] px-3 py-1.5 focus:border-[#006C4A] focus:ring-[#006C4A]"
                                     >
                                         <option value="all">Semua Kelas</option>
-                                        {kelasList.map((k) => (
-                                            <option key={k.id} value={String(k.id)}>Kelas {k.nama}</option>
+                                        {sesiFilteredKelasList.map((k) => (
+                                            <option key={k.id} value={String(k.id)}>
+                                                Kelas {k.nama}{sesiFilter === 'all' ? ` (${(k.sesi || 'pagi') === 'siang' ? 'Siang' : 'Pagi'})` : ''}
+                                            </option>
                                         ))}
                                     </select>
                                 )}
@@ -917,19 +927,29 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
                                                                 </tr>
                                                             </thead>
                                                             <tbody className="text-xs">
-                                                                {kelasList.length === 0 ? (
+                                                                {sesiFilteredKelasList.length === 0 ? (
                                                                     <tr>
                                                                         <td colSpan={dayJamsWithBreaks.length + 1} className="p-8 text-center text-slate-400">
-                                                                            Belum ada data kelas.
+                                                                            {kelasList.length === 0
+                                                                                ? 'Belum ada data kelas.'
+                                                                                : `Belum ada kelas yang terdaftar pada ${sesiFilter === 'siang' ? 'Sesi Siang' : 'Sesi Pagi'}. Atur sesi kelas di menu Kelas & Rombel.`}
                                                                         </td>
                                                                     </tr>
                                                                 ) : (
-                                                                    kelasList.map((kelas) => (
+                                                                     sesiFilteredKelasList.map((kelas) => {
+                                                                        let skipRemaining = 0;
+
+                                                                        return (
                                                                         <tr key={kelas.id} className="border-b border-[#C5CEE3]/60 hover:bg-slate-50/60">
                                                                             <td className="p-3 font-bold text-[#111C2D] bg-[#F5F8FF] sticky left-0 z-20 border-r-2 border-emerald-500/25 whitespace-nowrap">
                                                                                 Kelas {kelas.nama}
                                                                             </td>
-                                                                            {dayJamsWithBreaks.map((jam) => {
+                                                                            {dayJamsWithBreaks.map((jam, jamIdx) => {
+                                                                                if (skipRemaining > 0) {
+                                                                                    skipRemaining -= 1;
+                                                                                    return null;
+                                                                                }
+
                                                                                 if (jam.isBreak) {
                                                                                     return (
                                                                                         <td
@@ -946,10 +966,26 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
                                                                                 const slot = findSlotForJam(hari, jam, kelas.id);
                                                                                 const specialType = slot ? isSpecialSlot(slot) : null;
                                                                                 const jamId = jam.id;
+                                                                                const durasi = slot ? (slot.durasi || 1) : 1;
+
+                                                                                let colSpan = 1;
+                                                                                let endTime = jam.selesai?.slice(0, 5);
+                                                                                if (slot && durasi > 1) {
+                                                                                    for (let k = 1; k < durasi; k++) {
+                                                                                        const nextJam = dayJamsWithBreaks[jamIdx + k];
+                                                                                        if (!nextJam || nextJam.isBreak || nextJam.sesi !== jam.sesi || nextJam.jam_ke !== jam.jam_ke + k) {
+                                                                                            break;
+                                                                                        }
+                                                                                        colSpan += 1;
+                                                                                        endTime = nextJam.selesai?.slice(0, 5) || endTime;
+                                                                                    }
+                                                                                    skipRemaining = colSpan - 1;
+                                                                                }
 
                                                                                 return (
                                                                                     <td
-                                                                                        key={jam.id || jam.jam_ke}
+                                                                                        key={jam.id || `${jam.sesi}-${jam.jam_ke}`}
+                                                                                        colSpan={colSpan}
                                                                                         className="p-1.5 border border-[#C5CEE3]/60 align-top"
                                                                                     >
                                                                                         {slot ? (
@@ -962,9 +998,16 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
                                                                                                 }`}
                                                                                             >
                                                                                                 <div className="flex items-start justify-between gap-1">
-                                                                                                    <span className="font-bold text-[#143823] leading-tight line-clamp-1">
-                                                                                                        {slot.mapel?.nama || 'Mapel'}
-                                                                                                    </span>
+                                                                                                    <div className="flex items-center gap-1.5 min-w-0">
+                                                                                                        <span className="font-bold text-[#143823] leading-tight line-clamp-1">
+                                                                                                            {slot.mapel?.nama || 'Mapel'}
+                                                                                                        </span>
+                                                                                                        {durasi > 1 && (
+                                                                                                            <span className="px-1.5 py-0.5 rounded-full bg-[#143823] text-[9.5px] font-bold text-[#82F5C1] shrink-0">
+                                                                                                                {durasi} JP
+                                                                                                            </span>
+                                                                                                        )}
+                                                                                                    </div>
                                                                                                     {selectedVersion.status !== 'arsip' && (
                                                                                                         <button
                                                                                                             type="button"
@@ -979,8 +1022,15 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
                                                                                                         </button>
                                                                                                     )}
                                                                                                 </div>
-                                                                                                <div className="mt-1 text-[10.5px] text-[#3F463F] truncate">
-                                                                                                    {slot.guru?.nama || 'Belum ada guru'}
+                                                                                                <div className="mt-1 flex items-center justify-between gap-2 text-[10.5px] text-[#3F463F]">
+                                                                                                    <span className="truncate">
+                                                                                                        {slot.guru?.nama || 'Belum ada guru'}
+                                                                                                    </span>
+                                                                                                    {durasi > 1 && (
+                                                                                                        <span className="text-[9.5px] font-mono text-slate-500 shrink-0">
+                                                                                                            {jam.mulai?.slice(0, 5)}–{endTime}
+                                                                                                        </span>
+                                                                                                    )}
                                                                                                 </div>
                                                                                             </div>
                                                                                         ) : (
@@ -997,7 +1047,8 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
                                                                                 );
                                                                             })}
                                                                         </tr>
-                                                                    ))
+                                                                        );
+                                                                    })
                                                                 )}
                                                             </tbody>
                                                         </table>
@@ -1009,25 +1060,49 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
                                 }
 
                                 // matrixMode === 'by_class'
-                                const classRowsWithBreaks = activeSesis.flatMap((sKey) => {
-                                    const byJamKe = new Map();
-                                    fullJams
-                                        .filter((j) => j.sesi === sKey)
-                                        .forEach((j) => {
-                                            if (!byJamKe.has(j.jam_ke)) {
-                                                byJamKe.set(j.jam_ke, j);
-                                            }
-                                        });
-                                    const uniqueJams = Array.from(byJamKe.values()).sort((a, b) => a.jam_ke - b.jam_ke);
-                                    return buildJamsWithBreaks(uniqueJams, sKey);
-                                });
+                                if (activeKelasToRender.length === 0) {
+                                    return (
+                                        <div className="p-8 text-center text-xs text-slate-400 rounded-2xl border border-[#C5CEE3]/80">
+                                            {kelasList.length === 0
+                                                ? 'Belum ada data kelas.'
+                                                : `Belum ada kelas yang terdaftar pada ${sesiFilter === 'siang' ? 'Sesi Siang' : 'Sesi Pagi'}. Atur sesi kelas di menu Kelas & Rombel.`}
+                                        </div>
+                                    );
+                                }
 
-                                return activeKelasToRender.map((kelas) => (
+                                return activeKelasToRender.map((kelas) => {
+                                    const kelasSesi = kelas.sesi || 'pagi';
+                                    const targetSesis = sesiFilter === 'all' ? [kelasSesi] : [sesiFilter];
+                                    const classRowsWithBreaks = targetSesis.flatMap((sKey) => {
+                                        const byJamKe = new Map();
+                                        fullJams
+                                            .filter((j) => j.sesi === sKey)
+                                            .forEach((j) => {
+                                                if (!byJamKe.has(j.jam_ke)) {
+                                                    byJamKe.set(j.jam_ke, j);
+                                                }
+                                            });
+                                        const uniqueJams = Array.from(byJamKe.values()).sort((a, b) => a.jam_ke - b.jam_ke);
+                                        return buildJamsWithBreaks(uniqueJams, sKey);
+                                    });
+
+                                    return (
                                     <div key={kelas.id} className="rounded-2xl border border-[#C5CEE3]/80 overflow-hidden">
                                         <div className="px-4 py-2.5 bg-[#F5F8FF] border-b border-[#C5CEE3]/70 flex items-center justify-between">
-                                            <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#143823]">
-                                                Kelas {kelas.nama}
-                                            </h3>
+                                            <div className="flex items-center gap-2">
+                                                <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#143823]">
+                                                    Kelas {kelas.nama}
+                                                </h3>
+                                                <span
+                                                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                                                        kelasSesi === 'siang'
+                                                            ? 'bg-amber-100 text-amber-800'
+                                                            : 'bg-[#E3F5EC] text-[#006C4A]'
+                                                    }`}
+                                                >
+                                                    {kelasSesi === 'siang' ? 'Sesi Siang' : 'Sesi Pagi'}
+                                                </span>
+                                            </div>
                                             <span className="text-[11px] text-slate-500">
                                                 Senin – Jumat
                                             </span>
@@ -1041,8 +1116,8 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
                                                 <table className="w-full h-px text-left border-collapse">
                                                     <thead>
                                                         <tr className="bg-[#E8EEFF] text-[#111C2D] text-xs font-bold border-b border-[#C5CEE3]">
-                                                            <th className="p-3.5 text-center w-24 sticky left-0 z-20 bg-[#E8EEFF] border-r border-[#C5CEE3]/70">Jam Ke</th>
-                                                            <th className="p-3.5 w-28 sticky left-24 z-10 bg-[#E8EEFF] border-r-2 border-emerald-500/25">Waktu</th>
+                                                            <th className="py-3 px-2 text-center w-[72px] min-w-[72px] sticky left-0 z-20 bg-[#E8EEFF] border-r border-[#C5CEE3]/70 whitespace-nowrap">Jam Ke</th>
+                                                            <th className="py-3 px-2.5 w-[108px] min-w-[108px] sticky left-[72px] z-20 bg-[#E8EEFF] border-r-2 border-emerald-500/25 whitespace-nowrap">Waktu</th>
                                                             {[1, 2, 3, 4, 5].map((hari) => (
                                                                 <th key={hari} className="p-3.5 text-center min-w-[160px] border-l border-[#C5CEE3]/60">
                                                                     {HARI_NAMES[hari]}
@@ -1054,7 +1129,7 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
                                                         {classRowsWithBreaks.map((jam) => {
                                                             return (
                                                                 <tr key={`${jam.sesi}-${jam.jam_ke}`} className="border-b border-[#C5CEE3]/60 hover:bg-slate-50/80">
-                                                                    <td className="p-2.5 text-center font-bold text-slate-700 bg-slate-50/80 sticky left-0 z-20 w-24 border-r border-[#C5CEE3]/70">
+                                                                    <td className="py-2.5 px-2 text-center font-bold text-slate-700 bg-[#F5F8FF] sticky left-0 z-20 w-[72px] min-w-[72px] border-r border-[#C5CEE3]/70 whitespace-nowrap">
                                                                         <div>Jam ke-{jam.jam_ke}</div>
                                                                         {sesiFilter === 'all' && (
                                                                             <span className="text-[9px] font-bold uppercase text-[#006C4A]">
@@ -1062,7 +1137,7 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
                                                                             </span>
                                                                         )}
                                                                     </td>
-                                                                    <td className="p-2.5 text-slate-500 font-mono text-[11px] bg-slate-50/80 sticky left-24 z-10 w-28 border-r-2 border-emerald-500/25">
+                                                                    <td className="py-2.5 px-2.5 text-slate-600 font-mono text-[11px] bg-[#F5F8FF] sticky left-[72px] z-20 w-[108px] min-w-[108px] border-r-2 border-emerald-500/25 whitespace-nowrap">
                                                                         {jam.mulai?.slice(0, 5)} - {jam.selesai?.slice(0, 5)}
                                                                     </td>
                                                                     {[1, 2, 3, 4, 5].map((hari) => {
@@ -1087,7 +1162,7 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
                                                                         }
 
                                                                         const slot = currentJam ? findSlotForJam(hari, currentJam, kelas.id) : null;
-                                                                        const isContinuation = continuationCells.has(`${hari}-${jam.jam_ke}-${kelas.id}`);
+                                                                        const isContinuation = continuationCells.has(`${hari}-${jam.sesi}-${jam.jam_ke}-${kelas.id}`);
                                                                         const specialType = slot ? isSpecialSlot(slot) : null;
                                                                         const isPrimary = slot ? isPrimarySlot(slot) : false;
 
@@ -1158,7 +1233,8 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
                                             </div>
                                         )}
                                     </div>
-                                ));
+                                    );
+                                });
                             })()}
                         </div>
                     </div>
@@ -1964,7 +2040,7 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
                                         min="1"
                                         max="15"
                                         value={jamGenForm.data.jumlah_jam}
-                                        onChange={(e) => jamGenForm.setData('jumlah_jam', Number(e.target.value))}
+                                        onChange={(e) => jamGenForm.setData('jumlah_jam', e.target.value)}
                                         className="mt-1 block w-full text-xs"
                                         required
                                     />
@@ -1978,7 +2054,7 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
                                         min="15"
                                         max="120"
                                         value={jamGenForm.data.durasi_menit}
-                                        onChange={(e) => jamGenForm.setData('durasi_menit', Number(e.target.value))}
+                                        onChange={(e) => jamGenForm.setData('durasi_menit', e.target.value)}
                                         className="mt-1 block w-full text-xs"
                                         required
                                     />
@@ -2006,7 +2082,7 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
                                                 min="1"
                                                 max="14"
                                                 value={jamGenForm.data.istirahat_setelah_jam}
-                                                onChange={(e) => jamGenForm.setData('istirahat_setelah_jam', Number(e.target.value))}
+                                                onChange={(e) => jamGenForm.setData('istirahat_setelah_jam', e.target.value)}
                                                 className="mt-1 block w-full text-xs"
                                             />
                                         </div>
@@ -2018,7 +2094,7 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
                                                 min="5"
                                                 max="60"
                                                 value={jamGenForm.data.durasi_istirahat}
-                                                onChange={(e) => jamGenForm.setData('durasi_istirahat', Number(e.target.value))}
+                                                onChange={(e) => jamGenForm.setData('durasi_istirahat', e.target.value)}
                                                 className="mt-1 block w-full text-xs"
                                             />
                                         </div>

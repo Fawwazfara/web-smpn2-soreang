@@ -32,11 +32,20 @@ Route::get('/kontak', [LandingPageController::class, 'kontak'])->name('kontak');
 // T13 — Konfirmasi Orang Tua (Link Token Publik Tanpa Login)
 Route::middleware('throttle:60,1')->get('/konfirmasi/{token}', [KonfirmasiOrtuController::class, 'show'])->name('konfirmasi.show');
 Route::middleware('throttle:15,1')->post('/konfirmasi/{token}', [KonfirmasiOrtuController::class, 'store'])->name('konfirmasi.store');
-Route::get('/bukti-absen/{path}', function (string $path) {
-    $cleanPath = ltrim(str_replace(['..', '\\'], ['', '/'], $path), '/');
-    if (! str_starts_with($cleanPath, 'bukti_absen/')) {
-        $cleanPath = 'bukti_absen/'.$cleanPath;
+Route::middleware('throttle:60,1')->get('/bukti-absen/{path}', function (string $path) {
+    $decoded = str_replace('\\', '/', rawurldecode($path));
+    $segments = array_values(array_filter(explode('/', $decoded), fn (string $s) => $s !== '' && $s !== '.'));
+
+    if (empty($segments) || in_array('..', $segments, true)) {
+        abort(404, 'Berkas bukti tidak ditemukan.');
     }
+
+    if ($segments[0] !== 'bukti_absen') {
+        array_unshift($segments, 'bukti_absen');
+    }
+
+    $cleanPath = implode('/', $segments);
+
     if (! \Illuminate\Support\Facades\Storage::disk('public')->exists($cleanPath)) {
         abort(404, 'Berkas bukti tidak ditemukan.');
     }
@@ -118,6 +127,8 @@ Route::middleware(['auth', 'admin'])->group(function () {
     Route::delete('/time-slots/{jamPelajaran}', [JamPelajaranController::class, 'destroy'])->name('time-slots.destroy');
 
     Route::get('/admin/siswa', [SiswaController::class, 'index'])->name('admin.siswa.index');
+    Route::get('/admin/siswa/export', [SiswaController::class, 'export'])->name('admin.siswa.export');
+    Route::get('/admin/siswa/template', [SiswaController::class, 'template'])->name('admin.siswa.template');
     Route::post('/admin/siswa', [SiswaController::class, 'store'])->name('admin.siswa.store');
     Route::patch('/admin/siswa/{siswa}', [SiswaController::class, 'update'])->name('admin.siswa.update');
     Route::patch('/admin/siswa/{siswa}/toggle-status', [SiswaController::class, 'toggleStatus'])->name('admin.siswa.toggle-status');

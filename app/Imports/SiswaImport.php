@@ -33,8 +33,12 @@ class SiswaImport implements SkipsEmptyRows, ToCollection, WithHeadingRow
 
         foreach ($kelases as $kelas) {
             $key = $this->normalizeKey($kelas->nama);
+            $compactKey = $this->compactKelasKey($kelas->nama);
             if (! isset($this->kelasMap[$key]) || $kelas->tahunAjaran?->aktif) {
                 $this->kelasMap[$key] = $kelas->id;
+            }
+            if ($compactKey !== '' && (! isset($this->kelasMap[$compactKey]) || $kelas->tahunAjaran?->aktif)) {
+                $this->kelasMap[$compactKey] = $kelas->id;
             }
         }
 
@@ -174,6 +178,15 @@ class SiswaImport implements SkipsEmptyRows, ToCollection, WithHeadingRow
         return preg_replace('/\s+/', ' ', mb_strtolower(trim($value))) ?? '';
     }
 
+    private function compactKelasKey(string $value): string
+    {
+        $normalized = mb_strtolower(trim($value));
+        $normalized = preg_replace('/^(viii|vii|ix|9|8|7)[\s\-_.]*/', '$1', $normalized) ?? $normalized;
+        $normalized = str_replace(['vii', 'viii', 'ix'], ['7', '8', '9'], $normalized);
+
+        return preg_replace('/[\s\-_.]+/', '', $normalized) ?? '';
+    }
+
     /**
      * @return array{0: ?string, 1: ?string}
      */
@@ -230,11 +243,14 @@ class SiswaImport implements SkipsEmptyRows, ToCollection, WithHeadingRow
     {
         if ($kelasRaw !== '') {
             $key = $this->normalizeKey($kelasRaw);
-            if (! isset($this->kelasMap[$key])) {
+            $compactKey = $this->compactKelasKey($kelasRaw);
+            $matchedId = $this->kelasMap[$key] ?? $this->kelasMap[$compactKey] ?? null;
+
+            if ($matchedId === null) {
                 return [null, "Kelas '{$kelasRaw}' tidak ditemukan di master data kelas."];
             }
 
-            return [$this->kelasMap[$key], null];
+            return [$matchedId, null];
         }
 
         if ($this->defaultKelasId !== null) {

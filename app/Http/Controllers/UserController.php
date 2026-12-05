@@ -69,9 +69,10 @@ class UserController extends Controller
         $data['jenis_pegawai'] = $data['role'] === 'guru' ? $data['jenis_pegawai'] : null;
         $data['no_wa'] = $data['role'] === 'guru_piket' ? $data['no_wa'] : null;
 
-        User::create($data);
+        $createdUser = User::create($data);
 
-        return redirect()->route('users.index');
+        return redirect()->route('users.index')
+            ->with('success', "Akun {$createdUser->nama} berhasil ditambahkan.");
     }
 
     /**
@@ -95,7 +96,8 @@ class UserController extends Controller
 
         $user->update($data);
 
-        return redirect()->route('users.index');
+        return redirect()->route('users.index')
+            ->with('success', "Data akun {$user->nama} berhasil diperbarui.");
     }
 
     /**
@@ -112,8 +114,10 @@ class UserController extends Controller
         }
 
         $user->update(['aktif' => ! $user->aktif]);
+        $statusText = $user->aktif ? 'diaktifkan' : 'dinonaktifkan';
 
-        return redirect()->route('users.index');
+        return redirect()->route('users.index')
+            ->with('success', "Akun {$user->nama} berhasil {$statusText}.");
     }
 
     /**
@@ -131,7 +135,8 @@ class UserController extends Controller
 
         $user->update(['aktif' => false]);
 
-        return redirect()->route('users.index');
+        return redirect()->route('users.index')
+            ->with('success', "Akun {$user->nama} berhasil dinonaktifkan.");
     }
 
     /**

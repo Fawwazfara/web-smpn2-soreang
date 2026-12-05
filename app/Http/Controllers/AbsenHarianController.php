@@ -298,7 +298,12 @@ class AbsenHarianController extends Controller
             $capture['extension']
         );
 
-        Storage::disk('public')->put($fotoPath, $capture['binary']);
+        $stored = Storage::disk('public')->put($fotoPath, $capture['binary']);
+        if ($stored === false) {
+            throw ValidationException::withMessages([
+                'foto_capture' => 'Gagal menyimpan file foto ke server. Periksa izin tulis folder storage/app/public.',
+            ]);
+        }
 
         $appTz = config('app.timezone', 'UTC');
         $waktuAmbil = Carbon::parse((string) $request->validated('waktu_ambil'))->setTimezone($appTz);
@@ -389,7 +394,12 @@ class AbsenHarianController extends Controller
             $capture['extension']
         );
 
-        Storage::disk('public')->put($fotoPulangPath, $capture['binary']);
+        $storedPulang = Storage::disk('public')->put($fotoPulangPath, $capture['binary']);
+        if ($storedPulang === false) {
+            throw ValidationException::withMessages([
+                'foto_capture' => 'Gagal menyimpan file foto pulang ke server. Periksa izin tulis folder storage/app/public.',
+            ]);
+        }
 
         $absen->update([
             'waktu_pulang' => $now->copy()->setTimezone(config('app.timezone', 'UTC')),

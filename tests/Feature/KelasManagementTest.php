@@ -180,4 +180,40 @@ class KelasManagementTest extends TestCase
 
         $this->assertDatabaseHas('kelas', ['id' => $kelas->id]);
     }
+
+    public function test_admin_can_assign_and_update_kelas_sesi(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $tahunAjaran = $this->tahunAjaran();
+
+        $this->actingAs($admin)->post('/kelas', [
+            'nama' => '7Y',
+            'tingkat' => 7,
+            'sesi' => 'pagi',
+            'tahun_ajaran_id' => $tahunAjaran->id,
+        ])->assertRedirect(route('kelas.index', [
+            'tahun_ajaran_id' => $tahunAjaran->id,
+        ]));
+
+        $kelas = Kelas::where('nama', '7Y')->firstOrFail();
+        $this->assertEquals('pagi', $kelas->sesi);
+
+        $this->actingAs($admin)->patch("/kelas/{$kelas->id}", [
+            'nama' => '7Y',
+            'tingkat' => 7,
+            'sesi' => 'siang',
+            'tahun_ajaran_id' => $tahunAjaran->id,
+        ])->assertRedirect(route('kelas.index', [
+            'tahun_ajaran_id' => $tahunAjaran->id,
+        ]));
+
+        $this->assertEquals('siang', $kelas->refresh()->sesi);
+
+        $this->actingAs($admin)->patch("/kelas/{$kelas->id}", [
+            'nama' => '7Y',
+            'tingkat' => 7,
+            'sesi' => 'malam',
+            'tahun_ajaran_id' => $tahunAjaran->id,
+        ])->assertSessionHasErrors('sesi');
+    }
 }

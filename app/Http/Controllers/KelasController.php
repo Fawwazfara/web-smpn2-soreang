@@ -33,7 +33,7 @@ class KelasController extends Controller
                 ->when($tahunAjaranId, fn ($query) => $query->where('tahun_ajaran_id', $tahunAjaranId))
                 ->orderBy('tingkat')
                 ->orderBy('nama')
-                ->get(['id', 'nama', 'tingkat', 'tahun_ajaran_id', 'wali_kelas_id']),
+                ->get(['id', 'nama', 'tingkat', 'sesi', 'tahun_ajaran_id', 'wali_kelas_id']),
             'tahunAjaran' => TahunAjaran::query()
                 ->orderByDesc('tanggal_mulai')
                 ->get(['id', 'nama', 'semester', 'aktif']),
@@ -55,7 +55,7 @@ class KelasController extends Controller
 
         return redirect()->route('kelas.index', [
             'tahun_ajaran_id' => $kelas->tahun_ajaran_id,
-        ]);
+        ])->with('success', "Kelas {$kelas->nama} berhasil ditambahkan.");
     }
 
     /**
@@ -67,7 +67,7 @@ class KelasController extends Controller
 
         return redirect()->route('kelas.index', [
             'tahun_ajaran_id' => $kelas->tahun_ajaran_id,
-        ]);
+        ])->with('success', "Data kelas {$kelas->nama} berhasil diperbarui.");
     }
 
     /**
@@ -76,6 +76,7 @@ class KelasController extends Controller
     public function destroy(Kelas $kelas): RedirectResponse
     {
         $tahunAjaranId = $kelas->tahun_ajaran_id;
+        $namaKelas = $kelas->nama;
 
         if ($kelas->siswa()->exists() || $kelas->jadwalSlot()->exists() || $kelas->sesi()->exists()) {
             throw ValidationException::withMessages([
@@ -87,6 +88,6 @@ class KelasController extends Controller
 
         return redirect()->route('kelas.index', [
             'tahun_ajaran_id' => $tahunAjaranId,
-        ]);
+        ])->with('success', "Kelas {$namaKelas} berhasil dihapus.");
     }
 }

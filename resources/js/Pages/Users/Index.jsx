@@ -110,13 +110,15 @@ export default function Index({ users = [], filters = {}, counts = {} }) {
         const actionText = user.aktif ? 'menonaktifkan' : 'mengaktifkan kembali';
         if (confirm(`Apakah Anda yakin ingin ${actionText} akun "${user.nama}"?`)) {
             if (user.aktif) {
-                router.delete(route('users.destroy', user.id), {
-                    preserveScroll: true,
-                });
+                router.post(
+                    route('users.destroy', user.id),
+                    { _method: 'DELETE' },
+                    { preserveScroll: true }
+                );
             } else {
-                router.patch(
+                router.post(
                     route('users.toggle-status', user.id),
-                    {},
+                    { _method: 'PATCH' },
                     { preserveScroll: true }
                 );
             }

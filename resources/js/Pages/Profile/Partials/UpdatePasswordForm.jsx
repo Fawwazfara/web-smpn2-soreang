@@ -112,16 +112,25 @@ export default function UpdatePasswordForm({ className = '' }) {
                         autoComplete="new-password"
                     />
 
-                    <div className="mt-2.5 grid grid-cols-1 sm:grid-cols-3 gap-2 text-[12px]">
-                        <div className={`rounded-lg px-2.5 py-1.5 border ${hasMinLength ? 'bg-[#82F5C1]/35 border-[#006C4A]/30 text-[#002114] font-semibold' : 'bg-[#F5F8FF] border-[#C5CEE3] text-[#3F463F]'}`}>
-                            {hasMinLength ? '✓' : '○'} Minimal 8 karakter
-                        </div>
-                        <div className={`rounded-lg px-2.5 py-1.5 border ${hasMixedCase ? 'bg-[#82F5C1]/35 border-[#006C4A]/30 text-[#002114] font-semibold' : 'bg-[#F5F8FF] border-[#C5CEE3] text-[#3F463F]'}`}>
-                            {hasMixedCase ? '✓' : '○'} Huruf besar &amp; kecil
-                        </div>
-                        <div className={`rounded-lg px-2.5 py-1.5 border ${hasNumber ? 'bg-[#82F5C1]/35 border-[#006C4A]/30 text-[#002114] font-semibold' : 'bg-[#F5F8FF] border-[#C5CEE3] text-[#3F463F]'}`}>
-                            {hasNumber ? '✓' : '○'} Minimal 1 angka
-                        </div>
+                    <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12px]">
+                        <span className={`inline-flex items-center gap-1.5 ${hasMinLength ? 'text-[#006C4A] font-bold' : 'text-[#111C2D]/80 font-medium'}`}>
+                            <span className={`inline-flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-bold ${hasMinLength ? 'bg-[#006C4A] text-white' : 'bg-[#C5CEE3]/70 text-[#111C2D]'}`}>
+                                {hasMinLength ? '✓' : '•'}
+                            </span>
+                            Minimal 8 karakter
+                        </span>
+                        <span className={`inline-flex items-center gap-1.5 ${hasMixedCase ? 'text-[#006C4A] font-bold' : 'text-[#111C2D]/80 font-medium'}`}>
+                            <span className={`inline-flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-bold ${hasMixedCase ? 'bg-[#006C4A] text-white' : 'bg-[#C5CEE3]/70 text-[#111C2D]'}`}>
+                                {hasMixedCase ? '✓' : '•'}
+                            </span>
+                            Huruf besar &amp; kecil
+                        </span>
+                        <span className={`inline-flex items-center gap-1.5 ${hasNumber ? 'text-[#006C4A] font-bold' : 'text-[#111C2D]/80 font-medium'}`}>
+                            <span className={`inline-flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-bold ${hasNumber ? 'bg-[#006C4A] text-white' : 'bg-[#C5CEE3]/70 text-[#111C2D]'}`}>
+                                {hasNumber ? '✓' : '•'}
+                            </span>
+                            Minimal 1 angka
+                        </span>
                     </div>
 
                     <InputError message={errors.password} className="mt-2" />

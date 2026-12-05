@@ -361,5 +361,49 @@ class SiswaManagementTest extends TestCase
         $this->assertNull($siswa->refresh()->foto);
         $this->assertFileDoesNotExist($oldPath);
     }
+
+    public function test_admin_can_export_siswa_and_download_import_template(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $ta = $this->tahunAjaran();
+        $kelas = $this->kelas($ta);
+
+        Siswa::create([
+            'nis' => '24250300',
+            'nama' => 'Siswa Export Test',
+            'jenis_kelamin' => 'L',
+            'kelas_id' => $kelas->id,
+            'aktif' => true,
+        ]);
+
+        $exportResponse = $this->actingAs($admin)->get(route('admin.siswa.export'));
+        $exportResponse->assertStatus(200);
+        $exportResponse->assertHeader('content-disposition');
+
+        $templateResponse = $this->actingAs($admin)->get(route('admin.siswa.template'));
+        $templateResponse->assertStatus(200);
+    }
+
+    public function test_admin_can_delete_siswa_via_post_method_override(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $kelas = $this->kelas($this->tahunAjaran());
+
+        $siswa = Siswa::create([
+            'nis' => '24250301',
+            'nama' => 'Siswa Hapus Method Override',
+            'jenis_kelamin' => 'P',
+            'kelas_id' => $kelas->id,
+            'aktif' => true,
+        ]);
+
+        $response = $this->actingAs($admin)->post(route('admin.siswa.destroy', $siswa->id), [
+            '_method' => 'DELETE',
+        ]);
+
+        $response->assertRedirect(route('admin.siswa.index'));
+        $response->assertSessionHas('success');
+        $this->assertDatabaseMissing('siswa', ['id' => $siswa->id]);
+    }
 }
 

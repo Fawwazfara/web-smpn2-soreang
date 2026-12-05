@@ -193,14 +193,42 @@ const SIDEBAR_ICONS = {
 };
 
 export default function AuthenticatedLayout({ header, children }) {
-    const { auth, tahunAjaranAktif } = usePage().props;
+    const { auth, tahunAjaranAktif, flash } = usePage().props;
     const user = auth.user;
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const [topSearch, setTopSearch] = useState('');
     const [now, setNow] = useState(() => new Date());
+    const [navigatingRoute, setNavigatingRoute] = useState(null);
+    const [globalToast, setGlobalToast] = useState(null);
     const searchInputRef = useRef(null);
 
     const isOperationalRole = user.role === 'guru' || user.role === 'guru_piket';
+
+    useEffect(() => {
+        const removeFinish = router.on('finish', () => setNavigatingRoute(null));
+        const removeException = router.on('exception', () => setNavigatingRoute(null));
+        return () => {
+            removeFinish();
+            removeException();
+        };
+    }, []);
+
+    useEffect(() => {
+        const successMsg = flash?.success || flash?.message || flash?.status;
+        const errorMsg = flash?.error;
+
+        if (errorMsg) {
+            setGlobalToast({ id: Date.now(), type: 'error', message: errorMsg });
+        } else if (successMsg) {
+            setGlobalToast({ id: Date.now(), type: 'success', message: successMsg });
+        }
+    }, [flash?.success, flash?.message, flash?.status, flash?.error]);
+
+    useEffect(() => {
+        if (!globalToast) return;
+        const timer = setTimeout(() => setGlobalToast(null), 4000);
+        return () => clearTimeout(timer);
+    }, [globalToast]);
 
     useEffect(() => {
         const timer = setInterval(() => setNow(new Date()), 30000);
@@ -322,7 +350,11 @@ export default function AuthenticatedLayout({ header, children }) {
                                 <Link
                                     key={iIdx}
                                     href={route(item.route, item.routeParams ?? {})}
-                                    onClick={() => setSidebarOpen(false)}
+                                    prefetch="hover"
+                                    onClick={() => {
+                                        setNavigatingRoute(item.route);
+                                        setSidebarOpen(false);
+                                    }}
                                     aria-current={active ? 'page' : undefined}
                                     className={`group flex items-center justify-between px-3 py-2.5 text-[13px] rounded-xl transition-[transform,background-color,color] duration-150 ease-out motion-safe:active:scale-[0.98] ${
                                         active
@@ -685,6 +717,65 @@ export default function AuthenticatedLayout({ header, children }) {
                     </div>
                 )}
 
+                {/* Global Animated Toast Alert */}
+                {globalToast && (
+                    <div
+                        key={globalToast.id}
+                        role="status"
+                        aria-live="polite"
+                        className={`ui-toast-enter fixed top-[90px] right-4 sm:right-6 z-50 max-w-sm w-[calc(100vw-2rem)] sm:w-auto overflow-hidden rounded-2xl border shadow-lg print:hidden ${
+                            globalToast.type === 'error'
+                                ? 'bg-[#FFF5F5] border-[#C41E1E]/35 text-[#93000a]'
+                                : 'bg-[#F5F8FF] border-[#006C4A]/35 text-[#002114]'
+                        }`}
+                    >
+                        <div className="flex items-start gap-3 px-4 py-3">
+                            <span
+                                className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${
+                                    globalToast.type === 'error'
+                                        ? 'bg-[#C41E1E] text-white'
+                                        : 'bg-[#006C4A] text-[#82F5C1]'
+                                }`}
+                            >
+                                {globalToast.type === 'error' ? (
+                                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2.4" stroke="currentColor">
+                                        <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9.303 3.376a9 9 0 11-18.606 0 9 9 0 0118.606 0zM12 15.75h.007v.008H12v-.008z" />
+                                    </svg>
+                                ) : (
+                                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2.4" stroke="currentColor">
+                                        <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                                    </svg>
+                                )}
+                            </span>
+                            <div className="min-w-0 flex-1">
+                                <p className="text-[11px] font-extrabold uppercase tracking-wider opacity-75">
+                                    {globalToast.type === 'error' ? 'Perhatian' : 'Berhasil'}
+                                </p>
+                                <p className="text-xs font-bold leading-snug mt-0.5">
+                                    {globalToast.message}
+                                </p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setGlobalToast(null)}
+                                className="rounded-lg p-1 opacity-60 hover:opacity-100 transition cursor-pointer"
+                                aria-label="Tutup notifikasi"
+                            >
+                                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
+                                    <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                                </svg>
+                            </button>
+                        </div>
+                        <div className="h-1 w-full bg-black/5">
+                            <div
+                                className={`ui-toast-bar h-full ${
+                                    globalToast.type === 'error' ? 'bg-[#C41E1E]' : 'bg-[#006C4A]'
+                                }`}
+                            />
+                        </div>
+                    </div>
+                )}
+
                 {/* Main Canvas */}
                 <main className="flex-1 px-4 pt-3 pb-24 sm:px-6 lg:px-7 lg:pb-8 print:p-0">
                     {children}
@@ -694,10 +785,12 @@ export default function AuthenticatedLayout({ header, children }) {
                 {mobileQuickLinks.length > 0 && (
                     <nav
                         aria-label="Navigasi Cepat Mobile"
-                        className="lg:hidden fixed bottom-3 inset-x-4 z-30 flex items-center justify-around rounded-full border border-[#C5CEE3] bg-[#E8EEFF] px-2 py-1.5 shadow-border print:hidden"
+                        className="lg:hidden fixed bottom-3 inset-x-4 z-40 flex items-center justify-around rounded-full border border-[#C5CEE3] bg-[#E8EEFF] px-2 py-1.5 shadow-border print:hidden"
                     >
                         {mobileQuickLinks.map((item, idx) => {
-                            const active = isRouteActive(item);
+                            const active = navigatingRoute
+                                ? navigatingRoute === item.route
+                                : isRouteActive(item);
                             const Icon =
                                 (typeof item.icon === 'string'
                                     ? SIDEBAR_ICONS[item.icon]
@@ -707,10 +800,12 @@ export default function AuthenticatedLayout({ header, children }) {
                                 <Link
                                     key={idx}
                                     href={route(item.route, item.routeParams ?? {})}
+                                    prefetch="hover"
+                                    onClick={() => setNavigatingRoute(item.route)}
                                     aria-label={item.label}
                                     title={item.label}
                                     aria-current={active ? 'page' : undefined}
-                                    className={`flex h-10 w-10 items-center justify-center rounded-full transition-[transform,background-color,color] duration-150 ease-out motion-safe:active:scale-[0.96] ${
+                                    className={`flex h-10 w-10 items-center justify-center rounded-full transition-colors duration-100 ease-out active:scale-95 ${
                                         active
                                             ? 'bg-[#002114] text-white'
                                             : 'text-[#111C2D] hover:bg-[#CFD9F0]/60'

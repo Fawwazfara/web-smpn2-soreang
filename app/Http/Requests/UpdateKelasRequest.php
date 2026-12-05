@@ -15,6 +15,15 @@ class UpdateKelasRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        $kelas = $this->route('kelas');
+
+        $this->merge([
+            'sesi' => $this->input('sesi') ?: ($kelas?->sesi ?? 'pagi'),
+        ]);
+    }
+
     /**
      * Get the validation rules that apply to the request.
      *
@@ -34,6 +43,7 @@ class UpdateKelasRequest extends FormRequest
                     ->ignore($kelas?->id),
             ],
             'tingkat' => ['required', 'integer', 'min:1'],
+            'sesi' => ['required', 'string', Rule::in(['pagi', 'siang'])],
             'tahun_ajaran_id' => ['required', 'integer', Rule::exists('tahun_ajaran', 'id')],
             'wali_kelas_id' => [
                 'nullable',

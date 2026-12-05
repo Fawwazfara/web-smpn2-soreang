@@ -169,5 +169,27 @@ class SiswaImportTest extends TestCase
             ->post(route('admin.siswa.import'), ['file' => $file])
             ->assertForbidden();
     }
+
+    public function test_import_matches_compact_and_roman_kelas_names(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $ta = $this->createTahunAjaran();
+        $kelasViiA = Kelas::create(['nama' => 'VII-A', 'tingkat' => 7, 'tahun_ajaran_id' => $ta->id]);
+
+        $file = $this->makeXlsxUpload([
+            ['NIS', 'NAMA', 'JENIS_KELAMIN', 'NO_HP_ORTU', 'KELAS'],
+            ['2425020', 'Budi Santoso', 'L', '081234567895', '7A'],
+        ]);
+
+        $this->actingAs($admin)
+            ->post(route('admin.siswa.import'), ['file' => $file])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('siswa', [
+            'nis' => '2425020',
+            'kelas_id' => $kelasViiA->id,
+        ]);
+    }
 }
 

@@ -15,6 +15,13 @@ class StoreKelasRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        $this->merge([
+            'sesi' => $this->input('sesi') ?: 'pagi',
+        ]);
+    }
+
     /**
      * Get the validation rules that apply to the request.
      *
@@ -31,6 +38,7 @@ class StoreKelasRequest extends FormRequest
                     ->where('tahun_ajaran_id', $this->input('tahun_ajaran_id'))),
             ],
             'tingkat' => ['required', 'integer', 'min:1'],
+            'sesi' => ['required', 'string', Rule::in(['pagi', 'siang'])],
             'tahun_ajaran_id' => ['required', 'integer', Rule::exists('tahun_ajaran', 'id')],
             'wali_kelas_id' => [
                 'nullable',

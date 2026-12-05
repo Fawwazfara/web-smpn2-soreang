@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Exports\SiswaExport;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreSiswaRequest;
 use App\Http\Requests\UpdateSiswaRequest;
@@ -17,6 +18,7 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Maatwebsite\Excel\Facades\Excel;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class SiswaController extends Controller
 {
@@ -77,7 +79,8 @@ class SiswaController extends Controller
 
         Siswa::create($data);
 
-        return redirect()->route('admin.siswa.index');
+        return redirect()->route('admin.siswa.index')
+            ->with('success', 'Data siswa berhasil ditambahkan.');
     }
 
     public function update(UpdateSiswaRequest $request, Siswa $siswa): RedirectResponse
@@ -96,14 +99,17 @@ class SiswaController extends Controller
 
         $siswa->update($data);
 
-        return redirect()->route('admin.siswa.index');
+        return redirect()->route('admin.siswa.index')
+            ->with('success', 'Data siswa berhasil diperbarui.');
     }
 
     public function toggleStatus(Siswa $siswa): RedirectResponse
     {
         $siswa->update(['aktif' => ! $siswa->aktif]);
+        $label = $siswa->aktif ? 'diaktifkan' : 'dinonaktifkan';
 
-        return redirect()->route('admin.siswa.index');
+        return redirect()->route('admin.siswa.index')
+            ->with('success', "Status siswa {$siswa->nama} berhasil {$label}.");
     }
 
     public function destroy(Siswa $siswa): RedirectResponse
@@ -114,10 +120,31 @@ class SiswaController extends Controller
             ]);
         }
 
+        $namaSiswa = $siswa->nama;
         $this->deleteFotoFile($siswa->foto);
         $siswa->delete();
 
-        return redirect()->route('admin.siswa.index');
+        return redirect()->route('admin.siswa.index')
+            ->with('success', "Data siswa {$namaSiswa} berhasil dihapus.");
+    }
+
+    public function export(Request $request): BinaryFileResponse
+    {
+        $search = $request->input('search');
+        $kelasId = $request->filled('kelas_id') ? (int) $request->input('kelas_id') : null;
+        $filename = 'data-siswa-smpn2-soreang-'.now()->format('Ymd_His').'.xlsx';
+
+        return Excel::download(new SiswaExport($search, $kelasId), $filename);
+    }
+
+    public function template(): BinaryFileResponse
+    {
+        $path = public_path('templates/template_import_siswa.xlsx');
+        if (! File::exists($path)) {
+            abort(404, 'Template import siswa tidak ditemukan.');
+        }
+
+        return response()->download($path, 'template_import_siswa.xlsx');
     }
 
     private function storeFoto(\Illuminate\Http\UploadedFile $file, string $nis): string

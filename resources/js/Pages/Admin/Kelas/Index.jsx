@@ -11,6 +11,7 @@ import { useState } from 'react';
 const emptyKelas = {
     nama: '',
     tingkat: '7',
+    sesi: 'pagi',
     tahun_ajaran_id: '',
     wali_kelas_id: '',
 };
@@ -57,6 +58,7 @@ export default function Index({
         setData({
             nama: item.nama,
             tingkat: String(item.tingkat),
+            sesi: item.sesi || 'pagi',
             tahun_ajaran_id: item.tahun_ajaran_id,
             wali_kelas_id: item.wali_kelas_id ?? '',
         });
@@ -74,9 +76,13 @@ export default function Index({
         e.preventDefault();
 
         if (editingId) {
-            patch(route('kelas.update', editingId), {
-                onSuccess: () => closeModal(),
-            });
+            router.post(
+                route('kelas.update', editingId),
+                { ...data, _method: 'PATCH' },
+                {
+                    onSuccess: () => closeModal(),
+                },
+            );
         } else {
             post(route('kelas.store'), {
                 onSuccess: () => closeModal(),
@@ -86,9 +92,11 @@ export default function Index({
 
     const destroy = (item) => {
         if (confirm(`Hapus kelas "${item.nama}"?`)) {
-            router.delete(route('kelas.destroy', item.id), {
-                preserveScroll: true,
-            });
+            router.post(
+                route('kelas.destroy', item.id),
+                { _method: 'DELETE' },
+                { preserveScroll: true },
+            );
         }
     };
 
@@ -202,6 +210,9 @@ export default function Index({
                                                     Tingkat
                                                 </th>
                                                 <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
+                                                    Sesi Jadwal
+                                                </th>
+                                                <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
                                                     Tahun Ajaran
                                                 </th>
                                                 <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
@@ -217,7 +228,7 @@ export default function Index({
                                             {kelas.length === 0 && (
                                                 <tr>
                                                     <td
-                                                        colSpan="5"
+                                                        colSpan="6"
                                                         className="px-6 py-4 text-center text-sm text-gray-500"
                                                     >
                                                         Belum ada kelas pada
@@ -233,6 +244,17 @@ export default function Index({
                                                     </td>
                                                     <td className="whitespace-nowrap px-6 py-4 text-sm text-gray-500">
                                                         {item.tingkat}
+                                                    </td>
+                                                    <td className="whitespace-nowrap px-6 py-4 text-sm">
+                                                        <span
+                                                            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                                                                (item.sesi || 'pagi') === 'siang'
+                                                                    ? 'bg-amber-100 text-amber-800'
+                                                                    : 'bg-[#E3F5EC] text-[#006C4A]'
+                                                            }`}
+                                                        >
+                                                            {(item.sesi || 'pagi') === 'siang' ? 'Sesi Siang' : 'Sesi Pagi'}
+                                                        </span>
                                                     </td>
                                                     <td className="whitespace-nowrap px-6 py-4 text-sm text-gray-500">
                                                         {item.tahun_ajaran
@@ -336,6 +358,23 @@ export default function Index({
                                 className="mt-2"
                                 message={errors.tingkat}
                             />
+                        </div>
+
+                        <div>
+                            <InputLabel htmlFor="sesi" value="Sesi Belajar (Pagi / Siang)" />
+
+                            <select
+                                id="sesi"
+                                className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                                value={data.sesi}
+                                onChange={(e) => setData('sesi', e.target.value)}
+                                required
+                            >
+                                <option value="pagi">Sesi Pagi</option>
+                                <option value="siang">Sesi Siang</option>
+                            </select>
+
+                            <InputError className="mt-2" message={errors.sesi} />
                         </div>
 
                         <div>

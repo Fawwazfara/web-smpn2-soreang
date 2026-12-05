@@ -1519,7 +1519,7 @@ export default function Index({
                                         min="1"
                                         max="15"
                                         value={generatorForm.data.jumlah_jam}
-                                        onChange={(e) => generatorForm.setData('jumlah_jam', Number(e.target.value))}
+                                        onChange={(e) => generatorForm.setData('jumlah_jam', e.target.value)}
                                         className="mt-1 w-full rounded-lg border-slate-300 text-sm focus:border-[#006C4A] focus:ring-[#006C4A]"
                                     />
                                     <InputError message={generatorForm.errors.jumlah_jam} className="mt-1" />
@@ -1532,7 +1532,7 @@ export default function Index({
                                         min="15"
                                         max="90"
                                         value={generatorForm.data.durasi_menit}
-                                        onChange={(e) => generatorForm.setData('durasi_menit', Number(e.target.value))}
+                                        onChange={(e) => generatorForm.setData('durasi_menit', e.target.value)}
                                         className="mt-1 w-full rounded-lg border-slate-300 text-sm focus:border-[#006C4A] focus:ring-[#006C4A]"
                                     />
                                     <InputError message={generatorForm.errors.durasi_menit} className="mt-1" />
@@ -1561,7 +1561,7 @@ export default function Index({
                                                 min="1"
                                                 max="14"
                                                 value={generatorForm.data.istirahat_setelah_jam}
-                                                onChange={(e) => generatorForm.setData('istirahat_setelah_jam', Number(e.target.value))}
+                                                onChange={(e) => generatorForm.setData('istirahat_setelah_jam', e.target.value)}
                                                 className="mt-1 w-full rounded-lg border-slate-300 text-sm focus:border-[#006C4A] focus:ring-[#006C4A]"
                                             />
                                         </div>
@@ -1572,7 +1572,7 @@ export default function Index({
                                                 min="5"
                                                 max="60"
                                                 value={generatorForm.data.durasi_istirahat}
-                                                onChange={(e) => generatorForm.setData('durasi_istirahat', Number(e.target.value))}
+                                                onChange={(e) => generatorForm.setData('durasi_istirahat', e.target.value)}
                                                 className="mt-1 w-full rounded-lg border-slate-300 text-sm focus:border-[#006C4A] focus:ring-[#006C4A]"
                                             />
                                         </div>

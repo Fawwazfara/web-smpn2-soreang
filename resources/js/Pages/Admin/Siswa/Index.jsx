@@ -202,9 +202,9 @@ export default function Index({
 
     // Toggle Status Aktif / Nonaktif
     const handleToggleStatus = (siswaItem) => {
-        router.patch(
+        router.post(
             route('admin.siswa.toggle-status', siswaItem.id),
-            {},
+            { _method: 'PATCH' },
             {
                 preserveScroll: true,
                 onSuccess: () => {
@@ -220,20 +220,24 @@ export default function Index({
     // Konfirmasi Hapus Data
     const handleConfirmDelete = () => {
         if (!siswaToDelete) return;
-        router.delete(route('admin.siswa.destroy', siswaToDelete.id), {
-            preserveScroll: true,
-            onSuccess: () => {
-                setIsDeleting(false);
-                setSiswaToDelete(null);
-                triggerToast('Data Terhapus', 'Data siswa berhasil dihapus dari sistem.');
-            },
-            onError: (err) => {
-                setIsDeleting(false);
-                setSiswaToDelete(null);
-                const errMsg = err?.siswa || 'Siswa tidak dapat dihapus karena memiliki riwayat absensi.';
-                triggerToast('Gagal Menghapus', errMsg);
-            },
-        });
+        router.post(
+            route('admin.siswa.destroy', siswaToDelete.id),
+            { _method: 'DELETE' },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    setIsDeleting(false);
+                    setSiswaToDelete(null);
+                    triggerToast('Data Terhapus', 'Data siswa berhasil dihapus dari sistem.');
+                },
+                onError: (err) => {
+                    setIsDeleting(false);
+                    setSiswaToDelete(null);
+                    const errMsg = err?.siswa || 'Siswa tidak dapat dihapus karena memiliki riwayat absensi.';
+                    triggerToast('Gagal Menghapus', errMsg);
+                },
+            }
+        );
     };
 
     // Simulasi Animasi Sinkronisasi
@@ -245,9 +249,13 @@ export default function Index({
         }, 600);
     };
 
-    // Simulasi Export File
+    // Export File Excel (.xlsx)
     const handleExport = () => {
-        triggerToast('Mengunduh Berkas', 'Laporan Master Data Siswa (.xlsx) sedang diexport...');
+        const params = {};
+        if (search) params.search = search;
+        if (selectedKelas) params.kelas_id = selectedKelas;
+        window.location.href = route('admin.siswa.export', params);
+        triggerToast('Mengunduh Berkas', 'Laporan Master Data Siswa (.xlsx) sedang diunduh.');
     };
 
     // Modal Import Excel
@@ -1225,7 +1233,7 @@ export default function Index({
                                         <span className="text-[#C41E1E]">*</span>
                                     </label>
                                     <a
-                                        href="/templates/template_import_siswa.xlsx"
+                                        href={route('admin.siswa.template')}
                                         download
                                         className="inline-flex items-center gap-1 text-[12px] font-bold text-[#006C4A] hover:text-[#143823] underline"
                                     >
