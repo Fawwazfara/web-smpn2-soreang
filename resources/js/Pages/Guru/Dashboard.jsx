@@ -251,14 +251,22 @@ export default function Dashboard({
                 streamRef.current.getTracks().forEach((t) => t.stop());
             }
 
-            const stream = await navigator.mediaDevices.getUserMedia({
-                video: {
-                    facingMode: 'user',
-                    width: { ideal: 1280 },
-                    height: { ideal: 720 },
-                },
-                audio: false,
-            });
+            let stream;
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        facingMode: 'user',
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 },
+                    },
+                    audio: false,
+                });
+            } catch {
+                stream = await navigator.mediaDevices.getUserMedia({
+                    video: true,
+                    audio: false,
+                });
+            }
 
             streamRef.current = stream;
             setCapturedPreview(null);
@@ -299,28 +307,33 @@ export default function Dashboard({
             return;
         }
 
-        if (modelsLoading || !modelsReady) {
-            setCameraNote('Model Face Recognition sedang disiapkan, mohon tunggu sebentar...');
-            return;
-        }
-
         if (faceState.status === 'multiple_faces') {
             setCameraNote('Pastikan hanya 1 wajah yang berada di depan kamera.');
             return;
         }
 
+        setSubmittingMode('enroll');
+
         let descriptor = latestDescriptorRef.current;
         if (!Array.isArray(descriptor) || descriptor.length !== 128) {
-            const onDemand = await detectDescriptorNow();
+            const onDemand = await detectDescriptorNow({ skipMatchCheck: true });
             if (onDemand?.ok && Array.isArray(onDemand.descriptor) && onDemand.descriptor.length === 128) {
                 descriptor = onDemand.descriptor;
+            } else if (onDemand?.reason === 'multiple_faces') {
+                setSubmittingMode(null);
+                setCameraNote('Pastikan hanya 1 wajah yang berada di depan kamera.');
+                return;
+            } else if (onDemand?.reason === 'model_error') {
+                setSubmittingMode(null);
+                setCameraNote('Gagal memuat sensor Face Recognition. Muat ulang halaman lalu coba kembali.');
+                return;
             } else {
+                setSubmittingMode(null);
                 setCameraNote('Wajah belum terdeteksi dengan jelas. Arahkan wajah lurus ke kamera.');
                 return;
             }
         }
 
-        setSubmittingMode('enroll');
         router.post(
             route('absen-harian.enroll-face'),
             {
@@ -335,6 +348,9 @@ export default function Dashboard({
                     stopCamera();
                 },
                 onError: () => {
+                    setSubmittingMode(null);
+                },
+                onFinish: () => {
                     setSubmittingMode(null);
                 },
             }
@@ -357,11 +373,6 @@ export default function Dashboard({
             return;
         }
 
-        if (modelsLoading || !modelsReady) {
-            setCameraNote('Model Face Recognition sedang dimuat, tunggu 1–2 detik lalu tekan kembali.');
-            return;
-        }
-
         if (faceState.status === 'mismatch') {
             setCameraNote(
                 'Verifikasi ditolak: Wajah di depan kamera tidak cocok dengan data biometrik pemilik akun ini.'
@@ -374,17 +385,29 @@ export default function Dashboard({
             return;
         }
 
+        setSubmittingMode(mode);
+
         let descriptor = latestDescriptorRef.current;
         if (!Array.isArray(descriptor) || descriptor.length !== 128) {
             const onDemand = await detectDescriptorNow();
             if (onDemand?.ok && Array.isArray(onDemand.descriptor) && onDemand.descriptor.length === 128) {
                 descriptor = onDemand.descriptor;
             } else if (onDemand?.reason === 'mismatch') {
+                setSubmittingMode(null);
                 setCameraNote(
                     'Verifikasi ditolak: Wajah di depan kamera tidak cocok dengan data biometrik pemilik akun ini.'
                 );
                 return;
+            } else if (onDemand?.reason === 'multiple_faces') {
+                setSubmittingMode(null);
+                setCameraNote('Pastikan hanya 1 wajah yang berada di depan kamera.');
+                return;
+            } else if (onDemand?.reason === 'model_error') {
+                setSubmittingMode(null);
+                setCameraNote('Gagal memuat sensor Face Recognition. Muat ulang halaman lalu coba kembali.');
+                return;
             } else {
+                setSubmittingMode(null);
                 setCameraNote('Wajah belum terdeteksi dengan jelas oleh sensor Face Recognition.');
                 return;
             }
@@ -394,6 +417,7 @@ export default function Dashboard({
         const canvas = canvasRef.current;
 
         if (!canvas || video.readyState < 2 || video.videoWidth === 0 || video.videoHeight === 0) {
+            setSubmittingMode(null);
             setCameraNote('Sensor kamera sedang memuat gambar, tunggu 1 detik lalu tekan kembali.');
             return;
         }
@@ -408,6 +432,7 @@ export default function Dashboard({
 
         const ctx = canvas.getContext('2d');
         if (!ctx) {
+            setSubmittingMode(null);
             setCameraNote('Gagal memproses kanvas kamera pada browser ini.');
             return;
         }
@@ -422,7 +447,6 @@ export default function Dashboard({
         const waktuAmbilIso = new Date(Date.now() + serverOffsetMs).toISOString();
 
         setCapturedPreview(dataUrl);
-        setSubmittingMode(mode);
 
         const targetRoute =
             mode === 'pulang' ? route('absen-harian.pulang') : route('absen-harian.store');
@@ -450,6 +474,9 @@ export default function Dashboard({
             onError: () => {
                 setSubmittingMode(null);
                 setCapturedPreview(null);
+            },
+            onFinish: () => {
+                setSubmittingMode(null);
             },
         });
     };

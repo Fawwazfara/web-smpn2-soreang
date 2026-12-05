@@ -17,20 +17,43 @@ export default function Dashboard({
 
     // View Tabs: 'sesi' | 'presensi' | 'rombel' | 'piket'
     const [activeTab, setActiveTab] = useState('sesi');
+    const [scrollRequest, setScrollRequest] = useState(0);
     const tabSectionRef = useRef(null);
+
+    const scrollToTabSection = () => {
+        const el = tabSectionRef.current;
+        if (!el) return;
+        const topbar = document.querySelector('[data-app-topbar]');
+        const topbarHeight = topbar ? topbar.getBoundingClientRect().height : 84;
+        const rect = el.getBoundingClientRect();
+        const currentY = window.scrollY || document.documentElement.scrollTop || 0;
+        const targetTop = Math.max(0, rect.top + currentY - topbarHeight - 12);
+
+        window.scrollTo({
+            top: targetTop,
+            behavior: 'smooth',
+        });
+    };
 
     const handleSelectTabAndScroll = (tabId) => {
         setActiveTab(tabId);
-        window.setTimeout(() => {
-            const el = tabSectionRef.current;
-            if (!el) return;
-            const top = el.getBoundingClientRect().top + window.scrollY - 96;
-            window.scrollTo({
-                top: Math.max(0, top),
-                behavior: 'smooth',
-            });
-        }, 60);
+        setScrollRequest((n) => n + 1);
     };
+
+    useEffect(() => {
+        if (scrollRequest === 0) return;
+        let raf1 = 0;
+        let raf2 = 0;
+        raf1 = window.requestAnimationFrame(() => {
+            raf2 = window.requestAnimationFrame(() => {
+                scrollToTabSection();
+            });
+        });
+        return () => {
+            if (raf1) window.cancelAnimationFrame(raf1);
+            if (raf2) window.cancelAnimationFrame(raf2);
+        };
+    }, [scrollRequest]);
 
     // Filters for Sesi Tab
     const [sesiTingkatFilter, setSesiTingkatFilter] = useState('all');
@@ -412,7 +435,7 @@ export default function Dashboard({
                             <button
                                 type="button"
                                 onClick={() => handleSelectTabAndScroll('presensi')}
-                                className="font-bold text-[#006C4A] hover:underline"
+                                className="inline-flex items-center gap-1 py-0.5 font-bold text-[#006C4A] hover:text-[#143823] hover:underline cursor-pointer"
                             >
                                 Lihat Daftar Hadir →
                             </button>
@@ -458,7 +481,7 @@ export default function Dashboard({
                             <button
                                 type="button"
                                 onClick={() => handleSelectTabAndScroll('sesi')}
-                                className="font-bold text-[#006C4A] hover:underline"
+                                className="inline-flex items-center gap-1 py-0.5 font-bold text-[#006C4A] hover:text-[#143823] hover:underline cursor-pointer"
                             >
                                 Pantau Sesi Kelas →
                             </button>
@@ -492,7 +515,7 @@ export default function Dashboard({
                             <button
                                 type="button"
                                 onClick={() => handleSelectTabAndScroll('rombel')}
-                                className="font-bold text-[#006C4A] hover:underline"
+                                className="inline-flex items-center gap-1 py-0.5 font-bold text-[#006C4A] hover:text-[#143823] hover:underline cursor-pointer"
                             >
                                 Daftar Rombel &amp; Wali →
                             </button>
@@ -526,7 +549,7 @@ export default function Dashboard({
                             <button
                                 type="button"
                                 onClick={() => handleSelectTabAndScroll('piket')}
-                                className="font-bold text-[#006C4A] hover:underline"
+                                className="inline-flex items-center gap-1 py-0.5 font-bold text-[#006C4A] hover:text-[#143823] hover:underline cursor-pointer"
                             >
                                 Kontak &amp; Status Piket →
                             </button>
@@ -537,8 +560,9 @@ export default function Dashboard({
 
                 {/* 3. Tab Switcher Navigation */}
                 <div
+                    id="kepsek-monitoring-tabs"
                     ref={tabSectionRef}
-                    className="scroll-mt-24 flex items-center gap-2 border-b border-[#C5CEE3] pb-1 overflow-x-auto"
+                    className="scroll-mt-[96px] flex items-center gap-2 border-b border-[#C5CEE3] pb-1 overflow-x-auto"
                 >
                     {[
                         {
@@ -608,6 +632,8 @@ export default function Dashboard({
                     ))}
                 </div>
 
+                {/* Tab Panels Container (min-height ensures direct scroll always aligns tab section to top) */}
+                <div className="min-h-[60vh]">
                 {/* 4. TAB CONTENT 1: STATUS SESI & KELAS HARI INI */}
                 {activeTab === 'sesi' && (
                     <div className="space-y-4">
@@ -1215,6 +1241,7 @@ export default function Dashboard({
                         )}
                     </div>
                 )}
+                </div>
 
                 {/* 8. INSPEKSI FOTO SELFIE LIVE MODAL (READ-ONLY) */}
                 {inspeksiFoto && (

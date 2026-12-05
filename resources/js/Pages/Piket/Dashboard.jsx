@@ -62,6 +62,15 @@ export default function Dashboard({
         return kelasList.filter((k) => String(k.tingkat) === String(tingkatFilter));
     }, [kelasList, tingkatFilter]);
 
+    const tingkatCounts = useMemo(() => {
+        const counts = { all: kelasList.length, 7: 0, 8: 0, 9: 0 };
+        kelasList.forEach((k) => {
+            const key = String(k.tingkat);
+            if (key in counts) counts[key] += 1;
+        });
+        return counts;
+    }, [kelasList]);
+
     // Filter sessions by grade level & selected class
     const filteredSesi = useMemo(() => {
         return sesiHariIni.filter((sesi) => {
@@ -190,9 +199,9 @@ export default function Dashboard({
                 </div>
 
                 {/* 2. Grid Dashboard 2 Kolom */}
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
                     {/* Left Column (4 cols): Form Masukkan Kode Unik & SOP Piket */}
-                    <div className="lg:col-span-4 space-y-6">
+                    <div className="xl:col-span-4 min-w-0 space-y-6">
                         {/* Box Input Kode 6-Digit */}
                         <div className="rounded-[24px] border border-[#C5CEE3] bg-[#E8EEFF] p-6 shadow-sm">
                             <div className="flex items-center justify-between gap-2">
@@ -402,9 +411,9 @@ export default function Dashboard({
                     </div>
 
                     {/* Right Column (8 cols): Grid Daftar Kelas & Sesi Hari Ini (Locked Strict) */}
-                    <div className="lg:col-span-8 rounded-[24px] border border-[#C5CEE3] bg-[#E8EEFF] p-6 shadow-sm space-y-5">
+                    <div className="xl:col-span-8 min-w-0 rounded-[24px] border border-[#C5CEE3] bg-[#E8EEFF] p-5 sm:p-6 shadow-sm space-y-5">
                         {/* Header & Filter Sesi */}
-                        <div className="space-y-3">
+                        <div className="space-y-3.5">
                             <div className="min-w-0">
                                 <div className="flex flex-wrap items-center gap-2">
                                     <h2 className="text-lg font-bold text-[#111C2D] leading-snug">
@@ -418,61 +427,83 @@ export default function Dashboard({
                                     </span>
                                 </div>
                                 <p className="text-xs text-[#3F463F] mt-1 leading-relaxed">
-                                    Seluruh kelas & sesi berstatus terkunci (locked). Absensi terbuka khusus sesi yang telah diklaim kode unik 6-digit.
+                                    Seluruh kelas &amp; sesi berstatus terkunci (locked). Absensi terbuka khusus sesi yang telah diklaim kode unik 6-digit.
                                 </p>
                             </div>
 
-                            {/* Tingkat Tabs (Dedicated Full Row — Anti-Wrap & Responsive) */}
-                            <div className="w-full overflow-x-auto pb-0.5">
-                                <div className="inline-flex items-center gap-1 rounded-[12px] bg-white border border-[#C5CEE3] p-1 text-xs shadow-2xs">
-                                    {[
-                                        { key: 'all', label: 'Semua Tingkat' },
-                                        { key: '7', label: 'Kelas 7' },
-                                        { key: '8', label: 'Kelas 8' },
-                                        { key: '9', label: 'Kelas 9' },
-                                    ].map((tab) => (
+                            {/* Tingkat Tabs (Full-Width Responsive Segmented Grid — Anti-Overflow & Anti-Wrap) */}
+                            <div
+                                role="tablist"
+                                aria-label="Filter Tingkat Kelas"
+                                className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 rounded-[14px] bg-[#F5F8FF] border border-[#C5CEE3] p-1.5"
+                            >
+                                {[
+                                    { key: 'all', label: 'Semua Tingkat', count: tingkatCounts.all },
+                                    { key: '7', label: 'Kelas 7', count: tingkatCounts['7'] },
+                                    { key: '8', label: 'Kelas 8', count: tingkatCounts['8'] },
+                                    { key: '9', label: 'Kelas 9', count: tingkatCounts['9'] },
+                                ].map((tab) => {
+                                    const isActive = tingkatFilter === tab.key;
+                                    return (
                                         <button
                                             key={tab.key}
                                             type="button"
+                                            role="tab"
+                                            aria-selected={isActive}
                                             onClick={() => {
                                                 setTingkatFilter(tab.key);
                                                 setKelasFilter('all');
                                             }}
-                                            className={`whitespace-nowrap shrink-0 rounded-[8px] px-3.5 py-1.5 text-xs font-semibold transition ${
-                                                tingkatFilter === tab.key
-                                                    ? 'bg-[#002114] text-white shadow-2xs'
-                                                    : 'text-[#3F463F] hover:bg-[#E8EEFF]/70 hover:text-[#111C2D]'
+                                            className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] px-3 py-2 text-xs font-bold transition-colors duration-150 ${
+                                                isActive
+                                                    ? 'bg-[#002114] text-white shadow-sm'
+                                                    : 'bg-transparent text-[#3F463F] hover:bg-[#E8EEFF] hover:text-[#111C2D]'
                                             }`}
                                         >
-                                            {tab.label}
+                                            <span>{tab.label}</span>
+                                            <span
+                                                className={`inline-flex items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-extrabold leading-none tabular-nums ${
+                                                    isActive
+                                                        ? 'bg-[#82F5C1] text-[#002114]'
+                                                        : 'bg-[#CFD9F0] text-[#111C2D]'
+                                                }`}
+                                            >
+                                                {tab.count}
+                                            </span>
                                         </button>
-                                    ))}
-                                </div>
+                                    );
+                                })}
                             </div>
                         </div>
 
                         {/* Kotak Status Kunci Kelas (PRD 2.C.2: Semua kelas tampil sebagai kotak dengan status terkunci) */}
                         {filteredKelasList.length > 0 && (
-                            <div className="space-y-2.5">
+                            <div className="rounded-[18px] border border-[#C5CEE3] bg-[#F5F8FF] p-3.5 sm:p-4 space-y-3">
                                 <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                                    <span className="font-bold uppercase tracking-wider text-[#111C2D]">
-                                        Pantauan Status Kunci Rombel / Kelas ({filteredKelasList.length} Kelas)
-                                    </span>
+                                    <div className="flex items-center gap-2 min-w-0">
+                                        <span className="h-2 w-2 rounded-full bg-[#006C4A] shrink-0" />
+                                        <span className="font-bold uppercase tracking-wider text-[#111C2D] truncate">
+                                            Pantauan Status Kunci Rombel / Kelas ({filteredKelasList.length} Kelas)
+                                        </span>
+                                    </div>
                                     {kelasFilter !== 'all' && (
                                         <button
                                             type="button"
                                             onClick={() => setKelasFilter('all')}
-                                            className="font-bold text-[#006C4A] hover:underline whitespace-nowrap"
+                                            className="rounded-md bg-[#E8EEFF] px-2.5 py-1 text-[11px] font-bold text-[#006C4A] hover:bg-[#CFD9F0] transition-colors whitespace-nowrap"
                                         >
                                             Tampilkan Semua Kelas
                                         </button>
                                     )}
                                 </div>
-                                <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-3 gap-3 max-h-[300px] overflow-y-auto pr-1">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-3 gap-2.5 max-h-[320px] overflow-y-auto p-1 -m-1">
                                     {filteredKelasList.map((kls) => {
                                         const sesiKelas = sesiHariIni.filter((s) => s.kelas?.id === kls.id);
                                         const unlockedCount = sesiKelas.filter((s) => s.status_kunci === 'terbuka').length;
                                         const isSelectedKelas = String(kelasFilter) === String(kls.id);
+                                        const kelasTitle = /^kelas\s+/i.test(String(kls.nama ?? ''))
+                                            ? kls.nama
+                                            : `Kelas ${kls.nama}`;
 
                                         return (
                                             <button
@@ -481,20 +512,20 @@ export default function Dashboard({
                                                 onClick={() =>
                                                     setKelasFilter(isSelectedKelas ? 'all' : String(kls.id))
                                                 }
-                                                className={`rounded-[16px] border p-3.5 text-left transition flex flex-col justify-between gap-2 min-w-0 ${
+                                                className={`w-full rounded-[14px] border p-3.5 text-left transition-colors duration-150 flex flex-col justify-between gap-2.5 min-w-0 ${
                                                     isSelectedKelas
-                                                        ? 'border-[#002114] bg-[#002114] text-white shadow-xs ring-2 ring-[#002114]/20'
+                                                        ? 'border-[#002114] bg-[#002114] text-white shadow-sm'
                                                         : unlockedCount > 0
-                                                          ? 'border-[#006C4A] bg-white text-[#111C2D] hover:bg-[#F5F8FF]'
-                                                          : 'border-[#C5CEE3] bg-white/95 text-[#111C2D] hover:bg-white hover:border-[#006C4A]/40'
+                                                          ? 'border-[#006C4A] bg-white text-[#111C2D] hover:bg-[#E8EEFF]/60'
+                                                          : 'border-[#C5CEE3] bg-white text-[#111C2D] hover:border-[#006C4A]/50 hover:bg-[#E8EEFF]/40'
                                                 }`}
                                             >
-                                                <div className="flex items-center justify-between gap-2 w-full">
+                                                <div className="flex items-center justify-between gap-2 w-full min-w-0">
                                                     <span className="text-[13px] font-extrabold truncate">
-                                                        Kelas {kls.nama}
+                                                        {kelasTitle}
                                                     </span>
                                                     <span
-                                                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold shrink-0 whitespace-nowrap ${
+                                                        className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold shrink-0 whitespace-nowrap ${
                                                             unlockedCount > 0
                                                                 ? 'bg-[#82F5C1] text-[#002114]'
                                                                 : isSelectedKelas
@@ -502,15 +533,25 @@ export default function Dashboard({
                                                                   : 'bg-[#C41E1E]/10 text-[#C41E1E]'
                                                         }`}
                                                     >
-                                                        {unlockedCount > 0 ? 'Terbuka' : 'Terkunci'}
+                                                        {unlockedCount > 0 ? (
+                                                            <svg className="w-2.5 h-2.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.4">
+                                                                <path strokeLinecap="round" strokeLinejoin="round" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z" />
+                                                            </svg>
+                                                        ) : (
+                                                            <svg className="w-2.5 h-2.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.4">
+                                                                <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                                                            </svg>
+                                                        )}
+                                                        <span>{unlockedCount > 0 ? 'Terbuka' : 'Terkunci'}</span>
                                                     </span>
                                                 </div>
                                                 <div
-                                                    className={`text-[11px] font-medium truncate w-full ${
+                                                    className={`flex items-center justify-between gap-2 text-[11px] font-semibold w-full tabular-nums ${
                                                         isSelectedKelas ? 'text-[#82F5C1]' : 'text-[#3F463F]'
                                                     }`}
                                                 >
-                                                    {sesiKelas.length} Sesi • {kls.siswa_count ?? 0} Siswa
+                                                    <span className="truncate">{sesiKelas.length} Sesi Hari Ini</span>
+                                                    <span className="shrink-0">{kls.siswa_count ?? 0} Siswa</span>
                                                 </div>
                                             </button>
                                         );

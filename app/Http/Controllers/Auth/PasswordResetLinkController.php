@@ -44,19 +44,35 @@ class PasswordResetLinkController extends Controller
         ]);
 
         $email = $validated['email'];
-        $user = User::where('email', $email)->first();
+        $user = User::query()
+            ->whereRaw('LOWER(email) = ?', [$email])
+            ->first();
 
-        if ($user && ! $user->aktif) {
+        if (! $user) {
+            throw ValidationException::withMessages([
+                'email' => ['Alamat email tersebut tidak terdaftar pada sistem. Pastikan email akun Anda sudah diisi oleh Admin TU.'],
+            ]);
+        }
+
+        if (! $user->aktif) {
             throw ValidationException::withMessages([
                 'email' => ['Akun dengan email tersebut sedang nonaktif. Silakan hubungi Admin TU.'],
             ]);
         }
 
+        $fromAddress = trim((string) config('mail.from.address', ''));
+        if ($fromAddress === '' || ! filter_var($fromAddress, FILTER_VALIDATE_EMAIL)) {
+            config([
+                'mail.from.address' => 'noreply@smpn2soreang.sch.id',
+                'mail.from.name' => config('mail.from.name') ?: 'SiSADA SMPN 2 Soreang',
+            ]);
+        }
+
         try {
-            $status = Password::sendResetLink(['email' => $email]);
+            $status = Password::sendResetLink(['email' => $user->email]);
         } catch (TransportExceptionInterface $e) {
             Log::error('Gagal mengirim email reset password (SMTP/Transport error).', [
-                'email' => $email,
+                'email' => $user->email,
                 'mailer' => config('mail.default'),
                 'error' => $e->getMessage(),
             ]);
@@ -66,7 +82,7 @@ class PasswordResetLinkController extends Controller
             ]);
         } catch (\Throwable $e) {
             Log::error('Gagal memproses permintaan reset password.', [
-                'email' => $email,
+                'email' => $user->email,
                 'error' => $e->getMessage(),
             ]);
 
