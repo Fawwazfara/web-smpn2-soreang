@@ -428,7 +428,7 @@ export default function Dashboard({
                             <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-3">
                                 {[
                                     { label: 'Data Siswa', desc: 'Master murid & wali', route: 'admin.siswa.index', badge: 'Siswa' },
-                                    { label: 'Jadwal KBM', desc: 'Slot & versi jadwal', route: 'jadwal.index', badge: 'Jadwal' },
+                                    { label: 'Jadwal KBM', desc: 'Matriks jadwal KBM', route: 'jadwal.index', badge: 'Jadwal' },
                                     { label: 'Jadwal Piket', desc: 'Penugasan piket harian', route: 'admin.guru-piket.index', badge: 'Piket' },
                                     { label: 'Mata Pelajaran', desc: 'Kurikulum & kode mapel', route: 'mapel.index', badge: 'Mapel' },
                                     { label: 'Tahun Ajaran', desc: 'Aktivasi semester', route: 'tahun-ajaran.index', badge: 'TA' },

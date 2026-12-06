@@ -70,6 +70,10 @@ class JadwalManagementTest extends TestCase
     {
         $response = $this->actingAs($this->admin)->get(route('jadwal.index'));
         $response->assertStatus(200);
+        $this->assertDatabaseHas('jadwal_versi', [
+            'nama' => 'Jadwal KBM Aktif',
+            'status' => 'aktif',
+        ]);
     }
 
     public function test_admin_can_create_jadwal_versi_draf(): void

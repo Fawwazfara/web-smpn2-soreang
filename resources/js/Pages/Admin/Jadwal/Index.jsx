@@ -2,7 +2,6 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import Modal from '@/Components/Modal';
 import PrimaryButton from '@/Components/PrimaryButton';
 import SecondaryButton from '@/Components/SecondaryButton';
-import DangerButton from '@/Components/DangerButton';
 import TextInput from '@/Components/TextInput';
 import InputLabel from '@/Components/InputLabel';
 import InputError from '@/Components/InputError';
@@ -50,15 +49,12 @@ const isSpecialSlot = (slot) => {
     return null;
 };
 
-export default function Index({ versions, selectedVersion, slots, kelasList, mapelList, guruList, jamList, allJamList = [], flash, selectedSesi, selectedHari }) {
-    const [showVersionModal, setShowVersionModal] = useState(false);
+export default function Index({ selectedVersion, slots, kelasList, mapelList, guruList, jamList, allJamList = [], flash, selectedSesi, selectedHari }) {
     const [showSlotModal, setShowSlotModal] = useState(false);
     const [showGenerateModal, setShowGenerateModal] = useState(false);
-    const [showCopyModal, setShowCopyModal] = useState(false);
     const [showBulkCopyModal, setShowBulkCopyModal] = useState(false);
     const [showImportModal, setShowImportModal] = useState(false);
 
-    const [editingVersion, setEditingVersion] = useState(null);
     const [matrixMode, setMatrixMode] = useState('by_day'); // 'by_day' | 'by_class'
     const [sesiFilter, setSesiFilter] = useState(selectedSesi || 'pagi');
     const [hariFilter, setHariFilter] = useState(selectedHari && selectedHari !== 'all' ? String(selectedHari) : 'all');
@@ -67,7 +63,7 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
 
     // Kelola Slot Jam Pelajaran Modal States
     const [showJamManagerModal, setShowJamManagerModal] = useState(false);
-    const [jamManagerTab, setJamManagerTab] = useState('list'); // 'list' | 'form' | 'generator'
+    const [jamManagerTab, setJamManagerTab] = useState('list'); // 'list' | 'form'
     const [jamFilterSesi, setJamFilterSesi] = useState('pagi');
     const [jamFilterHari, setJamFilterHari] = useState(1);
     const [editingJamItem, setEditingJamItem] = useState(null);
@@ -78,21 +74,10 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
     const [importAllowCombined, setImportAllowCombined] = useState(false);
     const [importProcessing, setImportProcessing] = useState(false);
 
-    const versionForm = useForm({
-        nama: '',
-        berlaku_mulai: '',
-        berlaku_sampai: '',
-        source_versi_id: '',
-    });
-
     const generateForm = useForm({
         tanggal_mulai: new Date().toISOString().slice(0, 10),
         tanggal_selesai: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
         sesi: selectedSesi || 'pagi',
-    });
-
-    const copyForm = useForm({
-        source_versi_id: versions.filter(v => v.id !== selectedVersion?.id)[0]?.id || '',
     });
 
     const bulkCopyForm = useForm({
@@ -119,18 +104,6 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
         selesai: '07:40',
         jenis_kegiatan: 'kbm',
         cakupan_hari: 'single',
-        redirect_to: 'jadwal',
-    });
-
-    const jamGenForm = useForm({
-        kelompok_hari: 'senin-kamis',
-        sesi: 'pagi',
-        jam_mulai_awal: '07:00',
-        jumlah_jam: 8,
-        durasi_menit: 40,
-        sisip_istirahat: true,
-        istirahat_setelah_jam: 4,
-        durasi_istirahat: 20,
         redirect_to: 'jadwal',
     });
 
@@ -198,58 +171,6 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
             { redirect_to: 'jadwal' },
             { preserveScroll: true },
         );
-    };
-
-    const submitJamGen = (e) => {
-        e.preventDefault();
-        jamGenForm.post(route('jam-pelajaran.generate'), {
-            preserveScroll: true,
-            onSuccess: () => setJamManagerTab('list'),
-        });
-    };
-
-    const openCreateVersion = () => {
-        setEditingVersion(null);
-        versionForm.reset();
-        versionForm.clearErrors();
-        setShowVersionModal(true);
-    };
-
-    const openEditVersion = (ver) => {
-        setEditingVersion(ver);
-        versionForm.setData({
-            nama: ver.nama,
-            berlaku_mulai: ver.berlaku_mulai?.slice(0, 10) || '',
-            berlaku_sampai: ver.berlaku_sampai?.slice(0, 10) || '',
-        });
-        versionForm.clearErrors();
-        setShowVersionModal(true);
-    };
-
-    const submitVersion = (e) => {
-        e.preventDefault();
-        if (editingVersion) {
-            versionForm.patch(route('jadwal.versi.update', editingVersion.id), {
-                onSuccess: () => setShowVersionModal(false),
-            });
-        } else {
-            versionForm.post(route('jadwal.versi.store'), {
-                onSuccess: () => setShowVersionModal(false),
-            });
-        }
-    };
-
-    const handlePublish = (verId) => {
-        if (confirm('Terbitkan versi jadwal ini? Versi aktif sebelumnya akan diarsipkan.')) {
-            router.patch(route('jadwal.versi.publish', verId));
-        }
-    };
-
-    const handleCopy = (e) => {
-        e.preventDefault();
-        copyForm.post(route('jadwal.versi.copy', selectedVersion.id), {
-            onSuccess: () => setShowCopyModal(false),
-        });
     };
 
     const handleGenerate = (e) => {
@@ -531,11 +452,6 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
         return set;
     }, [slots, jamList, allJamList]);
 
-    const otherVersions = useMemo(
-        () => versions.filter((v) => v.id !== selectedVersion?.id),
-        [versions, selectedVersion?.id],
-    );
-
     const matrixJamRows = useMemo(() => {
         const fullJams = allJamList && allJamList.length > 0 ? allJamList : jamList;
         const byJamKe = new Map();
@@ -579,16 +495,21 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
                 <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                     <div>
                         <h2 className="text-xl font-bold text-[#111C2D] leading-tight">
-                            Matriks Jadwal KBM & Versi
+                            Matriks Jadwal KBM
                         </h2>
                         <p className="text-xs text-slate-500 mt-0.5">
                             Pilih tampilan, sesi, dan target jadwal; klik + pada sel kosong untuk isi mapel &amp; guru.
                         </p>
-                        <div className="mt-2">
+                        <div className="mt-2 flex flex-wrap items-center gap-2">
                             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E3F5EC] border border-[#006C4A]/25 px-3 py-1 text-[11px] font-bold text-[#006C4A]">
                                 <span className="h-2 w-2 rounded-full bg-[#10B981]" />
                                 Sesi Harian: Otomatis dari Jadwal Aktif
                             </span>
+                            {selectedVersion && (
+                                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E8EEFF] border border-[#C5CEE3] px-3 py-1 text-[11px] font-semibold text-[#111C2D]">
+                                    Total Terisi: <strong>{slots.reduce((sum, s) => sum + (s.durasi || 1), 0)} JP</strong>
+                                </span>
+                            )}
                         </div>
                     </div>
                     <div className="flex flex-wrap items-center gap-2.5 shrink-0">
@@ -603,19 +524,13 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
                             Kelola Slot Jam
                         </SecondaryButton>
                         {selectedVersion && selectedVersion.status !== 'arsip' && (
-                            <SecondaryButton
+                            <PrimaryButton
                                 onClick={openImportModal}
                                 className="h-10 min-w-[165px] justify-center text-xs whitespace-nowrap"
                             >
                                 Import Excel
-                            </SecondaryButton>
+                            </PrimaryButton>
                         )}
-                        <PrimaryButton
-                            onClick={openCreateVersion}
-                            className="h-10 min-w-[165px] justify-center text-xs whitespace-nowrap"
-                        >
-                            + Buat Versi Baru
-                        </PrimaryButton>
                     </div>
                 </div>
             }
@@ -644,111 +559,6 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
                         </ul>
                     </div>
                 )}
-
-                {/* Versions Bar */}
-                <div className="bg-white rounded-2xl border border-[#C5CEE3] p-4 sm:p-6 shadow-xs">
-                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                        <div>
-                            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Daftar Versi Jadwal</span>
-                            <div className="flex flex-wrap items-center gap-2 mt-2">
-                                {versions.map((ver) => {
-                                    const isSelected = selectedVersion?.id === ver.id;
-                                    return (
-                                        <button
-                                            key={ver.id}
-                                            onClick={() => router.get(route('jadwal.index', { versi_id: ver.id, sesi: selectedSesi, hari: selectedHari }))}
-                                            className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-2 border ${
-                                                isSelected
-                                                    ? 'bg-[#143823] text-white border-[#143823] shadow-sm'
-                                                    : 'bg-[#E8EEFF] text-[#111C2D] border-[#C5CEE3] hover:bg-slate-200'
-                                            }`}
-                                        >
-                                            <span>{ver.nama}</span>
-                                            <span
-                                                className={`px-1.5 py-0.5 rounded text-[10px] uppercase font-bold ${
-                                                    ver.status === 'aktif'
-                                                        ? 'bg-emerald-500 text-white'
-                                                        : ver.status === 'draf'
-                                                        ? 'bg-amber-400 text-amber-950'
-                                                        : 'bg-slate-400 text-white'
-                                                }`}
-                                            >
-                                                {ver.status}
-                                            </span>
-                                        </button>
-                                    );
-                                })}
-                                {versions.length === 0 && (
-                                    <p className="text-xs text-slate-500">Belum ada versi jadwal. Klik "Buat Versi Baru".</p>
-                                )}
-                            </div>
-                        </div>
-
-                        {selectedVersion && (
-                            <div className="flex flex-wrap items-center gap-2 shrink-0">
-                                {selectedVersion.status === 'draf' && (
-                                    <>
-                                        <PrimaryButton
-                                            onClick={() => handlePublish(selectedVersion.id)}
-                                            className="h-9 px-3.5 bg-emerald-600 hover:bg-emerald-700 text-xs whitespace-nowrap inline-flex items-center justify-center"
-                                        >
-                                            Terbitkan Versi Ini
-                                        </PrimaryButton>
-                                        <SecondaryButton
-                                            onClick={() => {
-                                                copyForm.setData('source_versi_id', otherVersions[0]?.id || '');
-                                                copyForm.clearErrors();
-                                                setShowCopyModal(true);
-                                            }}
-                                            className="h-9 px-3.5 text-xs whitespace-nowrap inline-flex items-center justify-center"
-                                        >
-                                            Salin dari Versi Lain
-                                        </SecondaryButton>
-                                    </>
-                                )}
-                                <SecondaryButton
-                                    onClick={() => openEditVersion(selectedVersion)}
-                                    className="h-9 px-3.5 text-xs whitespace-nowrap inline-flex items-center justify-center"
-                                >
-                                    Edit Info
-                                </SecondaryButton>
-                                {selectedVersion.status !== 'aktif' && (
-                                    <DangerButton
-                                        onClick={() => {
-                                            if (confirm('Hapus versi jadwal draf ini?')) {
-                                                router.delete(route('jadwal.versi.destroy', selectedVersion.id));
-                                            }
-                                        }}
-                                        className="h-9 px-3.5 text-xs whitespace-nowrap inline-flex items-center justify-center"
-                                    >
-                                        Hapus
-                                    </DangerButton>
-                                )}
-                            </div>
-                        )}
-                    </div>
-
-                    {selectedVersion && (
-                        <div className="mt-4 pt-4 border-t border-slate-100 flex flex-wrap items-center gap-4 text-xs text-slate-600">
-                            <div>
-                                <span className="text-slate-400">Periode Berlaku:</span>{' '}
-                                <strong className="text-slate-800">
-                                    {selectedVersion.berlaku_mulai ? new Date(selectedVersion.berlaku_mulai).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : '-'} s.d. {selectedVersion.berlaku_sampai ? new Date(selectedVersion.berlaku_sampai).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : '-'}
-                                </strong>
-                            </div>
-                            <div>
-                                <span className="text-slate-400">Total Jam Terisi:</span>{' '}
-                                <strong className="text-slate-800">{slots.reduce((sum, s) => sum + (s.durasi || 1), 0)} JP</strong>
-                            </div>
-                            {selectedVersion.status === 'aktif' && (
-                                <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-medium">
-                                    <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                                    <span>Jadwal Aktif — Perubahan slot langsung tersimpan</span>
-                                </div>
-                            )}
-                        </div>
-                    )}
-                </div>
 
                 {/* Main Content: Grid */}
                 {selectedVersion ? (
@@ -881,7 +691,7 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
                                                 </div>
                                                 {dayJamsWithBreaks.length === 0 ? (
                                                     <div className="p-6 text-center text-xs text-slate-400">
-                                                        Belum ada slot jam pelajaran untuk hari {HARI_NAMES[hari]} pada filter sesi ini. Klik &ldquo;Kelola Slot Jam&rdquo; untuk menambah atau generate.
+                                                        Belum ada slot jam pelajaran untuk hari {HARI_NAMES[hari]} pada filter sesi ini. Klik &ldquo;Kelola Slot Jam&rdquo; untuk menambahkan slot jam.
                                                     </div>
                                                 ) : (
                                                     <div className="overflow-x-auto">
@@ -1109,7 +919,7 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
                                         </div>
                                         {classRowsWithBreaks.length === 0 ? (
                                             <div className="p-6 text-center text-xs text-slate-400">
-                                                Belum ada slot jam pelajaran pada filter sesi ini. Klik &ldquo;Kelola Slot Jam&rdquo; untuk menambah atau generate.
+                                                Belum ada slot jam pelajaran pada filter sesi ini. Klik &ldquo;Kelola Slot Jam&rdquo; untuk menambahkan slot jam.
                                             </div>
                                         ) : (
                                             <div className="overflow-x-auto">
@@ -1240,88 +1050,11 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
                     </div>
                 ) : (
                     <div className="p-12 text-center bg-white rounded-2xl border border-[#C5CEE3]">
-                        <p className="text-sm font-semibold text-slate-700">Belum ada versi jadwal yang dipilih.</p>
-                        <p className="text-xs text-slate-400 mt-1">Pilih versi di atas atau buat versi baru.</p>
+                        <p className="text-sm font-semibold text-slate-700">Belum ada jadwal KBM yang aktif.</p>
+                        <p className="text-xs text-slate-400 mt-1">Muat ulang halaman untuk menginisialisasi jadwal aktif.</p>
                     </div>
                 )}
             </div>
-
-            {/* Modal Versi (Create / Edit) */}
-            <Modal show={showVersionModal} onClose={() => setShowVersionModal(false)}>
-                <form onSubmit={submitVersion} className="p-6 space-y-4">
-                    <h2 className="text-lg font-bold text-[#111C2D]">
-                        {editingVersion ? 'Edit Versi Jadwal' : 'Buat Versi Jadwal Baru'}
-                    </h2>
-
-                    <div>
-                        <InputLabel htmlFor="nama" value="Nama Versi Jadwal" />
-                        <TextInput
-                            id="nama"
-                            value={versionForm.data.nama}
-                            onChange={(e) => versionForm.setData('nama', e.target.value)}
-                            placeholder="Contoh: Jadwal Semester Genap 2026/2027"
-                            className="mt-1 block w-full text-xs"
-                            required
-                        />
-                        <InputError message={versionForm.errors.nama} className="mt-1" />
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                            <InputLabel htmlFor="berlaku_mulai" value="Berlaku Mulai" />
-                            <TextInput
-                                id="berlaku_mulai"
-                                type="date"
-                                value={versionForm.data.berlaku_mulai}
-                                onChange={(e) => versionForm.setData('berlaku_mulai', e.target.value)}
-                                className="mt-1 block w-full text-xs"
-                                required
-                            />
-                            <InputError message={versionForm.errors.berlaku_mulai} className="mt-1" />
-                        </div>
-                        <div>
-                            <InputLabel htmlFor="berlaku_sampai" value="Berlaku Sampai" />
-                            <TextInput
-                                id="berlaku_sampai"
-                                type="date"
-                                value={versionForm.data.berlaku_sampai}
-                                onChange={(e) => versionForm.setData('berlaku_sampai', e.target.value)}
-                                className="mt-1 block w-full text-xs"
-                                required
-                            />
-                            <InputError message={versionForm.errors.berlaku_sampai} className="mt-1" />
-                        </div>
-                    </div>
-
-                    {!editingVersion && versions.length > 0 && (
-                        <div>
-                            <InputLabel htmlFor="source_versi_id" value="Salin Slot dari Versi Sebelumnya (Opsional)" />
-                            <select
-                                id="source_versi_id"
-                                value={versionForm.data.source_versi_id}
-                                onChange={(e) => versionForm.setData('source_versi_id', e.target.value)}
-                                className="mt-1 block w-full rounded-xl border-[#C5CEE3] text-xs py-2.5"
-                            >
-                                <option value="">-- Mulai Kosong (Tanpa Salin) --</option>
-                                {versions.map((v) => (
-                                    <option key={v.id} value={v.id}>
-                                        {v.nama} ({v.status.toUpperCase()} • {v.jadwal_slot_count ?? 0} slot)
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-                    )}
-
-                    <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
-                        <SecondaryButton type="button" onClick={() => setShowVersionModal(false)}>
-                            Batal
-                        </SecondaryButton>
-                        <PrimaryButton disabled={versionForm.processing}>
-                            Simpan
-                        </PrimaryButton>
-                    </div>
-                </form>
-            </Modal>
 
             {/* Modal Isi/Edit Slot */}
             <Modal show={showSlotModal} onClose={() => setShowSlotModal(false)}>
@@ -1499,50 +1232,6 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
                 </form>
             </Modal>
 
-            {/* Modal Copy Version */}
-            <Modal show={showCopyModal} onClose={() => setShowCopyModal(false)}>
-                <form onSubmit={handleCopy} className="p-6 space-y-4">
-                    <h2 className="text-lg font-bold text-[#111C2D]">
-                        Salin Slot dari Versi Lain
-                    </h2>
-                    <p className="text-xs text-slate-500">
-                        Semua slot pada versi draf ini akan digantikan dengan salinan slot dari versi sumber yang dipilih.
-                    </p>
-
-                    <div>
-                        <InputLabel htmlFor="source_versi_id" value="Pilih Versi Sumber" />
-                        <select
-                            id="source_versi_id"
-                            value={copyForm.data.source_versi_id}
-                            onChange={(e) => copyForm.setData('source_versi_id', e.target.value)}
-                            className="mt-1 block w-full rounded-xl border-[#C5CEE3] text-xs py-2.5"
-                            required
-                            disabled={otherVersions.length === 0}
-                        >
-                            <option value="">
-                                {otherVersions.length === 0 ? '-- Belum ada versi lain untuk disalin --' : '-- Pilih Versi --'}
-                            </option>
-                            {otherVersions.map(v => (
-                                <option key={v.id} value={v.id}>{v.nama} ({v.status})</option>
-                            ))}
-                        </select>
-                        {otherVersions.length === 0 && (
-                            <p className="text-[11px] text-amber-700 mt-1">Buat minimal 2 versi jadwal agar dapat menyalin slot dari versi lain.</p>
-                        )}
-                        <InputError message={copyForm.errors.source_versi_id} className="mt-1" />
-                    </div>
-
-                    <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
-                        <SecondaryButton type="button" onClick={() => setShowCopyModal(false)}>
-                            Batal
-                        </SecondaryButton>
-                        <PrimaryButton disabled={copyForm.processing || otherVersions.length === 0}>
-                            Salin Slot Sekarang
-                        </PrimaryButton>
-                    </div>
-                </form>
-            </Modal>
-
             {/* Modal Bulk Copy to Classes */}
             <Modal show={showBulkCopyModal} onClose={() => { setShowBulkCopyModal(false); bulkCopyForm.reset(); }}>
                 <form onSubmit={handleBulkCopy} className="p-6 space-y-4">
@@ -1632,7 +1321,7 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
                                 Import Jadwal KBM (Excel / CSV)
                             </h2>
                             <p className="text-xs text-slate-500 mt-0.5">
-                                Impor slot jadwal ke versi <strong>{selectedVersion?.nama}</strong>. Mendukung 1 kelas atau banyak kelas sekaligus via kolom KELAS.
+                                Impor slot jadwal ke matriks jadwal aktif. Mendukung 1 kelas atau banyak kelas sekaligus via kolom KELAS.
                             </p>
                         </div>
                         <a
@@ -1727,14 +1416,13 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
                         <div>
                             <h2 className="text-lg font-bold text-[#111C2D]">Kelola Slot Jam Pelajaran</h2>
                             <p className="text-xs text-slate-500 mt-0.5">
-                                Atur daftar slot jam, waktu istirahat, atau generate otomatis untuk Senin–Kamis &amp; Jumat.
+                                Atur daftar slot jam dan waktu istirahat untuk Senin–Kamis &amp; Jumat.
                             </p>
                         </div>
                         <div className="inline-flex items-center p-1 bg-[#E8EEFF] rounded-xl border border-[#C5CEE3]/60">
                             {[
                                 { key: 'list', label: 'Daftar Slot Jam' },
                                 { key: 'form', label: editingJamItem ? 'Edit Slot' : '+ Tambah Slot' },
-                                { key: 'generator', label: '⚡ Generator Otomatis' },
                             ].map((tab) => (
                                 <button
                                     key={tab.key}
@@ -1791,9 +1479,6 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
                                     </select>
                                 </div>
                                 <div className="flex items-center gap-2">
-                                    <SecondaryButton type="button" onClick={() => setJamManagerTab('generator')} className="text-xs">
-                                        ⚡ Generator Otomatis
-                                    </SecondaryButton>
                                     <PrimaryButton type="button" onClick={() => openJamForm(null)} className="text-xs">
                                         + Tambah Slot
                                     </PrimaryButton>
@@ -1983,131 +1668,6 @@ export default function Index({ versions, selectedVersion, slots, kelasList, map
                                 </SecondaryButton>
                                 <PrimaryButton disabled={jamCrudForm.processing}>
                                     {jamCrudForm.processing ? 'Menyimpan...' : editingJamItem ? 'Simpan Perubahan' : 'Tambah Slot Jam'}
-                                </PrimaryButton>
-                            </div>
-                        </form>
-                    )}
-
-                    {jamManagerTab === 'generator' && (
-                        <form onSubmit={submitJamGen} className="space-y-4">
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <div>
-                                    <InputLabel htmlFor="gen_kelompok" value="Kelompok Hari" />
-                                    <select
-                                        id="gen_kelompok"
-                                        value={jamGenForm.data.kelompok_hari}
-                                        onChange={(e) => jamGenForm.setData('kelompok_hari', e.target.value)}
-                                        className="mt-1 block w-full rounded-xl border-[#C5CEE3] text-xs py-2.5"
-                                    >
-                                        <option value="senin-kamis">Senin – Kamis</option>
-                                        <option value="jumat">Jumat</option>
-                                    </select>
-                                    <InputError message={jamGenForm.errors.kelompok_hari} className="mt-1" />
-                                </div>
-                                <div>
-                                    <InputLabel htmlFor="gen_sesi" value="Sesi" />
-                                    <select
-                                        id="gen_sesi"
-                                        value={jamGenForm.data.sesi}
-                                        onChange={(e) => jamGenForm.setData('sesi', e.target.value)}
-                                        className="mt-1 block w-full rounded-xl border-[#C5CEE3] text-xs py-2.5"
-                                    >
-                                        <option value="pagi">Sesi Pagi</option>
-                                        <option value="siang">Sesi Siang</option>
-                                    </select>
-                                    <InputError message={jamGenForm.errors.sesi} className="mt-1" />
-                                </div>
-                            </div>
-
-                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                                <div>
-                                    <InputLabel htmlFor="gen_mulai" value="Jam Mulai Awal" />
-                                    <TextInput
-                                        id="gen_mulai"
-                                        type="time"
-                                        value={jamGenForm.data.jam_mulai_awal}
-                                        onChange={(e) => jamGenForm.setData('jam_mulai_awal', e.target.value)}
-                                        className="mt-1 block w-full text-xs"
-                                        required
-                                    />
-                                    <InputError message={jamGenForm.errors.jam_mulai_awal} className="mt-1" />
-                                </div>
-                                <div>
-                                    <InputLabel htmlFor="gen_jumlah" value="Jumlah Jam" />
-                                    <TextInput
-                                        id="gen_jumlah"
-                                        type="number"
-                                        min="1"
-                                        max="15"
-                                        value={jamGenForm.data.jumlah_jam}
-                                        onChange={(e) => jamGenForm.setData('jumlah_jam', e.target.value)}
-                                        className="mt-1 block w-full text-xs"
-                                        required
-                                    />
-                                    <InputError message={jamGenForm.errors.jumlah_jam} className="mt-1" />
-                                </div>
-                                <div>
-                                    <InputLabel htmlFor="gen_durasi" value="Durasi per Jam (Menit)" />
-                                    <TextInput
-                                        id="gen_durasi"
-                                        type="number"
-                                        min="15"
-                                        max="120"
-                                        value={jamGenForm.data.durasi_menit}
-                                        onChange={(e) => jamGenForm.setData('durasi_menit', e.target.value)}
-                                        className="mt-1 block w-full text-xs"
-                                        required
-                                    />
-                                    <InputError message={jamGenForm.errors.durasi_menit} className="mt-1" />
-                                </div>
-                            </div>
-
-                            <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-3">
-                                <label className="flex items-center gap-2 text-xs font-semibold text-amber-900 cursor-pointer">
-                                    <input
-                                        type="checkbox"
-                                        checked={jamGenForm.data.sisip_istirahat}
-                                        onChange={(e) => jamGenForm.setData('sisip_istirahat', e.target.checked)}
-                                        className="rounded border-amber-300 text-[#006C4A] focus:ring-[#006C4A]"
-                                    />
-                                    <span>Sisipkan jam istirahat otomatis</span>
-                                </label>
-                                {jamGenForm.data.sisip_istirahat && (
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                        <div>
-                                            <InputLabel htmlFor="gen_ist_after" value="Istirahat Setelah Jam Ke-" />
-                                            <TextInput
-                                                id="gen_ist_after"
-                                                type="number"
-                                                min="1"
-                                                max="14"
-                                                value={jamGenForm.data.istirahat_setelah_jam}
-                                                onChange={(e) => jamGenForm.setData('istirahat_setelah_jam', e.target.value)}
-                                                className="mt-1 block w-full text-xs"
-                                            />
-                                        </div>
-                                        <div>
-                                            <InputLabel htmlFor="gen_ist_durasi" value="Durasi Istirahat (Menit)" />
-                                            <TextInput
-                                                id="gen_ist_durasi"
-                                                type="number"
-                                                min="5"
-                                                max="60"
-                                                value={jamGenForm.data.durasi_istirahat}
-                                                onChange={(e) => jamGenForm.setData('durasi_istirahat', e.target.value)}
-                                                className="mt-1 block w-full text-xs"
-                                            />
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
-
-                            <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
-                                <SecondaryButton type="button" onClick={() => setJamManagerTab('list')}>
-                                    Batal
-                                </SecondaryButton>
-                                <PrimaryButton disabled={jamGenForm.processing}>
-                                    {jamGenForm.processing ? 'Memproses...' : 'Generate Slot Jam'}
                                 </PrimaryButton>
                             </div>
                         </form>

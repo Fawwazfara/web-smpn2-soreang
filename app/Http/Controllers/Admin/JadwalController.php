@@ -11,6 +11,7 @@ use App\Models\JadwalVersi;
 use App\Models\Kelas;
 use App\Models\Mapel;
 use App\Models\Sesi;
+use App\Models\TahunAjaran;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
@@ -35,6 +36,17 @@ class JadwalController extends Controller
             ->orderByDesc('berlaku_mulai')
             ->orderByDesc('id')
             ->get();
+
+        if ($versions->isEmpty()) {
+            $activeTa = TahunAjaran::where('aktif', true)->first();
+            $defaultVersi = JadwalVersi::create([
+                'nama' => 'Jadwal KBM Aktif',
+                'berlaku_mulai' => $activeTa?->tanggal_mulai?->toDateString() ?? now()->startOfYear()->toDateString(),
+                'berlaku_sampai' => $activeTa?->tanggal_selesai?->toDateString() ?? now()->endOfYear()->toDateString(),
+                'status' => 'aktif',
+            ]);
+            $versions = collect([$defaultVersi->loadCount('jadwalSlot')]);
+        }
 
         $activeVersionId = $request->query('versi_id') ?? $versions->where('status', 'aktif')->first()?->id ?? $versions->first()?->id;
 
