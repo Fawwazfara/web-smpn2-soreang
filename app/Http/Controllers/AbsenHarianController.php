@@ -62,26 +62,28 @@ class AbsenHarianController extends Controller
             ->where('aktif', true)
             ->first(['id', 'nama', 'semester']);
 
-        $agendaHariIni = JadwalSlot::query()
-            ->with([
-                'kelas:id,nama,tingkat',
-                'mapel:id,nama,kode',
-                'jamPelajaran:id,jam_ke,mulai,selesai',
-            ])
-            ->where('guru_id', $user->id)
-            ->where('hari', $now->dayOfWeekIso)
-            ->whereHas('versi', fn ($q) => $q->where('status', 'aktif'))
-            ->get()
-            ->sortBy(fn (JadwalSlot $slot) => $slot->jamPelajaran?->jam_ke ?? 99)
-            ->values()
-            ->map(fn (JadwalSlot $slot) => [
-                'id' => $slot->id,
-                'kelas_nama' => $slot->kelas?->nama ?? '-',
-                'mapel_nama' => $slot->mapel?->nama ?? '-',
-                'jam_ke' => $slot->jamPelajaran?->jam_ke,
-                'mulai' => substr((string) ($slot->jamPelajaran?->mulai ?? ''), 0, 5),
-                'selesai' => substr((string) ($slot->jamPelajaran?->selesai ?? ''), 0, 5),
-            ]);
+        $agendaHariIni = $user->role === 'tendik'
+            ? collect()
+            : JadwalSlot::query()
+                ->with([
+                    'kelas:id,nama,tingkat',
+                    'mapel:id,nama,kode',
+                    'jamPelajaran:id,jam_ke,mulai,selesai',
+                ])
+                ->where('guru_id', $user->id)
+                ->where('hari', $now->dayOfWeekIso)
+                ->whereHas('versi', fn ($q) => $q->where('status', 'aktif'))
+                ->get()
+                ->sortBy(fn (JadwalSlot $slot) => $slot->jamPelajaran?->jam_ke ?? 99)
+                ->values()
+                ->map(fn (JadwalSlot $slot) => [
+                    'id' => $slot->id,
+                    'kelas_nama' => $slot->kelas?->nama ?? '-',
+                    'mapel_nama' => $slot->mapel?->nama ?? '-',
+                    'jam_ke' => $slot->jamPelajaran?->jam_ke,
+                    'mulai' => substr((string) ($slot->jamPelajaran?->mulai ?? ''), 0, 5),
+                    'selesai' => substr((string) ($slot->jamPelajaran?->selesai ?? ''), 0, 5),
+                ]);
 
         $jadwalPiketHariIni = GuruPiket::query()
             ->with('user:id,nama')
@@ -244,7 +246,7 @@ class AbsenHarianController extends Controller
 
     public function resetFace(Request $request, User $user): RedirectResponse
     {
-        if (! in_array($user->role, ['guru', 'guru_piket'], true)) {
+        if (! in_array($user->role, ['guru', 'guru_piket', 'tendik'], true)) {
             abort(403);
         }
 
@@ -437,13 +439,14 @@ class AbsenHarianController extends Controller
         }
 
         $tanggalCarbon = Carbon::createFromFormat('Y-m-d', $tanggal, $tz);
-        $kategori = (string) $request->input('kategori', 'all');
+        $kategoriInput = (string) $request->input('kategori', 'all');
+        $kategori = $kategoriInput === 'tenaga_kependidikan' ? 'tendik' : $kategoriInput;
         $statusFilter = (string) $request->input('status', 'all');
         $search = trim((string) $request->input('search', ''));
 
         $expectedLen = (int) config('absensi.face_recognition.descriptor_length', 128);
         $pegawaiWajib = User::query()
-            ->whereIn('role', ['guru', 'guru_piket'])
+            ->whereIn('role', ['guru', 'guru_piket', 'tendik'])
             ->where('aktif', true)
             ->orderBy('nama')
             ->get(['id', 'nama', 'username', 'role', 'jenis_pegawai', 'no_wa', 'face_descriptor', 'face_registered_at']);
@@ -457,13 +460,15 @@ class AbsenHarianController extends Controller
         $allRows = $pegawaiWajib->map(function (User $pegawai) use ($absenMap, $tz, $expectedLen) {
             /** @var AbsenHarian|null $absen */
             $absen = $absenMap->get($pegawai->id);
-            $kategoriKey = $pegawai->role === 'guru_piket'
-                ? 'guru_piket'
-                : ($pegawai->jenis_pegawai === 'tenaga_kependidikan' ? 'tenaga_kependidikan' : 'guru');
+            $kategoriKey = match ($pegawai->role) {
+                'guru_piket' => 'guru_piket',
+                'tendik' => 'tendik',
+                default => 'guru',
+            };
 
             $jabatanLabel = match ($kategoriKey) {
                 'guru_piket' => 'Guru Piket',
-                'tenaga_kependidikan' => 'Tenaga Kependidikan',
+                'tendik' => 'Tenaga Kependidikan',
                 default => 'Guru Pengajar',
             };
 
@@ -542,8 +547,18 @@ class AbsenHarianController extends Controller
             ->where('aktif', true)
             ->first(['id', 'nama', 'semester']);
 
+        $kepsekUser = User::query()
+            ->where('role', 'kepsek')
+            ->where('aktif', true)
+            ->first(['id', 'nama', 'username']);
+
         return Inertia::render('AbsenHarian/Rekap', [
             'rows' => $filteredRows,
+            'kepsek' => $kepsekUser ? [
+                'id' => $kepsekUser->id,
+                'nama' => $kepsekUser->nama,
+                'username' => $kepsekUser->username,
+            ] : null,
             'ringkasan' => [
                 'tanggal' => $tanggal,
                 'tanggal_label' => $this->formatTanggalLengkapIndo($tanggalCarbon),

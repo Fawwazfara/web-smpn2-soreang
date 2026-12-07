@@ -30,7 +30,7 @@ class UserController extends Controller
         }
 
         if ($role = $request->input('role')) {
-            if (in_array($role, ['guru', 'guru_piket', 'kepsek'], true)) {
+            if (in_array($role, ['guru', 'tendik', 'guru_piket', 'kepsek'], true)) {
                 $query->where('role', $role);
             }
         }
@@ -50,6 +50,7 @@ class UserController extends Controller
             'counts' => [
                 'total' => User::where('role', '!=', 'admin')->count(),
                 'guru' => User::where('role', 'guru')->count(),
+                'tendik' => User::where('role', 'tendik')->count(),
                 'guru_piket' => User::where('role', 'guru_piket')->count(),
                 'kepsek' => User::where('role', 'kepsek')->count(),
                 'nonaktif' => User::where('role', '!=', 'admin')->where('aktif', false)->count(),
@@ -66,7 +67,11 @@ class UserController extends Controller
         $data['password'] = Hash::make($data['password']);
         $data['wajib_ganti_password'] = true;
         $data['aktif'] = $data['aktif'] ?? true;
-        $data['jenis_pegawai'] = $data['role'] === 'guru' ? $data['jenis_pegawai'] : null;
+        $data['jenis_pegawai'] = match ($data['role']) {
+            'guru' => 'guru',
+            'tendik' => 'tenaga_kependidikan',
+            default => null,
+        };
         $data['no_wa'] = $data['role'] === 'guru_piket' ? $data['no_wa'] : null;
 
         $createdUser = User::create($data);
@@ -91,7 +96,11 @@ class UserController extends Controller
             unset($data['password']);
         }
 
-        $data['jenis_pegawai'] = $data['role'] === 'guru' ? $data['jenis_pegawai'] : null;
+        $data['jenis_pegawai'] = match ($data['role']) {
+            'guru' => 'guru',
+            'tendik' => 'tenaga_kependidikan',
+            default => null,
+        };
         $data['no_wa'] = $data['role'] === 'guru_piket' ? $data['no_wa'] : null;
 
         $user->update($data);

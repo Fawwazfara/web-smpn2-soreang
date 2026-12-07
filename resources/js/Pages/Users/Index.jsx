@@ -12,6 +12,10 @@ const roleMeta = {
         label: 'Guru',
         badge: 'bg-[#E6F5EE] text-[#0E7452] border-[#CBE9DA]',
     },
+    tendik: {
+        label: 'Tendik',
+        badge: 'bg-[#E0F2FE] text-[#0369A1] border-[#BAE6FD]',
+    },
     guru_piket: {
         label: 'Guru Piket',
         badge: 'bg-[#FEF3E2] text-[#B45309] border-[#FDE2B8]',
@@ -28,7 +32,6 @@ const emptyUser = {
     email: '',
     no_wa: '',
     role: 'guru',
-    jenis_pegawai: 'guru',
     password: '',
     password_confirmation: '',
     aktif: true,
@@ -68,7 +71,6 @@ export default function Index({ users = [], filters = {}, counts = {} }) {
             email: user.email ?? '',
             no_wa: user.no_wa ?? '',
             role: user.role,
-            jenis_pegawai: user.jenis_pegawai ?? 'guru',
             password: '',
             password_confirmation: '',
             aktif: Boolean(user.aktif),
@@ -87,7 +89,6 @@ export default function Index({ users = [], filters = {}, counts = {} }) {
         setData((prev) => ({
             ...prev,
             role: newRole,
-            jenis_pegawai: newRole === 'guru' ? prev.jenis_pegawai || 'guru' : '',
             no_wa: newRole === 'guru_piket' ? prev.no_wa : '',
         }));
     };
@@ -214,7 +215,8 @@ export default function Index({ users = [], filters = {}, counts = {} }) {
                             </span>
                             {[
                                 { value: '', label: 'Semua' },
-                                { value: 'guru', label: 'Guru & Tenaga Kependidikan' },
+                                { value: 'guru', label: 'Guru' },
+                                { value: 'tendik', label: 'Tenaga Kependidikan (Tendik)' },
                                 { value: 'guru_piket', label: 'Guru Piket' },
                                 { value: 'kepsek', label: 'Kepala Sekolah' },
                             ].map((opt) => (
@@ -327,8 +329,8 @@ export default function Index({ users = [], filters = {}, counts = {} }) {
                     </form>
                 </div>
 
-                {/* 5 KPI Summary Cards (Figma Screenshot 2 5-Column Metrics Row) */}
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+                {/* 6 KPI Summary Cards */}
+                <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-4">
                     {/* 1. Total Akun */}
                     <div className="rounded-2xl border border-[#E5ECE9] bg-white p-4 sm:p-5 shadow-2xs flex flex-col justify-between">
                         <div>
@@ -354,12 +356,12 @@ export default function Index({ users = [], filters = {}, counts = {} }) {
                         </div>
                     </div>
 
-                    {/* 2. Guru & Tendik */}
+                    {/* 2. Guru */}
                     <div className="rounded-2xl border border-[#E5ECE9] bg-white p-4 sm:p-5 shadow-2xs flex flex-col justify-between">
                         <div>
                             <div className="flex items-start justify-between">
                                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                                    GURU & TENDIK
+                                    GURU PENGAJAR
                                 </span>
                                 <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#EDF6F1] text-[#0F382A]">
                                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
@@ -371,14 +373,42 @@ export default function Index({ users = [], filters = {}, counts = {} }) {
                                 <span className="text-2xl sm:text-3xl font-extrabold text-slate-900">
                                     {counts.guru ?? 0}
                                 </span>
-                                <span className="text-[11px] font-semibold text-slate-400">Akun</span>
+                                <span className="text-[11px] font-semibold text-slate-400">Guru</span>
                             </div>
                             <p className="mt-1 text-[10.5px] text-slate-500">
-                                Wajib presensi kamera live
+                                Mengajar &amp; absen KBM
                             </p>
                         </div>
                         <div className="mt-3 h-1.5 w-full rounded-full bg-[#EDF2F0] overflow-hidden">
                             <div className="h-full w-full rounded-full bg-[#10B981]" />
+                        </div>
+                    </div>
+
+                    {/* 3. Tendik */}
+                    <div className="rounded-2xl border border-[#E5ECE9] bg-white p-4 sm:p-5 shadow-2xs flex flex-col justify-between">
+                        <div>
+                            <div className="flex items-start justify-between">
+                                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                                    TENDIK
+                                </span>
+                                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#E0F2FE] text-[#0369A1]">
+                                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
+                                        <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+                                    </svg>
+                                </span>
+                            </div>
+                            <div className="mt-2 flex items-baseline gap-1">
+                                <span className="text-2xl sm:text-3xl font-extrabold text-slate-900">
+                                    {counts.tendik ?? 0}
+                                </span>
+                                <span className="text-[11px] font-semibold text-slate-400">Staf</span>
+                            </div>
+                            <p className="mt-1 text-[10.5px] text-slate-500">
+                                Presensi &amp; kegiatan harian
+                            </p>
+                        </div>
+                        <div className="mt-3 text-[10px] font-semibold text-[#0369A1]">
+                            • Laporan &amp; Rekap Tendik
                         </div>
                     </div>
 
@@ -565,13 +595,15 @@ export default function Index({ users = [], filters = {}, counts = {} }) {
                                                         >
                                                             {meta.label}
                                                         </span>
-                                                        {user.role === 'guru' && user.jenis_pegawai && (
-                                                            <span className="text-[10.5px] font-medium text-slate-500">
-                                                                {user.jenis_pegawai === 'tenaga_kependidikan'
-                                                                    ? 'Tenaga Kependidikan'
-                                                                    : 'Guru Pengajar'}
-                                                            </span>
-                                                        )}
+                                                        <span className="text-[10.5px] font-medium text-slate-500">
+                                                            {user.role === 'tendik'
+                                                                ? 'Tenaga Kependidikan'
+                                                                : user.role === 'guru'
+                                                                  ? 'Guru Pengajar'
+                                                                  : user.role === 'guru_piket'
+                                                                    ? 'Petugas Piket'
+                                                                    : 'Monitoring Eksekutif'}
+                                                        </span>
                                                     </div>
                                                 </td>
                                                 <td className="px-6 py-3.5 whitespace-nowrap text-xs">
@@ -667,15 +699,20 @@ export default function Index({ users = [], filters = {}, counts = {} }) {
                     </div>
 
                     <div className="mt-5 space-y-4">
-                        {/* Visual 3-Card Role Selector */}
+                        {/* Visual 4-Card Role Selector */}
                         <div>
                             <InputLabel htmlFor="modal-role" value="Pilih Role Akun *" />
-                            <div className="mt-1.5 grid grid-cols-3 gap-2.5">
+                            <div className="mt-1.5 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                                 {[
                                     {
                                         key: 'guru',
-                                        title: 'Guru / Tendik',
+                                        title: 'Guru',
                                         desc: 'Mengajar & absen kelas',
+                                    },
+                                    {
+                                        key: 'tendik',
+                                        title: 'Tendik',
+                                        desc: 'Absen & kegiatan harian',
                                     },
                                     {
                                         key: 'guru_piket',
@@ -717,6 +754,7 @@ export default function Index({ users = [], filters = {}, counts = {} }) {
                                 className="sr-only"
                             >
                                 <option value="guru">Guru</option>
+                                <option value="tendik">Tendik</option>
                                 <option value="guru_piket">Guru Piket</option>
                                 <option value="kepsek">Kepala Sekolah</option>
                             </select>
@@ -768,23 +806,18 @@ export default function Index({ users = [], filters = {}, counts = {} }) {
                             <InputError message={errors.email} className="mt-1" />
                         </div>
 
-                        {/* Conditional: Jenis Pegawai (Wajib untuk Role Guru) */}
-                        {data.role === 'guru' && (
-                            <div className="rounded-xl border border-[#CBE9DA] bg-[#F4F9F6] p-3.5">
-                                <InputLabel htmlFor="modal-jenis_pegawai" value="Jenis Pegawai (Wajib untuk Role Guru) *" />
-                                <select
-                                    id="modal-jenis_pegawai"
-                                    value={data.jenis_pegawai}
-                                    onChange={(e) => setData('jenis_pegawai', e.target.value)}
-                                    className="mt-1.5 block w-full rounded-xl border-[#DCE5E1] bg-white text-xs focus:border-[#0E7452] focus:ring-[#0E7452]"
-                                >
-                                    <option value="guru">Guru Pengajar</option>
-                                    <option value="tenaga_kependidikan">Tenaga Kependidikan</option>
-                                </select>
-                                <p className="mt-1.5 text-[11px] text-[#0E7452]">
-                                    Baik Guru Pengajar maupun Tenaga Kependidikan wajib melakukan presensi harian kamera live.
-                                </p>
-                                <InputError message={errors.jenis_pegawai} className="mt-1" />
+                        {/* Role Info Note for Guru & Tendik */}
+                        {(data.role === 'guru' || data.role === 'tendik') && (
+                            <div
+                                className={`rounded-xl border p-3.5 text-[11px] ${
+                                    data.role === 'tendik'
+                                        ? 'border-[#BAE6FD] bg-[#F0F9FF] text-[#0369A1]'
+                                        : 'border-[#CBE9DA] bg-[#F4F9F6] text-[#0E7452]'
+                                }`}
+                            >
+                                {data.role === 'tendik'
+                                    ? 'Akun Tenaga Kependidikan (Tendik) memiliki akses presensi kamera live, unggah kegiatan harian (lebih dari 1 kegiatan/hari), dan cetak rekap harian/mingguan/bulanan.'
+                                    : 'Akun Guru Pengajar memiliki akses presensi kamera live, jadwal mengajar, dan presensi siswa per sesi KBM.'}
                             </div>
                         )}
 

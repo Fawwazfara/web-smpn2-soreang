@@ -163,10 +163,10 @@ export default function Dashboard({
 
             // Role / Jabatan filter
             if (presensiRoleFilter !== 'all') {
-                if (presensiRoleFilter === 'guru_pengajar' && (item.role !== 'guru' || item.jenis_pegawai !== 'guru')) {
+                if (presensiRoleFilter === 'guru_pengajar' && item.role !== 'guru') {
                     return false;
                 }
-                if (presensiRoleFilter === 'tendik' && (item.role !== 'guru' || item.jenis_pegawai !== 'tenaga_kependidikan')) {
+                if (presensiRoleFilter === 'tendik' && item.role !== 'tendik') {
                     return false;
                 }
                 if (presensiRoleFilter === 'guru_piket' && item.role !== 'guru_piket') {
@@ -982,7 +982,7 @@ export default function Dashboard({
                                                         {/* Jabatan */}
                                                         <td className="px-4 py-3.5">
                                                             <span className="inline-flex rounded-lg bg-slate-100 px-2 py-1 text-[10.5px] font-semibold text-slate-700">
-                                                                {item.jabatan_label || (item.role === 'guru_piket' ? 'Guru Piket' : (item.jenis_pegawai === 'tenaga_kependidikan' ? 'Tendik' : 'Guru Pengajar'))}
+                                                                {item.jabatan_label || (item.role === 'guru_piket' ? 'Guru Piket' : (item.role === 'tendik' ? 'Tendik' : 'Guru Pengajar'))}
                                                             </span>
                                                         </td>
 

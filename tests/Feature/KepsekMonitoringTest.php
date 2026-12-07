@@ -146,7 +146,7 @@ class KepsekMonitoringTest extends TestCase
         $tendik = User::factory()->create([
             'nama' => 'Staff TU Perpustakaan',
             'username' => '199001012015011004',
-            'role' => 'guru',
+            'role' => 'tendik',
             'jenis_pegawai' => 'tenaga_kependidikan',
             'aktif' => true,
         ]);

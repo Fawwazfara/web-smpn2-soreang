@@ -202,7 +202,8 @@ export default function AuthenticatedLayout({ header, children }) {
     const [globalToast, setGlobalToast] = useState(null);
     const searchInputRef = useRef(null);
 
-    const isOperationalRole = user.role === 'guru' || user.role === 'guru_piket';
+    const isOperationalRole =
+        user.role === 'guru' || user.role === 'guru_piket' || user.role === 'tendik';
 
     useEffect(() => {
         const removeFinish = router.on('finish', () => setNavigatingRoute(null));
@@ -300,7 +301,8 @@ export default function AuthenticatedLayout({ header, children }) {
         {
             admin: 'Kepala Tata Usaha',
             kepsek: 'Kepala Sekolah',
-            guru: user.jenis_pegawai === 'tenaga_kependidikan' ? 'Tenaga Kependidikan' : 'Guru Pengajar',
+            guru: 'Guru Pengajar',
+            tendik: 'Tenaga Kependidikan',
             guru_piket: 'Petugas Guru Piket',
         }[user.role] ?? user.role;
 
@@ -404,7 +406,7 @@ export default function AuthenticatedLayout({ header, children }) {
                             </div>
                             <div className="text-[11px] font-bold uppercase tracking-wider text-[#82F5C1] mt-1 truncate">
                                 {isOperationalRole
-                                    ? `SMPN 2 • ${user.role === 'guru_piket' ? 'PIKET' : 'GURU'}`
+                                    ? `SMPN 2 • ${user.role === 'guru_piket' ? 'PIKET' : user.role === 'tendik' ? 'TENDIK' : 'GURU'}`
                                     : user.role === 'admin'
                                       ? 'ADMIN & TU'
                                       : 'KEPSEK VIEW'}
@@ -556,7 +558,11 @@ export default function AuthenticatedLayout({ header, children }) {
                                     </div>
                                     <div className="min-w-0">
                                         <span className="block truncate text-xs sm:text-[13px] font-extrabold tracking-tight text-[#111C2D]">
-                                            {user.role === 'guru_piket' ? 'Portal Guru Piket' : 'Portal Pendidik & Tendik'}
+                                            {user.role === 'guru_piket'
+                                                ? 'Portal Guru Piket'
+                                                : user.role === 'tendik'
+                                                  ? 'Portal Tenaga Kependidikan'
+                                                  : 'Portal Pendidik'}
                                         </span>
                                     </div>
                                 </div>

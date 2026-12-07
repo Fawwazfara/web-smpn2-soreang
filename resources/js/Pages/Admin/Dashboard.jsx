@@ -136,7 +136,7 @@ export default function Dashboard({
                                     Presensi Pegawai Hari Ini
                                 </h2>
                                 <p className="text-[11px] text-[#3F463F] mt-0.5">
-                                    Guru &amp; Guru Piket aktif
+                                    Guru, Tendik &amp; Guru Piket aktif
                                 </p>
                             </div>
                             <Link

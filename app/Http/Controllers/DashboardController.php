@@ -14,6 +14,7 @@ use App\Models\Kelas;
 use App\Models\Sesi;
 use App\Models\Siswa;
 use App\Models\TahunAjaran;
+use App\Models\TendikKegiatan;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -64,7 +65,7 @@ class DashboardController extends Controller
 
         if (in_array($user->role, ['admin', 'kepsek'], true)) {
             $pegawaiWajib = User::query()
-                ->whereIn('role', ['guru', 'guru_piket'])
+                ->whereIn('role', ['guru', 'guru_piket', 'tendik'])
                 ->where('aktif', true)
                 ->orderBy('nama')
                 ->get(['id', 'nama', 'username', 'role', 'jenis_pegawai', 'no_wa']);
@@ -91,9 +92,11 @@ class DashboardController extends Controller
                 $u = $item->user;
                 $waktuMasuk = $item->waktu_masuk ? Carbon::parse($item->waktu_masuk)->setTimezone($tz) : null;
                 $waktuPulang = $item->waktu_pulang ? Carbon::parse($item->waktu_pulang)->setTimezone($tz) : null;
-                $jabatan = $u?->role === 'guru_piket'
-                    ? 'Guru Piket'
-                    : ($u?->jenis_pegawai === 'tenaga_kependidikan' ? 'Tenaga Kependidikan' : 'Guru Pengajar');
+                $jabatan = match ($u?->role) {
+                    'guru_piket' => 'Guru Piket',
+                    'tendik' => 'Tenaga Kependidikan',
+                    default => 'Guru Pengajar',
+                };
 
                 return [
                     'id' => $item->id,
@@ -142,8 +145,8 @@ class DashboardController extends Controller
                     'stats' => array_merge([
                         'total_guru' => User::where('role', 'guru')->count(),
                         'total_guru_aktif' => User::where('role', 'guru')->where('aktif', true)->count(),
-                        'total_guru_pengajar' => User::where('role', 'guru')->where('jenis_pegawai', 'guru')->count(),
-                        'total_tendik' => User::where('role', 'guru')->where('jenis_pegawai', 'tenaga_kependidikan')->count(),
+                        'total_guru_pengajar' => User::where('role', 'guru')->count(),
+                        'total_tendik' => User::where('role', 'tendik')->count(),
                         'total_guru_piket' => User::where('role', 'guru_piket')->count(),
                         'total_kepsek' => User::where('role', 'kepsek')->count(),
                         'total_nonaktif' => User::where('role', '!=', 'admin')->where('aktif', false)->count(),
@@ -169,9 +172,11 @@ class DashboardController extends Controller
                 $waktuMasuk = $rec?->waktu_masuk ? Carbon::parse($rec->waktu_masuk)->setTimezone($tz) : null;
                 $waktuPulang = $rec?->waktu_pulang ? Carbon::parse($rec->waktu_pulang)->setTimezone($tz) : null;
                 $waktuAmbil = $rec?->waktu_ambil ? Carbon::parse($rec->waktu_ambil)->setTimezone($tz) : null;
-                $jabatan = $u->role === 'guru_piket'
-                    ? 'Guru Piket'
-                    : ($u->jenis_pegawai === 'tenaga_kependidikan' ? 'Tenaga Kependidikan' : 'Guru Pengajar');
+                $jabatan = match ($u->role) {
+                    'guru_piket' => 'Guru Piket',
+                    'tendik' => 'Tenaga Kependidikan',
+                    default => 'Guru Pengajar',
+                };
 
                 return [
                     'id' => $u->id,
@@ -256,8 +261,8 @@ class DashboardController extends Controller
                 'stats' => array_merge([
                     'total_guru' => User::where('role', 'guru')->count(),
                     'total_guru_aktif' => User::where('role', 'guru')->where('aktif', true)->count(),
-                    'total_guru_pengajar' => User::where('role', 'guru')->where('jenis_pegawai', 'guru')->count(),
-                    'total_tendik' => User::where('role', 'guru')->where('jenis_pegawai', 'tenaga_kependidikan')->count(),
+                    'total_guru_pengajar' => User::where('role', 'guru')->count(),
+                    'total_tendik' => User::where('role', 'tendik')->count(),
                     'total_guru_piket' => User::where('role', 'guru_piket')->count(),
                     'total_kepsek' => User::where('role', 'kepsek')->count(),
                     'total_nonaktif' => User::where('role', '!=', 'admin')->where('aktif', false)->count(),
@@ -282,6 +287,64 @@ class DashboardController extends Controller
             ->first();
 
         $absenHariIniFormatted = $absenSayaModel ? $this->formatPersonalAbsen($absenSayaModel, $tz) : null;
+
+        if ($user->role === 'tendik') {
+            $kegiatanHariIni = TendikKegiatan::query()
+                ->where('user_id', $user->id)
+                ->whereDate('tanggal', $todayStr)
+                ->orderByRaw('CASE WHEN waktu_mulai IS NULL THEN 1 ELSE 0 END')
+                ->orderBy('waktu_mulai')
+                ->orderBy('created_at')
+                ->get()
+                ->map(fn (TendikKegiatan $item) => [
+                    'id' => $item->id,
+                    'tanggal' => Carbon::parse($item->tanggal, $tz)->toDateString(),
+                    'waktu_mulai' => $item->waktu_mulai ? substr((string) $item->waktu_mulai, 0, 5) : null,
+                    'waktu_selesai' => $item->waktu_selesai ? substr((string) $item->waktu_selesai, 0, 5) : null,
+                    'judul' => $item->judul,
+                    'keterangan' => $item->keterangan,
+                    'lampiran_nama' => $item->lampiran_nama,
+                    'is_image' => $item->isImage(),
+                    'lampiran_url' => $item->lampiran_path ? route('tendik.kegiatan.lampiran', $item->id) : null,
+                    'created_at_label' => $item->created_at
+                        ? Carbon::parse($item->created_at)->setTimezone($tz)->format('H:i').' WIB'
+                        : null,
+                ])
+                ->values();
+
+            $startOfWeek = $now->copy()->startOfWeek(Carbon::MONDAY)->toDateString();
+            $endOfWeek = $now->copy()->endOfWeek(Carbon::SUNDAY)->toDateString();
+            $startOfMonth = $now->copy()->startOfMonth()->toDateString();
+            $endOfMonth = $now->copy()->endOfMonth()->toDateString();
+
+            $kegiatanBulanIniQuery = TendikKegiatan::query()
+                ->where('user_id', $user->id)
+                ->whereDate('tanggal', '>=', $startOfMonth)
+                ->whereDate('tanggal', '<=', $endOfMonth);
+
+            $ringkasanKegiatan = [
+                'hari_ini' => $kegiatanHariIni->count(),
+                'pekan_ini' => TendikKegiatan::query()
+                    ->where('user_id', $user->id)
+                    ->whereDate('tanggal', '>=', $startOfWeek)
+                    ->whereDate('tanggal', '<=', $endOfWeek)
+                    ->count(),
+                'bulan_ini' => (clone $kegiatanBulanIniQuery)->count(),
+                'berlampiran_bulan_ini' => (clone $kegiatanBulanIniQuery)->whereNotNull('lampiran_path')->count(),
+            ];
+
+            return Inertia::render('Tendik/Dashboard', [
+                'tahunAjaranAktif' => $tahunAjaranAktif,
+                'absenHariIni' => $absenHariIniFormatted,
+                'aturanJam' => $aturanJam,
+                'logPekanIni' => $this->buildLogPekanIni($user->id, $now, $tz),
+                'ringkasanBulanIni' => $this->buildRingkasanBulanIni($user->id, $now, $tz),
+                'faceProfile' => AbsenHarianController::buildFaceProfile($user, $tz),
+                'kegiatanHariIni' => $kegiatanHariIni,
+                'ringkasanKegiatan' => $ringkasanKegiatan,
+                'flashStatus' => session('status'),
+            ]);
+        }
 
         $todayDate = Carbon::today()->toDateString();
         $todayIso = Carbon::now()->dayOfWeekIso;

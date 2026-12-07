@@ -82,6 +82,11 @@ class User extends Authenticatable
         return $this->hasMany(AbsenHarian::class, 'user_id');
     }
 
+    public function kegiatanTendik(): HasMany
+    {
+        return $this->hasMany(TendikKegiatan::class, 'user_id');
+    }
+
     public function pengumuman(): HasMany
     {
         return $this->hasMany(Pengumuman::class, 'dibuat_oleh');

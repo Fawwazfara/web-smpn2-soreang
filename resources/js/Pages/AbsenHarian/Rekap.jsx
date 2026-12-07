@@ -15,6 +15,7 @@ function getInitials(nama = '') {
 
 export default function Rekap({
     rows = [],
+    kepsek = null,
     ringkasan = {},
     filters = {},
     aturanJam = {},
@@ -158,8 +159,18 @@ export default function Rekap({
                         )}
                         <button
                             type="button"
+                            onClick={() => window.print()}
+                            className="inline-flex items-center gap-2 rounded-xl border border-[#CBE9DA] bg-[#E6F5EE] px-4 py-2 text-xs font-bold text-[#0F382A] shadow-2xs hover:bg-[#D5EFE2] transition print:hidden"
+                        >
+                            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0110.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0l.229 2.523a1.125 1.125 0 01-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0021 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 00-1.913-.247M6.34 18H5.25A2.25 2.25 0 013 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 011.913-.247m10.5 0a48.536 48.536 0 00-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5zm-3 0h.008v.008H15V10.5z" />
+                            </svg>
+                            Cetak / PDF
+                        </button>
+                        <button
+                            type="button"
                             onClick={handleExportCsv}
-                            className="inline-flex items-center gap-2 rounded-xl bg-[#0F382A] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#164B38] transition"
+                            className="inline-flex items-center gap-2 rounded-xl bg-[#0F382A] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#164B38] transition print:hidden"
                         >
                             <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
@@ -256,7 +267,7 @@ export default function Rekap({
                             {[
                                 { key: 'all', label: 'Semua Pegawai' },
                                 { key: 'guru', label: 'Guru Pengajar' },
-                                { key: 'tenaga_kependidikan', label: 'Tenaga Kependidikan' },
+                                { key: 'tendik', label: 'Tenaga Kependidikan' },
                                 { key: 'guru_piket', label: 'Guru Piket' },
                             ].map((tab) => (
                                 <button
@@ -470,6 +481,24 @@ export default function Rekap({
                         <span className="font-bold text-[#0E7452]">
                             {ringkasan.tanggal_label}
                         </span>
+                    </div>
+                </div>
+
+                {/* Kolom TTD Kepala Sekolah (Muncul saat Print / PDF) */}
+                <div className="hidden print:block mt-8 pt-4">
+                    <div className="flex justify-end px-8 text-xs text-black">
+                        <div className="text-center w-64">
+                            <p>Soreang, {ringkasan.tanggal_label || ringkasan.tanggal}</p>
+                            <p>Mengetahui,</p>
+                            <p className="font-bold">Kepala SMPN 2 Soreang</p>
+                            <div className="h-20" />
+                            <p className="font-bold underline">
+                                {kepsek?.nama || 'Kepala Sekolah SMPN 2 Soreang'}
+                            </p>
+                            <p className="font-mono text-[11px]">
+                                NIP / NIM. {kepsek?.username || '—'}
+                            </p>
+                        </div>
                     </div>
                 </div>
             </div>
