@@ -15,7 +15,7 @@ const JENIS_BADGE = {
     izin: 'bg-[#CFD9F0] text-[#111C2D]',
 };
 
-export default function Index({ logs, stats, filters }) {
+export default function Index({ logs, stats, filters, waEnabled = false }) {
     const { flash } = usePage().props;
     const [search, setSearch] = useState(filters?.search ?? '');
     const [status, setStatus] = useState(filters?.status ?? 'all');
@@ -76,6 +76,13 @@ export default function Index({ logs, stats, filters }) {
                         </p>
                     </div>
                 </div>
+
+                {/* Banner WA Nonaktif */}
+                {!waEnabled && (
+                    <div className="rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs font-semibold text-amber-900">
+                        Fitur pengiriman WhatsApp blast otomatis sedang dinonaktifkan sementara (`FONNTE_ENABLED=false`) hingga ada persetujuan Kepala Sekolah.
+                    </div>
+                )}
 
                 {/* Flash alerts */}
                 {flash?.success && (

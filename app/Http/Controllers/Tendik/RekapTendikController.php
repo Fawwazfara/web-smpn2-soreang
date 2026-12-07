@@ -156,6 +156,7 @@ class RekapTendikController extends Controller
                     'id' => $absen->id,
                     'jam_masuk' => $waktuMasuk ? $waktuMasuk->format('H:i').' WIB' : '-',
                     'jam_pulang' => $waktuPulang ? $waktuPulang->format('H:i').' WIB' : null,
+                    'is_psw' => $absen->isPulangSebelumWaktunya($tz),
                     'status' => $absen->status,
                     'keterangan' => $absen->keterangan ?: 'Kamera Live Terverifikasi',
                     'foto_url' => $absen->foto_path ? route('absen-harian.foto', $absen->id) : null,

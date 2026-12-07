@@ -1,7 +1,7 @@
 import Modal from '@/Components/Modal';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, router, usePage } from '@inertiajs/react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 function IconCheckCircle({ className = 'w-5 h-5' }) {
     return (
@@ -118,6 +118,12 @@ export default function RekapAbsensiSiswaView({
     const [searchTerm, setSearchTerm] = useState('');
     const [detailSiswa, setDetailSiswa] = useState(null);
 
+    useEffect(() => {
+        setKelasId(filters.kelas_id || selectedKelas?.id || '');
+        setTanggalMulai(filters.tanggal_mulai || '');
+        setTanggalSelesai(filters.tanggal_selesai || '');
+    }, [filters.kelas_id, filters.tanggal_mulai, filters.tanggal_selesai, selectedKelas?.id]);
+
     const handleFilterSubmit = (e) => {
         if (e) e.preventDefault();
         applyFilter({
@@ -160,8 +166,8 @@ export default function RekapAbsensiSiswaView({
     const activeTahunAjaran = selectedKelas?.tahun_ajaran || tahunAjaranAktif;
     const waliKelasNama = selectedKelas?.wali_kelas?.nama || '—';
     const waliKelasNip = selectedKelas?.wali_kelas?.username || '—';
-    const kepsekNama = kepsek?.nama || 'Hj. Nenden R., M.Pd.';
-    const kepsekNip = kepsek?.username || '196805121994122002';
+    const kepsekNama = kepsek?.nama || 'Kepala Sekolah SMPN 2 Soreang';
+    const kepsekNip = kepsek?.username || '—';
     const todayFormatted = formatDateIndo(new Date().toISOString().slice(0, 10));
 
     return (

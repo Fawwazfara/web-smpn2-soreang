@@ -1012,7 +1012,14 @@ export default function Dashboard({
 
                                                         {/* Jam Pulang */}
                                                         <td className="px-4 py-3.5 font-mono text-slate-700">
-                                                            {item.jam_pulang || <span className="text-slate-400">-</span>}
+                                                            <div className="flex items-center gap-1.5">
+                                                                <span>{item.jam_pulang || <span className="text-slate-400">-</span>}</span>
+                                                                {item.is_psw && (
+                                                                    <span className="inline-flex items-center rounded bg-amber-100 px-1.5 py-0.5 font-sans text-[10px] font-bold text-amber-900" title="Pulang Sebelum Waktunya">
+                                                                        PSW
+                                                                    </span>
+                                                                )}
+                                                            </div>
                                                         </td>
 
                                                         {/* Keterangan */}
@@ -1058,7 +1065,7 @@ export default function Dashboard({
                             {/* Table Footer */}
                             <div className="p-4 bg-[#F8FAF9] border-t border-[#EDF2F0] flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
                                 <span>
-                                    Toleransi jam masuk harian: {aturanJam.jam_masuk || '07:00'} WIB (+{aturanJam.toleransi_menit || 15} menit = batas {aturanJam.batas_tepat_waktu || '07:15'} WIB).
+                                    Toleransi jam masuk harian: {aturanJam.jam_masuk || '07:30'} WIB (+{aturanJam.toleransi_menit || 60} menit = batas {aturanJam.batas_tepat_waktu || '08:30'} WIB) • Jam pulang resmi {aturanJam.jam_pulang || '15:30'} WIB.
                                 </span>
                                 <Link
                                     href={route('absen-harian.rekap')}

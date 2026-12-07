@@ -138,8 +138,8 @@ export default function Rekap({
                         <p className="mt-2 text-xs sm:text-[13px] text-slate-500 max-w-2xl leading-relaxed">
                             Rekap kehadiran berbasis kamera live dan koordinat lokasi untuk Guru Pengajar, Tenaga Kependidikan, dan Guru Piket{' '}
                             <span className="font-semibold text-slate-700">
-                                (Batas tepat waktu {aturanJam.batas_tepat_waktu || '07:15'} WIB • Pulang{' '}
-                                {aturanJam.jam_pulang || '14:30'} WIB)
+                                (Batas tepat waktu {aturanJam.batas_tepat_waktu || '08:30'} WIB • Pulang resmi{' '}
+                                {aturanJam.jam_pulang || '15:30'} WIB)
                             </span>
                             .
                         </p>
@@ -224,7 +224,7 @@ export default function Rekap({
                             <span className="text-xs font-semibold text-[#0E7452]">Pegawai</span>
                         </div>
                         <p className="mt-2 text-[11px] text-[#0E7452]">
-                            Masuk ≤ {aturanJam.batas_tepat_waktu || '07:15'} WIB
+                            Masuk ≤ {aturanJam.batas_tepat_waktu || '08:30'} WIB
                         </p>
                     </div>
 
@@ -239,7 +239,7 @@ export default function Rekap({
                             <span className="text-xs font-semibold text-slate-400">Pegawai</span>
                         </div>
                         <p className="mt-2 text-[11px] text-slate-500">
-                            Masuk setelah {aturanJam.batas_tepat_waktu || '07:15'} WIB
+                            Masuk setelah {aturanJam.batas_tepat_waktu || '08:30'} WIB
                         </p>
                     </div>
 
@@ -397,7 +397,14 @@ export default function Rekap({
                                                 {row.jam_masuk}
                                             </td>
                                             <td className="py-3.5 px-3 font-mono text-xs text-slate-600 whitespace-nowrap">
-                                                {row.jam_pulang ?? '-'}
+                                                <div className="flex items-center gap-1.5">
+                                                    <span>{row.jam_pulang ?? '-'}</span>
+                                                    {row.is_psw && (
+                                                        <span className="inline-flex items-center rounded bg-amber-100 px-1.5 py-0.5 font-sans text-[10px] font-bold text-amber-900" title="Pulang Sebelum Waktunya">
+                                                            PSW
+                                                        </span>
+                                                    )}
+                                                </div>
                                             </td>
                                             <td className="py-3.5 px-3 whitespace-nowrap">
                                                 {row.status === 'tepat waktu' ? (

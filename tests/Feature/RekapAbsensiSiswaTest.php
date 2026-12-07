@@ -176,4 +176,26 @@ class RekapAbsensiSiswaTest extends TestCase
             ->where('ringkasanKelas.total_sakit', 1)
         );
     }
+
+    public function test_kelas_dropdown_falls_back_when_active_tahun_ajaran_has_no_classes(): void
+    {
+        $this->tahunAjaran->update(['aktif' => false]);
+        TahunAjaran::create([
+            'nama' => '2027/2028',
+            'semester' => 'Ganjil',
+            'tanggal_mulai' => '2027-07-01',
+            'tanggal_selesai' => '2027-12-31',
+            'aktif' => true,
+        ]);
+
+        $response = $this->actingAs($this->admin)
+            ->get('/admin/rekap-absensi/siswa');
+
+        $response->assertStatus(200);
+        $response->assertInertia(fn (Assert $page) => $page
+            ->has('kelasList', 1)
+            ->where('selectedKelas.id', $this->kelas->id)
+            ->has('siswaRekap', 2)
+        );
+    }
 }

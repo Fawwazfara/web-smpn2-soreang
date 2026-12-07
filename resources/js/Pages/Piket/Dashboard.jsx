@@ -336,10 +336,10 @@ export default function Dashboard({
                                             {absenHariIni
                                                 ? `Masuk: ${absenHariIni.jam_masuk}${
                                                       absenHariIni.jam_pulang
-                                                          ? ` • Pulang: ${absenHariIni.jam_pulang}`
+                                                          ? ` • Pulang: ${absenHariIni.jam_pulang}${absenHariIni.is_psw ? ' (PSW)' : ''}`
                                                           : ''
                                                   }`
-                                                : `Batas tepat waktu ${aturanJam.batas_tepat_waktu || '07:15'} WIB`}
+                                                : `Batas tepat waktu ${aturanJam.batas_tepat_waktu || '08:30'} WIB`}
                                         </p>
                                     </div>
                                 </div>

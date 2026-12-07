@@ -136,6 +136,10 @@ class SendWhatsAppNotification implements ShouldQueue
      */
     public function handle(?FonnteService $fonnteService = null): ?NotifikasiWa
     {
+        if (! config('services.fonnte.enabled', false)) {
+            return null;
+        }
+
         $fonnteService = $fonnteService ?? app(FonnteService::class);
 
         // Hanya blast untuk status A, S, I

@@ -86,11 +86,16 @@ class NotifikasiWaController extends Controller
                 'tanggal' => $tanggal,
                 'search' => $search,
             ],
+            'waEnabled' => (bool) config('services.fonnte.enabled', false),
         ]);
     }
 
     public function retry(NotifikasiWa $notifikasiWa, FonnteService $fonnteService): RedirectResponse
     {
+        if (! config('services.fonnte.enabled', false)) {
+            return back()->with('error', 'Fitur notifikasi WhatsApp sedang dinonaktifkan sementara menunggu persetujuan Kepala Sekolah.');
+        }
+
         $currentStatus = $notifikasiWa->status_delivery ?? $notifikasiWa->status;
         if ($currentStatus !== 'gagal') {
             return back()->with('error', 'Hanya notifikasi berstatus gagal yang dapat dikirim ulang.');

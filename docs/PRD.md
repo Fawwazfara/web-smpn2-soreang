@@ -15,7 +15,7 @@ Sistem pencatatan kehadiran guru dan siswa secara digital di SMPN Soreang untuk 
 
 ## 2. Aktor & Role
 
-Ada **4 role**: `admin`, `guru`, `guru_piket`, dan `kepsek`. Role `guru` punya kolom `jenis_pegawai` (`guru` / `tenaga_kependidikan`).
+Ada **5 role**: `admin`, `guru`, `tendik`, `guru_piket`, dan `kepsek`. Role `tendik` telah dipisah dari `guru` (`jenis_pegawai` tetap dipertahankan sebagai `guru` / `tenaga_kependidikan` untuk kompatibilitas).
 
 ### A. Admin / Tata Usaha (TU)
 
@@ -113,8 +113,11 @@ Catatan: rapat mendadak dihitung **tetap hadir** untuk absen harian; yang dialih
 
 ## 6. Kebijakan Absen Harian
 
-- Semua pegawai (`guru`, `tenaga_kependidikan`, `guru_piket`) wajib absen harian.
-- **Admin dan Kepsek dikecualikan** (tidak absen; kepsek read-only).
+- Semua pegawai (`guru`, `tendik`, `guru_piket`) wajib absen harian kamera live.
+- **Jam kerja resmi:** masuk pukul **07:30 WIB** (pintu presensi dibuka mulai **06:00 WIB**, toleransi keterlambatan sampai **08:30 WIB**; absen di atas **08:30 WIB** tetap diterima dengan status **Terlambat**).
+- **Jam pulang resmi:** pukul **15:30 WIB** (target 8 jam kerja) tanpa batas waktu tutup malam; absen pulang sebelum **15:30 WIB** tetap diterima dan diberi keterangan **PSW (Pulang Sebelum Waktunya)**.
+- **Tenaga kependidikan (`tendik`)** dapat mencatat **lebih dari 1 kegiatan harian** beserta bukti foto/lampiran di modul logbook kegiatan tendik dan mencetak laporan harian/mingguan/bulanan dengan TTD Kepala Sekolah.
+- **Admin dan Kepsek dikecualikan** dari absen harian (kepsek bersifat read-only).
 
 ---
 
@@ -148,8 +151,8 @@ Perubahan hasil notulensi:
 
 Aturan berikut sudah final. AI/developer **tidak boleh** menambah, mengurangi, atau mengubah perilakunya.
 
-1. **Role = 4:** `admin`, `guru`, `guru_piket`, `kepsek`. Tidak ada role lain.
-2. **Yang absen harian:** `guru` (termasuk `tenaga_kependidikan`) dan `guru_piket`. **`admin` dan `kepsek` tidak absen.**
+1. **Role = 5:** `admin`, `guru`, `tendik`, `guru_piket`, `kepsek`.
+2. **Yang absen harian:** `guru`, `tendik`, dan `guru_piket`. **`admin` dan `kepsek` tidak absen.**
 3. **Absen guru/pegawai = live camera.** Endpoint hanya menerima hasil capture kamera. **Dilarang** sediakan opsi upload dari galeri.
 4. **Absen siswa:** guru mencatat per sesi kelas dengan status **H, S, I, A**.
 5. **Guru piket:** jadwal hanya pada hari tertentu; di dashboard, semua kelas tampil **terkunci**.
@@ -157,13 +160,13 @@ Aturan berikut sudah final. AI/developer **tidak boleh** menambah, mengurangi, a
 7. **Alur penggantian manual:** tidak ada trigger otomatis. Guru → WA guru piket → guru generate kode → piket input kode → sesi terbuka → piket absen sebagai **guru pengganti**.
 8. **Rapat mendadak:** tetap dihitung **hadir** untuk absen harian; hanya absen sesi kelas yang dialihkan.
 9. **Sakit & Izin wajib bukti**, diunggah orang tua lewat **link token unik** (berlaku **1 minggu**, sekali pakai). Setelah kadaluarsa link mati, tetapi **status absen tetap** sesuai input guru.
-10. **Blast WA (fonnte)** hanya untuk status **A, S, I**. Maksimal **1 blast per murid per hari**. Wajib **delay acak + rate limit**. Semua pengiriman **dicatat** di log notifikasi.
+10. **Blast WA (fonnte)** hanya untuk status **A, S, I**. Maksimal **1 blast per murid per hari**. Wajib **delay acak + rate limit**. Semua pengiriman **dicatat** di log notifikasi. **Saat ini dinonaktifkan sementara (`FONNTE_ENABLED=false`) hingga ada persetujuan Kepala Sekolah baru.**
 11. **Kepsek read-only:** boleh melihat monitoring menyeluruh, **tidak boleh** input/ubah data.
 12. **Database:** perubahan skema **hanya** lewat migrasi baru; jangan edit migrasi lama; jangan drop tanpa approval PM. Acuan skema: `mermaid.mmd`.
 13. **Login:** satu halaman login memakai **NIP/NUPTK** (`username`) + password; redirect sesuai role.
 14. **Tanpa registrasi publik.** Akun tidak dibuat sendiri; **akun dibuat admin**. Admin pertama dibuat via **seeder**.
 15. **Hak buat akun:** admin boleh membuat akun `guru`, `guru_piket`, dan `kepsek`; admin **tidak boleh** membuat akun `admin` baru; kepsek (read-only) **tidak boleh** membuat akun apa pun.
-16. **`jenis_pegawai`** (`guru` / `tenaga_kependidikan`) wajib untuk akun ber-role `guru`, dikosongkan untuk role lain.
+16. **`jenis_pegawai`** (`guru` / `tenaga_kependidikan`) diisi otomatis mengikuti role (`guru` -> `guru`, `tendik` -> `tenaga_kependidikan`, role lain `null`).
 17. **Kode unik penggantian:** **6 digit numerik**, dibuat hanya oleh **guru pemilik sesi**, berlaku **sejak dibuat sampai jam pelajaran sesi tersebut selesai**, dan **sekali pakai**.
 18. **Blast WA dikirim real-time** saat guru menandai **A/S/I**, dengan **dedupe 1x per murid per hari**. Perubahan status setelah blast tidak memicu blast ulang; untuk S/I token/link konfirmasi diperbarui.
 19. **Kontak guru piket:** akun `guru_piket` **wajib punya `no_wa`**; tombol **"Hubungi"** di halaman guru membuka chat `wa.me`. Tidak ada tipe notifikasi WA `pengganti`.
@@ -179,8 +182,7 @@ Untuk poin di bawah ini, AI/developer **harus berhenti dan bertanya ke PM**, **b
 
 1. **Batasan monitoring admin (persisnya apa).**
    *Usulan:* kepsek = monitoring menyeluruh (semua guru & kelas real-time + rekap + tren). Admin = operasional saja (data master, jadwal, rekap absensi siswa per kelas, daftar absen hari ini) tanpa dashboard monitoring menyeluruh.
-2. **Aturan jam absen harian (tepat waktu/terlambat, jam pulang).**
-   *Usulan:* satu absen masuk/hari; admin mengatur jam masuk + toleransi (mis. 07:00 + 15 menit) → status tepat waktu/terlambat. **Jam pulang belum ada** di v1.
+2. **Aturan jam absen harian (disetujui):** buka masuk **06:00 WIB**, jam kedinasan **07:30 WIB**, toleransi sampai **08:30 WIB** (lewat `08:30` berstatus `terlambat`), jam pulang resmi **15:30 WIB** (8 jam kerja) tanpa batas waktu tutup; pulang sebelum `15:30` tetap diizinkan dengan keterangan **PSW (Pulang Sebelum Waktunya)**.
 3. **Token konfirmasi: 1 token per sesi atau per murid harian?**
    *Usulan:* 1 token per (murid, tanggal); dipakai ulang bila murid S/I lagi hari itu; route publik `GET/POST /konfirmasi/{token}`.
 4. **Reset password untuk akun tanpa email.** Email bersifat opsional (login memakai NIP/NUPTK). Keputusan saat ini: reset lewat link email. Perlu dipastikan apakah akun tanpa email wajib diisi emailnya atau direset manual oleh admin.

@@ -99,13 +99,13 @@ class AbsenHarianController extends Controller
             ->map(fn (GuruPiket $gp) => $gp->user->nama)
             ->values();
 
-        $jamMulaiMasuk = (string) config('absensi.jam_mulai_masuk', '06:30');
-        $jamMasuk = (string) config('absensi.jam_masuk', '07:00');
-        $toleransiMenit = (int) config('absensi.toleransi_menit', 15);
+        $jamMulaiMasuk = (string) config('absensi.jam_mulai_masuk', '06:00');
+        $jamMasuk = (string) config('absensi.jam_masuk', '07:30');
+        $toleransiMenit = (int) config('absensi.toleransi_menit', 60);
         $batasTepatWaktuCarbon = Carbon::createFromFormat('Y-m-d H:i', $todayStr.' '.$jamMasuk, $tz)
             ->addMinutes($toleransiMenit);
-        $jamPulang = (string) config('absensi.jam_pulang', '14:30');
-        $waktuBukaPulang = Carbon::createFromFormat('Y-m-d H:i', $todayStr.' '.$jamPulang, $tz)->setSecond(0);
+        $jamPulang = (string) config('absensi.jam_pulang', '15:30');
+        $jamKerjaMenit = (int) config('absensi.jam_kerja_menit', 480);
 
         $pilihanBulan = collect(range(0, 5))->map(function (int $offset) use ($now) {
             $dt = $now->copy()->startOfMonth()->subMonths($offset);
@@ -144,7 +144,8 @@ class AbsenHarianController extends Controller
                 'toleransi_menit' => $toleransiMenit,
                 'batas_tepat_waktu' => $batasTepatWaktuCarbon->format('H:i'),
                 'jam_pulang' => $jamPulang,
-                'bisa_pulang_sekarang' => $now->gte($waktuBukaPulang),
+                'jam_kerja_menit' => $jamKerjaMenit,
+                'bisa_pulang_sekarang' => true,
                 'server_now_iso' => $now->toIso8601String(),
                 'sekolah' => config('absensi.sekolah'),
             ],
@@ -280,8 +281,8 @@ class AbsenHarianController extends Controller
 
         $faceCheck = $this->verifyOrEnrollFace($user, $request->validatedFaceDescriptor());
 
-        $jamMasuk = (string) config('absensi.jam_masuk', '07:00');
-        $toleransiMenit = (int) config('absensi.toleransi_menit', 15);
+        $jamMasuk = (string) config('absensi.jam_masuk', '07:30');
+        $toleransiMenit = (int) config('absensi.toleransi_menit', 60);
         $batasTepatWaktu = Carbon::createFromFormat('Y-m-d H:i', $tanggal.' '.$jamMasuk, $tz)
             ->addMinutes($toleransiMenit)
             ->setSecond(59);
@@ -373,14 +374,9 @@ class AbsenHarianController extends Controller
             ]);
         }
 
-        $jamPulang = (string) config('absensi.jam_pulang', '14:30');
+        $jamPulang = (string) config('absensi.jam_pulang', '15:30');
         $waktuBukaPulang = Carbon::createFromFormat('Y-m-d H:i', $tanggal.' '.$jamPulang, $tz)->setSecond(0);
-
-        if ($now->lt($waktuBukaPulang)) {
-            throw ValidationException::withMessages([
-                'absen' => 'Mode presensi pulang baru aktif mulai pukul '.$jamPulang.' WIB.',
-            ]);
-        }
+        $isPsw = $now->lt($waktuBukaPulang);
 
         $faceCheck = $this->verifyOrEnrollFace($user, $request->validatedFaceDescriptor());
 
@@ -403,19 +399,27 @@ class AbsenHarianController extends Controller
             ]);
         }
 
+        $updatedKeterangan = $absen->keterangan;
+        if ($isPsw && ! str_contains((string) $updatedKeterangan, 'PSW')) {
+            $updatedKeterangan = trim(($updatedKeterangan ? $updatedKeterangan.' • ' : '').'PSW (Pulang Sebelum Waktunya)');
+        }
+
         $absen->update([
             'waktu_pulang' => $now->copy()->setTimezone(config('app.timezone', 'UTC')),
+            'keterangan' => $updatedKeterangan,
         ]);
 
         $targetRoute = $request->validated('redirect_to') === 'dashboard'
             ? 'dashboard'
             : 'absen-harian.index';
 
+        $pulangStatusNote = $isPsw ? ' (PSW - Pulang Sebelum Waktunya)' : '';
+
         return redirect()
             ->route($targetRoute)
             ->with(
                 'status',
-                'Wajah terverifikasi ('.number_format($faceCheck['similarity'], 1, '.', '').'%) • Presensi pulang berhasil dicatat pukul '.$now->format('H:i').' WIB.'
+                'Wajah terverifikasi ('.number_format($faceCheck['similarity'], 1, '.', '').'%) • Presensi pulang berhasil dicatat pukul '.$now->format('H:i').' WIB'.$pulangStatusNote.'.'
             );
     }
 
@@ -492,6 +496,7 @@ class AbsenHarianController extends Controller
                 'jam_masuk' => $formatted['jam_masuk'] ?? '-',
                 'jam_masuk_full' => $formatted['jam_masuk_full'] ?? '-',
                 'jam_pulang' => $formatted['jam_pulang'] ?? null,
+                'is_psw' => $formatted['is_psw'] ?? false,
                 'waktu_ambil' => $formatted['waktu_ambil'] ?? null,
                 'status' => $absen ? $absen->status : 'belum_absen',
                 'sumber' => $absen?->sumber,
@@ -507,6 +512,7 @@ class AbsenHarianController extends Controller
         $terlambat = $allRows->where('status', 'terlambat')->count();
         $belumAbsen = $allRows->where('status', 'belum_absen')->count();
         $sudahPulang = $allRows->whereNotNull('jam_pulang')->count();
+        $pswCount = $allRows->where('is_psw', true)->count();
         $wajahTerdaftar = $allRows->where('face_registered', true)->count();
         $persentaseHadir = $totalWajib > 0
             ? round(($totalHadir / $totalWajib) * 100, 1)
@@ -537,8 +543,8 @@ class AbsenHarianController extends Controller
             ])
             ->values();
 
-        $jamMasuk = (string) config('absensi.jam_masuk', '07:00');
-        $toleransiMenit = (int) config('absensi.toleransi_menit', 15);
+        $jamMasuk = (string) config('absensi.jam_masuk', '07:30');
+        $toleransiMenit = (int) config('absensi.toleransi_menit', 60);
         $batasTepatWaktu = Carbon::createFromFormat('Y-m-d H:i', $tanggal.' '.$jamMasuk, $tz)
             ->addMinutes($toleransiMenit)
             ->format('H:i');
@@ -569,6 +575,7 @@ class AbsenHarianController extends Controller
                 'terlambat' => $terlambat,
                 'belum_absen' => $belumAbsen,
                 'sudah_pulang' => $sudahPulang,
+                'psw_count' => $pswCount,
                 'wajah_terdaftar' => $wajahTerdaftar,
                 'persentase_hadir' => number_format($persentaseHadir, 1, '.', ''),
             ],
@@ -579,9 +586,11 @@ class AbsenHarianController extends Controller
                 'search' => $search,
             ],
             'aturanJam' => [
+                'jam_mulai_masuk' => (string) config('absensi.jam_mulai_masuk', '06:00'),
                 'jam_masuk' => $jamMasuk,
+                'toleransi_menit' => $toleransiMenit,
                 'batas_tepat_waktu' => $batasTepatWaktu,
-                'jam_pulang' => (string) config('absensi.jam_pulang', '14:30'),
+                'jam_pulang' => (string) config('absensi.jam_pulang', '15:30'),
                 'sekolah' => config('absensi.sekolah'),
             ],
             'tahunAjaranAktif' => $tahunAjaranAktif,
@@ -708,6 +717,7 @@ class AbsenHarianController extends Controller
             'jam_masuk' => $waktuMasuk ? $waktuMasuk->format('H:i').' WIB' : '-',
             'jam_masuk_full' => $waktuMasuk ? $waktuMasuk->format('H:i:s').' WIB' : '-',
             'jam_pulang' => $waktuPulang ? $waktuPulang->format('H:i').' WIB' : null,
+            'is_psw' => $item->isPulangSebelumWaktunya($tz),
             'waktu_ambil' => $waktuAmbil ? $waktuAmbil->format('H:i:s').' WIB' : null,
             'status' => $item->status,
             'sumber' => $item->sumber,

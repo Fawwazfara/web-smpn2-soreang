@@ -521,8 +521,8 @@ export default function Dashboard({
         year: 'numeric',
     });
 
-    const batasMasuk = aturanJam.batas_tepat_waktu || '07:15';
-    const jamPulang = aturanJam.jam_pulang || '14:30';
+    const batasMasuk = aturanJam.batas_tepat_waktu || '08:30';
+    const jamPulang = aturanJam.jam_pulang || '15:30';
 
     const deadlineStatus = useMemo(() => {
         if (absenHariIni) {
@@ -568,10 +568,8 @@ export default function Dashboard({
     }, [absenHariIni, batasMasuk, wibHour, wibMin]);
 
     const bisaPulang = useMemo(() => {
-        if (!absenHariIni || absenHariIni.jam_pulang) return false;
-        const [pH, pM] = jamPulang.split(':').map(Number);
-        return Number(wibHour) * 60 + Number(wibMin) >= pH * 60 + pM;
-    }, [absenHariIni, jamPulang, wibHour, wibMin]);
+        return Boolean(absenHariIni && !absenHariIni.jam_pulang);
+    }, [absenHariIni]);
 
     const jenisLabel = 'Guru Pengajar';
 
@@ -656,7 +654,7 @@ export default function Dashboard({
                                 {absenHariIni
                                     ? `Tercatat pukul ${absenHariIni.jam_masuk}${
                                           absenHariIni.jam_pulang
-                                              ? ` • Pulang ${absenHariIni.jam_pulang}`
+                                              ? ` • Pulang ${absenHariIni.jam_pulang}${absenHariIni.is_psw ? ' (PSW)' : ''}`
                                               : ''
                                       }`
                                     : `Belum presensi (Batas tepat waktu ${batasMasuk} WIB)`}

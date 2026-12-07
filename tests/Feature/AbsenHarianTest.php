@@ -128,14 +128,14 @@ class AbsenHarianTest extends TestCase
         }
     }
 
-    public function test_cutoff_0715_wib_marks_tepat_waktu_and_after_0715_marks_terlambat(): void
+    public function test_cutoff_0830_wib_marks_tepat_waktu_and_after_0830_marks_terlambat(): void
     {
         Storage::fake('public');
 
         $guruTepat = User::factory()->create(['role' => 'guru', 'jenis_pegawai' => 'guru']);
         $guruTelat = User::factory()->create(['role' => 'guru', 'jenis_pegawai' => 'guru']);
 
-        Carbon::setTestNow(Carbon::create(2026, 10, 30, 7, 15, 0, 'Asia/Jakarta'));
+        Carbon::setTestNow(Carbon::create(2026, 10, 30, 8, 30, 0, 'Asia/Jakarta'));
         $this->actingAs($guruTepat)->post(route('absen-harian.store'), [
             'foto_capture' => $this->validLiveCaptureDataUri(),
             'waktu_ambil' => Carbon::now('UTC')->toIso8601String(),
@@ -148,7 +148,7 @@ class AbsenHarianTest extends TestCase
             'status' => 'tepat waktu',
         ]);
 
-        Carbon::setTestNow(Carbon::create(2026, 10, 30, 7, 16, 0, 'Asia/Jakarta'));
+        Carbon::setTestNow(Carbon::create(2026, 10, 30, 8, 31, 0, 'Asia/Jakarta'));
         $this->actingAs($guruTelat)->post(route('absen-harian.store'), [
             'foto_capture' => $this->validLiveCaptureDataUri(),
             'waktu_ambil' => Carbon::now('UTC')->toIso8601String(),
@@ -223,63 +223,74 @@ class AbsenHarianTest extends TestCase
         $this->assertSame(0, AbsenHarian::count());
     }
 
-    public function test_absen_pulang_only_allowed_starting_1430_wib_after_absen_masuk(): void
+    public function test_absen_pulang_always_open_and_marks_psw_before_1530_wib(): void
     {
         Storage::fake('public');
-        $guru = User::factory()->create(['role' => 'guru', 'jenis_pegawai' => 'guru']);
+        $guruPsw = User::factory()->create(['role' => 'guru', 'jenis_pegawai' => 'guru']);
+        $guruNormal = User::factory()->create(['role' => 'guru', 'jenis_pegawai' => 'guru']);
 
-        // Absen masuk pagi pukul 06:55 WIB
-        Carbon::setTestNow(Carbon::create(2026, 10, 30, 6, 55, 0, 'Asia/Jakarta'));
-        $this->actingAs($guru)->post(route('absen-harian.store'), [
+        // Guru 1: absen masuk 07:20 WIB, pulang 13:00 WIB (< 15:30 WIB) -> diizinkan dan berlabel PSW
+        Carbon::setTestNow(Carbon::create(2026, 10, 30, 7, 20, 0, 'Asia/Jakarta'));
+        $this->actingAs($guruPsw)->post(route('absen-harian.store'), [
             'foto_capture' => $this->validLiveCaptureDataUri(),
             'waktu_ambil' => Carbon::now('UTC')->toIso8601String(),
             'sumber' => 'live',
             'face_descriptor' => $this->sampleFaceDescriptor(),
         ])->assertRedirect(route('absen-harian.index'));
 
-        // Coba absen pulang sebelum 14:30 WIB -> ditolak
         Carbon::setTestNow(Carbon::create(2026, 10, 30, 13, 0, 0, 'Asia/Jakarta'));
-        $earlyPulang = $this->actingAs($guru)->post(route('absen-harian.pulang'), [
+        $earlyPulang = $this->actingAs($guruPsw)->post(route('absen-harian.pulang'), [
             'foto_capture' => $this->validLiveCaptureDataUri(),
             'waktu_ambil' => Carbon::now('UTC')->toIso8601String(),
             'sumber' => 'live',
             'face_descriptor' => $this->sampleFaceDescriptor(),
         ]);
-        $earlyPulang->assertSessionHasErrors('absen');
+        $earlyPulang->assertRedirect(route('absen-harian.index'));
+        $earlyPulang->assertSessionHasNoErrors();
 
-        $record = AbsenHarian::where('user_id', $guru->id)->firstOrFail();
-        $this->assertNull($record->waktu_pulang);
+        $recordPsw = AbsenHarian::where('user_id', $guruPsw->id)->firstOrFail();
+        $this->assertNotNull($recordPsw->waktu_pulang);
+        $this->assertTrue($recordPsw->isPulangSebelumWaktunya('Asia/Jakarta'));
+        $this->assertStringContainsString('PSW', (string) $recordPsw->keterangan);
 
-        // Absen pulang pukul 14:35 WIB -> berhasil
-        Carbon::setTestNow(Carbon::create(2026, 10, 30, 14, 35, 0, 'Asia/Jakarta'));
-        $validPulang = $this->actingAs($guru)->post(route('absen-harian.pulang'), [
-            'foto_capture' => $this->validLiveCaptureDataUri(),
-            'waktu_ambil' => Carbon::now('UTC')->toIso8601String(),
-            'sumber' => 'live',
-            'face_descriptor' => $this->sampleFaceDescriptor(),
-        ]);
-        $validPulang->assertRedirect(route('absen-harian.index'));
-
-        $record->refresh();
-        $this->assertNotNull($record->waktu_pulang);
-
-        $this->actingAs($guru)
+        $this->actingAs($guruPsw)
             ->get(route('absen-harian.index'))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('AbsenHarian/Index')
-                ->where('absenHariIni.jam_masuk', '06:55 WIB')
-                ->where('absenHariIni.jam_pulang', '14:35 WIB')
+                ->where('absenHariIni.jam_masuk', '07:20 WIB')
+                ->where('absenHariIni.jam_pulang', '13:00 WIB')
+                ->where('absenHariIni.is_psw', true)
             );
 
-        // Coba absen pulang kedua kali -> ditolak
-        $duplicatePulang = $this->actingAs($guru)->post(route('absen-harian.pulang'), [
+        // Coba absen pulang kedua kali -> tetap ditolak
+        $duplicatePulang = $this->actingAs($guruPsw)->post(route('absen-harian.pulang'), [
             'foto_capture' => $this->validLiveCaptureDataUri(),
             'waktu_ambil' => Carbon::now('UTC')->toIso8601String(),
             'sumber' => 'live',
             'face_descriptor' => $this->sampleFaceDescriptor(),
         ]);
         $duplicatePulang->assertSessionHasErrors('absen');
+
+        // Guru 2: absen masuk 07:25 WIB, pulang pukul 15:35 WIB (tanpa batas tutup) -> normal tanpa PSW
+        Carbon::setTestNow(Carbon::create(2026, 10, 30, 7, 25, 0, 'Asia/Jakarta'));
+        $this->actingAs($guruNormal)->post(route('absen-harian.store'), [
+            'foto_capture' => $this->validLiveCaptureDataUri(),
+            'waktu_ambil' => Carbon::now('UTC')->toIso8601String(),
+            'sumber' => 'live',
+            'face_descriptor' => $this->sampleFaceDescriptor(),
+        ])->assertRedirect(route('absen-harian.index'));
+
+        Carbon::setTestNow(Carbon::create(2026, 10, 30, 15, 35, 0, 'Asia/Jakarta'));
+        $this->actingAs($guruNormal)->post(route('absen-harian.pulang'), [
+            'foto_capture' => $this->validLiveCaptureDataUri(),
+            'waktu_ambil' => Carbon::now('UTC')->toIso8601String(),
+            'sumber' => 'live',
+            'face_descriptor' => $this->sampleFaceDescriptor(),
+        ])->assertRedirect(route('absen-harian.index'));
+
+        $recordNormal = AbsenHarian::where('user_id', $guruNormal->id)->firstOrFail();
+        $this->assertFalse($recordNormal->isPulangSebelumWaktunya('Asia/Jakarta'));
     }
 
     public function test_selfie_photo_preview_authorization(): void

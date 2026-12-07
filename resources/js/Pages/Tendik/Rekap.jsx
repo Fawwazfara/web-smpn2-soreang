@@ -127,7 +127,7 @@ export default function Rekap({
                 `"${(row.user?.nama || '').replace(/"/g, '""')}"`,
                 `"${row.user?.username || ''}"`,
                 `"${row.absen?.jam_masuk || '-'}"`,
-                `"${row.absen?.jam_pulang || '-'}"`,
+                `"${row.absen?.jam_pulang ? `${row.absen.jam_pulang}${row.absen.is_psw ? ' (PSW)' : ''}` : '-'}"`,
                 `"${statusLabel}"`,
                 row.jumlah_kegiatan,
                 `"${kegiatanText.replace(/"/g, '""')}"`,
@@ -586,8 +586,13 @@ export default function Rekap({
                                                         <div className="font-mono text-[11px] font-bold text-[#111C2D] print:text-black">
                                                             Masuk: {row.absen.jam_masuk}
                                                         </div>
-                                                        <div className="font-mono text-[11px] text-[#3F463F] print:text-black">
-                                                            Pulang: {row.absen.jam_pulang ?? '—'}
+                                                        <div className="font-mono text-[11px] text-[#3F463F] print:text-black flex flex-wrap items-center gap-1">
+                                                            <span>Pulang: {row.absen.jam_pulang ?? '—'}</span>
+                                                            {row.absen.is_psw && (
+                                                                <span className="inline-flex items-center rounded bg-amber-100 px-1.5 py-0.5 font-sans text-[9.5px] font-bold text-amber-900 print:bg-transparent print:p-0 print:text-black">
+                                                                    (PSW)
+                                                                </span>
+                                                            )}
                                                         </div>
                                                         {row.absen.foto_url && (
                                                             <button

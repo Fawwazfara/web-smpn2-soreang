@@ -16,6 +16,7 @@ use Illuminate\Notifications\Notifiable;
     'nama',
     'email',
     'no_wa',
+    'foto_profil',
     'password',
     'role',
     'jenis_pegawai',

@@ -16,7 +16,8 @@ class RekapAbsensiSiswaController extends Controller
 {
     public function index(Request $request): Response
     {
-        $today = Carbon::today();
+        $tz = config('absensi.timezone', 'Asia/Jakarta');
+        $today = Carbon::today($tz);
         $defaultMulai = $today->copy()->startOfMonth()->toDateString();
         $defaultSelesai = $today->toDateString();
 
@@ -25,18 +26,33 @@ class RekapAbsensiSiswaController extends Controller
 
         $tahunAjaranAktif = TahunAjaran::query()->where('aktif', true)->first();
 
-        $kelasQuery = Kelas::query()->orderBy('tingkat')->orderBy('nama');
+        $kelasList = collect();
         if ($tahunAjaranAktif) {
-            $kelasQuery->where('tahun_ajaran_id', $tahunAjaranAktif->id);
+            $kelasList = Kelas::query()
+                ->where('tahun_ajaran_id', $tahunAjaranAktif->id)
+                ->orderBy('tingkat')
+                ->orderBy('nama')
+                ->get(['id', 'nama', 'tingkat', 'sesi', 'tahun_ajaran_id']);
         }
-        $kelasList = $kelasQuery->get(['id', 'nama', 'tingkat', 'tahun_ajaran_id']);
+
+        if ($kelasList->isEmpty()) {
+            $kelasList = Kelas::query()
+                ->orderBy('tingkat')
+                ->orderBy('nama')
+                ->get(['id', 'nama', 'tingkat', 'sesi', 'tahun_ajaran_id']);
+        }
 
         $selectedKelasId = $request->query('kelas_id');
         $selectedKelas = null;
 
         if ($selectedKelasId) {
             $selectedKelas = Kelas::with(['waliKelas:id,nama,username', 'tahunAjaran:id,nama,semester'])->find($selectedKelasId);
-        } else {
+            if ($selectedKelas && ! $kelasList->contains('id', $selectedKelas->id)) {
+                $kelasList->push($selectedKelas->only(['id', 'nama', 'tingkat', 'sesi', 'tahun_ajaran_id']));
+            }
+        }
+
+        if (! $selectedKelas) {
             $firstKelas = $kelasList->first();
             $selectedKelas = $firstKelas
                 ? Kelas::with(['waliKelas:id,nama,username', 'tahunAjaran:id,nama,semester'])->find($firstKelas->id)

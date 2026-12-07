@@ -234,14 +234,16 @@ export default function Dashboard({
                                     </div>
                                     <p className="mt-1 text-xs font-semibold text-[#006C4A]">
                                         {absenHariIni.status === 'tepat waktu' ? 'Tepat Waktu' : 'Terlambat'}
-                                        {absenHariIni.jam_pulang ? ` • Pulang ${absenHariIni.jam_pulang}` : ' • Belum Pulang'}
+                                        {absenHariIni.jam_pulang
+                                            ? ` • Pulang ${absenHariIni.jam_pulang}${absenHariIni.is_psw ? ' (PSW)' : ''}`
+                                            : ' • Belum Pulang'}
                                     </p>
                                 </>
                             ) : (
                                 <>
                                     <div className="text-2xl font-extrabold text-[#C41E1E]">Belum Absen</div>
                                     <p className="mt-1 text-xs text-[#3F463F]">
-                                        Batas tepat waktu {aturanJam.batas_tepat_waktu || '07:15'} WIB
+                                        Batas tepat waktu {aturanJam.batas_tepat_waktu || '08:30'} WIB
                                     </p>
                                 </>
                             )}

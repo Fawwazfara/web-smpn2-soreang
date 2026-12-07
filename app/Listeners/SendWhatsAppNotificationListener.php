@@ -14,6 +14,10 @@ class SendWhatsAppNotificationListener
      */
     public function handle(AbsenSiswaRecorded $event): void
     {
+        if (! config('services.fonnte.enabled', false)) {
+            return;
+        }
+
         if (! in_array($event->absenSiswa->status, ['A', 'S', 'I'], true)) {
             return;
         }

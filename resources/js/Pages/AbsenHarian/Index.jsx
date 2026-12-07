@@ -237,7 +237,7 @@ export default function Index({
     }, [nowMs, aturanJam.timezone]);
 
     const sisaMenitInfo = useMemo(() => {
-        const batas = aturanJam.batas_tepat_waktu || '07:15';
+        const batas = aturanJam.batas_tepat_waktu || '08:30';
         const [bH, bM] = batas.split(':').map(Number);
         const nowMinutes = Number(wibClockParts.hh) * 60 + Number(wibClockParts.mm);
         const batasMinutes = bH * 60 + bM;
@@ -270,12 +270,15 @@ export default function Index({
     }, [aturanJam.batas_tepat_waktu, wibClockParts.hh, wibClockParts.mm, absenHariIni]);
 
     const bisaAbsenPulang = useMemo(() => {
-        if (!absenHariIni || absenHariIni.jam_pulang) return false;
-        const jamPulang = aturanJam.jam_pulang || '14:30';
+        return Boolean(absenHariIni && !absenHariIni.jam_pulang);
+    }, [absenHariIni]);
+
+    const sebelumJamPulangResmi = useMemo(() => {
+        const jamPulang = aturanJam.jam_pulang || '15:30';
         const [pH, pM] = jamPulang.split(':').map(Number);
         const nowMinutes = Number(wibClockParts.hh) * 60 + Number(wibClockParts.mm);
-        return nowMinutes >= pH * 60 + pM;
-    }, [absenHariIni, aturanJam.jam_pulang, wibClockParts.hh, wibClockParts.mm]);
+        return nowMinutes < pH * 60 + pM;
+    }, [aturanJam.jam_pulang, wibClockParts.hh, wibClockParts.mm]);
 
     const handleEnrollFaceOnly = async () => {
         setCameraError(null);
@@ -851,18 +854,25 @@ export default function Index({
                                 </div>
                             )}
 
-                            {/* Button 2: Mode Pulang (Aktif 14.30 WIB) */}
+                            {/* Button 2: Mode Pulang (Terbuka setelah absen masuk; < 15:30 tercatat PSW) */}
                             {absenHariIni?.jam_pulang ? (
                                 <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#CBE9DA] bg-[#F4F9F6] px-4 py-3.5">
-                                    <div className="flex items-center gap-2.5">
+                                    <div className="flex items-center gap-2.5 min-w-0">
                                         <svg className="w-4 h-4 text-[#0E7452] shrink-0" fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor">
                                             <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                                         </svg>
-                                        <span className="text-xs font-extrabold text-[#0F382A]">
-                                            Sudah Absen Pulang
-                                        </span>
+                                        <div className="min-w-0">
+                                            <span className="block text-xs font-extrabold text-[#0F382A]">
+                                                Sudah Absen Pulang
+                                            </span>
+                                            {absenHariIni.is_psw && (
+                                                <span className="inline-flex items-center rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900 mt-0.5">
+                                                    PSW (Pulang Sebelum Waktunya)
+                                                </span>
+                                            )}
+                                        </div>
                                     </div>
-                                    <span className="rounded-xl bg-white px-2.5 py-1.5 font-mono text-[11px] font-extrabold text-[#0E7452]">
+                                    <span className="rounded-xl bg-white px-2.5 py-1.5 font-mono text-[11px] font-extrabold text-[#0E7452] shrink-0">
                                         {absenHariIni.jam_pulang}
                                     </span>
                                 </div>
@@ -871,7 +881,11 @@ export default function Index({
                                     type="button"
                                     onClick={() => captureAndSubmit('pulang')}
                                     disabled={submittingMode !== null}
-                                    className="group flex items-center justify-between gap-3 rounded-xl bg-[#006C4A] px-4 py-3 text-left text-white border-2 border-[#005137] shadow-md hover:bg-[#005137] hover:shadow-lg motion-safe:active:scale-[0.98] disabled:opacity-60 cursor-pointer transition-all duration-150"
+                                    className={`group flex items-center justify-between gap-3 rounded-xl px-4 py-3 text-left text-white border-2 shadow-md hover:shadow-lg motion-safe:active:scale-[0.98] disabled:opacity-60 cursor-pointer transition-all duration-150 ${
+                                        sebelumJamPulangResmi
+                                            ? 'bg-amber-700 border-amber-800 hover:bg-amber-800'
+                                            : 'bg-[#006C4A] border-[#005137] hover:bg-[#005137]'
+                                    }`}
                                 >
                                     <div className="flex items-center gap-3 min-w-0">
                                         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#82F5C1] text-[#002114] shadow-xs group-hover:scale-105 transition-transform">
@@ -887,7 +901,9 @@ export default function Index({
                                                     : 'Potret & Absen Pulang'}
                                             </span>
                                             <span className="block text-[10.5px] font-medium text-[#82F5C1]">
-                                                Klik untuk ambil foto pulang
+                                                {sebelumJamPulangResmi
+                                                    ? `Pulang < ${(aturanJam.jam_pulang || '15:30').replace(':', '.')} tercatat PSW`
+                                                    : 'Klik untuk ambil foto pulang'}
                                             </span>
                                         </div>
                                     </div>
@@ -905,8 +921,7 @@ export default function Index({
                                         <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9" />
                                     </svg>
                                     <span>
-                                        Mode Pulang (Aktif{' '}
-                                        {(aturanJam.jam_pulang || '14:30').replace(':', '.')} WIB)
+                                        Absen Pulang (Absen Masuk Dahulu)
                                     </span>
                                 </button>
                             )}
@@ -945,8 +960,8 @@ export default function Index({
                                         JAM MASUK TOLERANSI
                                     </div>
                                     <div className="mt-1.5 text-sm sm:text-[15px] font-extrabold text-[#111C2D] leading-snug">
-                                        {(aturanJam.jam_mulai_masuk || '06:30').replace(':', '.')} –{' '}
-                                        {(aturanJam.batas_tepat_waktu || '07:15').replace(':', '.')}{' '}
+                                        {(aturanJam.jam_mulai_masuk || '06:00').replace(':', '.')} –{' '}
+                                        {(aturanJam.batas_tepat_waktu || '08:30').replace(':', '.')}{' '}
                                         WIB
                                     </div>
                                     <div
@@ -965,10 +980,10 @@ export default function Index({
                                         JAM PULANG RESMI
                                     </div>
                                     <div className="mt-1.5 text-sm sm:text-[15px] font-extrabold text-[#111C2D] leading-snug">
-                                        {(aturanJam.jam_pulang || '14:30').replace(':', '.')} WIB
+                                        {(aturanJam.jam_pulang || '15:30').replace(':', '.')} WIB
                                     </div>
                                     <div className="mt-1 text-[11px] text-slate-500">
-                                        Minimal 7.5 Jam Kerja
+                                        Minimal 8 Jam Kerja • Tanpa batas tutup
                                     </div>
                                 </div>
                             </div>
@@ -987,7 +1002,7 @@ export default function Index({
                                         </div>
                                         <p className="mt-1 text-[11.5px] text-slate-600 leading-relaxed">
                                             Silakan posisikan wajah di viewfinder kamera sebelah kiri dan tekan tombol konfirmasi sebelum pukul{' '}
-                                            {(aturanJam.batas_tepat_waktu || '07:15').replace(':', '.')}{' '}
+                                            {(aturanJam.batas_tepat_waktu || '08:30').replace(':', '.')}{' '}
                                             WIB untuk menghindari status keterlambatan sistem.
                                         </p>
                                     </div>
@@ -1022,8 +1037,8 @@ export default function Index({
                                         <p className="mt-1 text-[11.5px] text-slate-700 leading-relaxed">
                                             Tercatat masuk pukul <strong>{absenHariIni.jam_masuk}</strong>
                                             {absenHariIni.jam_pulang
-                                                ? ` dan presensi pulang pukul ${absenHariIni.jam_pulang}.`
-                                                : `. Mode pulang dapat diakses mulai pukul ${(aturanJam.jam_pulang || '14:30').replace(':', '.')} WIB.`}
+                                                ? ` dan presensi pulang pukul ${absenHariIni.jam_pulang}${absenHariIni.is_psw ? ' (PSW - Pulang Sebelum Waktunya)' : ''}.`
+                                                : `. Mode pulang dapat diakses kapan saja (jam pulang resmi ${(aturanJam.jam_pulang || '15:30').replace(':', '.')} WIB; sebelum itu tercatat PSW).`}
                                         </p>
                                     </div>
                                 </div>
@@ -1042,7 +1057,7 @@ export default function Index({
                                     </div>
                                     <p className="mt-1 text-[11.5px] text-slate-700 leading-relaxed">
                                         {infoPiketHariIni?.bertugas
-                                            ? `Bertugas sebagai Guru Piket Sesi Pagi (${(aturanJam.jam_mulai_masuk || '06:30').replace(':', '.')} – 07.00 WIB)${
+                                            ? `Bertugas sebagai Guru Piket Sesi Pagi (${(aturanJam.jam_mulai_masuk || '06:00').replace(':', '.')} – ${(aturanJam.jam_masuk || '07:30').replace(':', '.')} WIB)${
                                                   infoPiketHariIni.rekan?.length
                                                       ? ` bersama ${infoPiketHariIni.rekan.join(', ')}`
                                                       : ''
@@ -1212,7 +1227,14 @@ export default function Index({
                                                 {row.jam_masuk}
                                             </td>
                                             <td className="px-4 py-3.5 whitespace-nowrap font-mono text-xs font-medium text-slate-600">
-                                                {row.jam_pulang ?? '—'}
+                                                <div className="flex items-center gap-1.5">
+                                                    <span>{row.jam_pulang ?? '—'}</span>
+                                                    {row.is_psw && (
+                                                        <span className="inline-flex items-center rounded bg-amber-100 px-1.5 py-0.5 font-sans text-[10px] font-bold text-amber-900">
+                                                            PSW
+                                                        </span>
+                                                    )}
+                                                </div>
                                             </td>
                                             <td className="px-4 py-3.5 whitespace-nowrap">
                                                 {row.status === 'tepat waktu' ? (

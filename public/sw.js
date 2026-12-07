@@ -1,4 +1,4 @@
-const CACHE_NAME = 'absen-smpn2-pwa-v4';
+const CACHE_NAME = 'absen-smpn2-pwa-v5';
 const STATIC_ASSETS = [
   '/manifest.json',
   '/icon-192x192.png',

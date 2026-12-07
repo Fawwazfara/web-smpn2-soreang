@@ -45,20 +45,23 @@ class DashboardController extends Controller
             ->orderBy('nama')
             ->get(['id', 'nama', 'tingkat', 'wali_kelas_id']);
 
-        $jamMasuk = (string) config('absensi.jam_masuk', '07:00');
-        $toleransiMenit = (int) config('absensi.toleransi_menit', 15);
+        $jamMulaiMasuk = (string) config('absensi.jam_mulai_masuk', '06:00');
+        $jamMasuk = (string) config('absensi.jam_masuk', '07:30');
+        $toleransiMenit = (int) config('absensi.toleransi_menit', 60);
         $batasTepatWaktu = Carbon::createFromFormat('Y-m-d H:i', $todayStr.' '.$jamMasuk, $tz)
             ->addMinutes($toleransiMenit)
             ->format('H:i');
-        $jamPulang = (string) config('absensi.jam_pulang', '14:30');
+        $jamPulang = (string) config('absensi.jam_pulang', '15:30');
 
         $aturanJam = [
             'timezone' => $tz,
             'tanggal_hari_ini' => $todayStr,
+            'jam_mulai_masuk' => $jamMulaiMasuk,
             'jam_masuk' => $jamMasuk,
             'toleransi_menit' => $toleransiMenit,
             'batas_tepat_waktu' => $batasTepatWaktu,
             'jam_pulang' => $jamPulang,
+            'jam_kerja_menit' => (int) config('absensi.jam_kerja_menit', 480),
             'server_now_iso' => $now->toIso8601String(),
             'sekolah' => config('absensi.sekolah'),
         ];
@@ -105,6 +108,7 @@ class DashboardController extends Controller
                     'jabatan_label' => $jabatan,
                     'jam_masuk' => $waktuMasuk ? $waktuMasuk->format('H:i').' WIB' : '-',
                     'jam_pulang' => $waktuPulang ? $waktuPulang->format('H:i').' WIB' : null,
+                    'is_psw' => $item->isPulangSebelumWaktunya($tz),
                     'status' => $item->status,
                     'keterangan' => $item->keterangan ?: 'Kamera Live Terverifikasi',
                     'foto_url' => $item->foto_path ? route('absen-harian.foto', $item->id) : null,
@@ -191,6 +195,7 @@ class DashboardController extends Controller
                     'status' => $rec ? $rec->status : 'belum_absen',
                     'jam_masuk' => $waktuMasuk ? $waktuMasuk->format('H:i').' WIB' : '-',
                     'jam_pulang' => $waktuPulang ? $waktuPulang->format('H:i').' WIB' : null,
+                    'is_psw' => $rec?->isPulangSebelumWaktunya($tz) ?? false,
                     'waktu_ambil' => $waktuAmbil ? $waktuAmbil->format('H:i:s').' WIB' : null,
                     'keterangan' => $rec?->keterangan ?: ($rec ? 'Kamera Live Terverifikasi' : 'Belum melakukan presensi hari ini'),
                     'foto_url' => $rec?->foto_path ? route('absen-harian.foto', $rec->id) : null,
@@ -621,6 +626,7 @@ class DashboardController extends Controller
             'jam_masuk' => $waktuMasuk ? $waktuMasuk->format('H:i').' WIB' : '-',
             'jam_masuk_short' => $waktuMasuk ? $waktuMasuk->format('H:i') : '-',
             'jam_pulang' => $waktuPulang ? $waktuPulang->format('H:i').' WIB' : null,
+            'is_psw' => $item->isPulangSebelumWaktunya($tz),
             'status' => $item->status,
             'keterangan' => $item->keterangan ?: 'Kamera Live Terverifikasi',
             'foto_url' => $item->foto_path ? route('absen-harian.foto', $item->id) : null,

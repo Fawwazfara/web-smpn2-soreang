@@ -36,6 +36,7 @@ class NotifikasiWaTest extends TestCase
 
         SendWhatsAppNotification::resetSchedule();
 
+        config(['services.fonnte.enabled' => true]);
         config(['services.fonnte.token' => 'dummy-fonnte-token-123']);
         config(['services.fonnte.url' => 'https://api.fonnte.com/send']);
 
@@ -437,6 +438,32 @@ class NotifikasiWaTest extends TestCase
         $failedLog->refresh();
         $this->assertEquals('terkirim', $failedLog->status_delivery);
         $this->assertEquals('retry-msg-1', $failedLog->provider_message_id);
+    }
+
+    public function test_wa_blast_is_skipped_when_fonnte_is_disabled(): void
+    {
+        config(['services.fonnte.enabled' => false]);
+        Queue::fake();
+        Http::fake();
+
+        $absen = AbsenSiswa::create([
+            'sesi_id' => $this->sesi->id,
+            'siswa_id' => $this->siswa->id,
+            'status' => 'S',
+            'waktu' => now(),
+            'konfirmasi_token' => 'token-disabled-test',
+            'status_konfirmasi' => 'menunggu',
+        ]);
+
+        event(new AbsenSiswaRecorded($absen, $this->guru->id));
+        Queue::assertNothingPushed();
+
+        $job = new SendWhatsAppNotification($this->siswa, 'S', 'token-disabled-test');
+        $result = $job->handle(new FonnteService('dummy-fonnte-token-123'));
+
+        $this->assertNull($result);
+        $this->assertSame(0, NotifikasiWa::count());
+        Http::assertNothingSent();
     }
 }
 
