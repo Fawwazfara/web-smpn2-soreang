@@ -58,20 +58,27 @@ class UserManagementTest extends TestCase
         ]);
     }
 
-    public function test_create_guru_requires_jenis_pegawai(): void
+    public function test_admin_can_create_tendik_as_separate_role(): void
     {
         $admin = User::factory()->admin()->create();
 
         $response = $this->actingAs($admin)->post('/users', [
-            'username' => '198001012005011099',
-            'nama' => 'Guru Tanpa Jenis Pegawai',
-            'role' => 'guru',
+            'username' => '198901012015011005',
+            'nama' => 'Siti Aminah',
+            'email' => 'tendik@example.com',
+            'role' => 'tendik',
             'password' => 'password123',
             'password_confirmation' => 'password123',
         ]);
 
-        $response->assertSessionHasErrors('jenis_pegawai');
-        $this->assertDatabaseMissing('users', ['username' => '198001012005011099']);
+        $response->assertRedirect(route('users.index'));
+
+        $this->assertDatabaseHas('users', [
+            'username' => '198901012015011005',
+            'role' => 'tendik',
+            'jenis_pegawai' => 'tenaga_kependidikan',
+            'wajib_ganti_password' => true,
+        ]);
     }
 
     public function test_admin_can_create_guru_piket_with_no_wa(): void

@@ -39,6 +39,21 @@ class RoleDashboardTest extends TestCase
         );
     }
 
+    public function test_tendik_is_directed_to_tendik_dashboard(): void
+    {
+        $tendik = User::factory()->create([
+            'role' => 'tendik',
+            'jenis_pegawai' => 'tenaga_kependidikan',
+        ]);
+
+        $response = $this->actingAs($tendik)->get('/dashboard');
+
+        $response->assertOk();
+        $response->assertInertia(fn (Assert $page) => $page
+            ->component('Tendik/Dashboard')
+        );
+    }
+
     public function test_guru_piket_is_directed_to_piket_dashboard(): void
     {
         $piket = User::factory()->create([
@@ -102,6 +117,7 @@ class RoleDashboardTest extends TestCase
         $roleMatrix = [
             ['role' => 'admin', 'component' => 'Admin/Dashboard', 'extra' => []],
             ['role' => 'guru', 'component' => 'Guru/Dashboard', 'extra' => ['jenis_pegawai' => 'guru']],
+            ['role' => 'tendik', 'component' => 'Tendik/Dashboard', 'extra' => ['jenis_pegawai' => 'tenaga_kependidikan']],
             ['role' => 'guru_piket', 'component' => 'Piket/Dashboard', 'extra' => ['no_wa' => '6281234567890']],
             ['role' => 'kepsek', 'component' => 'Kepsek/Dashboard', 'extra' => []],
         ];

@@ -549,12 +549,16 @@ export default function Index({
     const pageTitleRole =
         user.role === 'guru_piket'
             ? 'Presensi Mandiri Guru Piket'
-            : user.jenis_pegawai === 'tenaga_kependidikan'
+            : user.role === 'tendik'
               ? 'Presensi Mandiri Tenaga Kependidikan'
               : 'Presensi Mandiri Guru';
 
     const breadcrumbParent =
-        user.role === 'guru_piket' ? 'DASHBOARD PIKET' : 'DASHBOARD GURU';
+        user.role === 'guru_piket'
+            ? 'DASHBOARD PIKET'
+            : user.role === 'tendik'
+              ? 'DASHBOARD TENDIK'
+              : 'DASHBOARD GURU';
 
     const withinRadius = geoState.distance <= (sekolah.radius_meter || 50);
     const firstServerError = Object.values(errors || {}).find(Boolean) || null;
@@ -577,12 +581,30 @@ export default function Index({
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div>
                         <h1 className="text-2xl sm:text-3xl font-extrabold text-[#111C2D] tracking-tight">
-                            Presensi Mandiri
+                            {pageTitleRole}
                         </h1>
                         <p className="text-sm text-[#3F463F] mt-1">
-                            Verifikasi kehadiran harian tenaga pendidik menggunakan kamera live dan pengenalan wajah waktu-nyata.
+                            {user.role === 'tendik'
+                                ? 'Verifikasi kehadiran harian Tenaga Kependidikan menggunakan kamera live dan pengenalan wajah waktu-nyata.'
+                                : 'Verifikasi kehadiran harian tenaga pendidik menggunakan kamera live dan pengenalan wajah waktu-nyata.'}
                         </p>
                     </div>
+                    {user.role === 'tendik' && (
+                        <div className="flex flex-wrap items-center gap-2">
+                            <Link
+                                href={route('tendik.kegiatan.index')}
+                                className="inline-flex items-center gap-1.5 rounded-xl bg-[#002114] px-4 py-2 text-xs font-bold text-[#82F5C1] hover:bg-[#143823] transition"
+                            >
+                                + Unggah Kegiatan Hari Ini
+                            </Link>
+                            <Link
+                                href={route('tendik.rekap.index', { periode: 'harian' })}
+                                className="inline-flex items-center gap-1.5 rounded-xl border border-[#C5CEE3] bg-white px-3.5 py-2 text-xs font-bold text-[#111C2D] hover:bg-[#F5F8FF] transition"
+                            >
+                                Rekap Tendik
+                            </Link>
+                        </div>
+                    )}
                 </div>
 
                 {/* 2. Main 2-Column Section: Live Camera Viewfinder (7 cols) + Jadwal & Agenda (5 cols) */}
@@ -1025,8 +1047,8 @@ export default function Index({
                                                       ? ` bersama ${infoPiketHariIni.rekan.join(', ')}`
                                                       : ''
                                               }.`
-                                            : user.jenis_pegawai === 'tenaga_kependidikan'
-                                              ? 'Bertugas pada layanan operasional & tata kelola administrasi sekolah sesuai jam kerja aktif.'
+                                            : user.role === 'tendik'
+                                              ? 'Bertugas pada layanan operasional & tata kelola administrasi sekolah. Jangan lupa unggah kegiatan harian Anda setelah presensi.'
                                               : 'Pastikan presensi mandiri diselesaikan sebelum memasuki ruang kelas untuk memulai sesi KBM.'}
                                     </p>
                                 </div>

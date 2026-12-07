@@ -27,8 +27,8 @@ class StoreUserRequest extends FormRequest
             'nama' => ['required', 'string', 'max:255'],
             'email' => ['nullable', 'string', 'lowercase', 'email', 'max:255', 'unique:users,email'],
             'no_wa' => ['nullable', 'string', 'max:20', Rule::requiredIf(fn () => $this->input('role') === 'guru_piket')],
-            'role' => ['required', Rule::in(['guru', 'guru_piket', 'kepsek'])],
-            'jenis_pegawai' => ['nullable', Rule::requiredIf(fn () => $this->input('role') === 'guru'), Rule::in(['guru', 'tenaga_kependidikan'])],
+            'role' => ['required', Rule::in(['guru', 'tendik', 'guru_piket', 'kepsek'])],
+            'jenis_pegawai' => ['nullable', Rule::in(['guru', 'tenaga_kependidikan'])],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'aktif' => ['boolean'],
         ];

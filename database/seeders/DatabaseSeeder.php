@@ -43,6 +43,14 @@ class DatabaseSeeder extends Seeder
                 'jenis_pegawai' => 'guru',
             ],
             [
+                'username' => 'tendik',
+                'nama' => 'Tenaga Kependidikan',
+                'email' => 'tendik@smpn2soreang.sch.id',
+                'no_wa' => null,
+                'role' => 'tendik',
+                'jenis_pegawai' => 'tenaga_kependidikan',
+            ],
+            [
                 'username' => 'gurupiket',
                 'nama' => 'Guru Piket',
                 'email' => 'gurupiket@smpn2soreang.sch.id',

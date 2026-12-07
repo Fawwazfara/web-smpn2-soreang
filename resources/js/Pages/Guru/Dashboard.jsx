@@ -573,10 +573,7 @@ export default function Dashboard({
         return Number(wibHour) * 60 + Number(wibMin) >= pH * 60 + pM;
     }, [absenHariIni, jamPulang, wibHour, wibMin]);
 
-    const jenisLabel =
-        user.jenis_pegawai === 'tenaga_kependidikan'
-            ? 'Tenaga Kependidikan'
-            : 'Guru Pengajar';
+    const jenisLabel = 'Guru Pengajar';
 
     const serverError =
         errors.absen ||

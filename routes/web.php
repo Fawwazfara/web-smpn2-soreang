@@ -3,6 +3,8 @@
 use App\Http\Controllers\AbsenHarianController;
 use App\Http\Controllers\Guru\AbsenSesiController;
 use App\Http\Controllers\Guru\JadwalSayaController;
+use App\Http\Controllers\Tendik\KegiatanController as TendikKegiatanController;
+use App\Http\Controllers\Tendik\RekapTendikController;
 use App\Http\Controllers\Admin\BeritaController;
 use App\Http\Controllers\Admin\SiswaController;
 use App\Http\Controllers\Admin\GuruPiketController;
@@ -65,14 +67,30 @@ Route::middleware('auth')->group(function () {
     Route::post('/sesi/{sesi}/generate-kode', [KodePenggantiController::class, 'generate'])->name('sesi.generate-kode');
     Route::post('/piket/klaim-kode', [KodePenggantiController::class, 'klaim'])->name('piket.klaim-kode');
     Route::get('/absen-harian/{absenHarian}/foto', [AbsenHarianController::class, 'foto'])->name('absen-harian.foto');
+    Route::get('/tendik/kegiatan/{kegiatan}/lampiran', [TendikKegiatanController::class, 'lampiran'])->name('tendik.kegiatan.lampiran');
 });
 
 Route::middleware(['auth', 'role:guru,guru_piket'])->group(function () {
     Route::get('/guru/jadwal', [JadwalSayaController::class, 'index'])->name('guru.jadwal.index');
+});
+
+Route::middleware(['auth', 'role:guru,guru_piket,tendik'])->group(function () {
     Route::get('/absen-harian', [AbsenHarianController::class, 'index'])->name('absen-harian.index');
     Route::post('/absen-harian', [AbsenHarianController::class, 'store'])->name('absen-harian.store');
     Route::post('/absen-harian/pulang', [AbsenHarianController::class, 'pulang'])->name('absen-harian.pulang');
     Route::post('/absen-harian/daftar-wajah', [AbsenHarianController::class, 'enrollFace'])->name('absen-harian.enroll-face');
+});
+
+Route::middleware(['auth', 'role:tendik'])->group(function () {
+    Route::get('/tendik/kegiatan', [TendikKegiatanController::class, 'index'])->name('tendik.kegiatan.index');
+    Route::post('/tendik/kegiatan', [TendikKegiatanController::class, 'store'])->name('tendik.kegiatan.store');
+    Route::post('/tendik/kegiatan/{kegiatan}', [TendikKegiatanController::class, 'update'])->name('tendik.kegiatan.update');
+    Route::patch('/tendik/kegiatan/{kegiatan}', [TendikKegiatanController::class, 'update']);
+    Route::delete('/tendik/kegiatan/{kegiatan}', [TendikKegiatanController::class, 'destroy'])->name('tendik.kegiatan.destroy');
+});
+
+Route::middleware(['auth', 'role:tendik,admin,kepsek'])->group(function () {
+    Route::get('/tendik/rekap', [RekapTendikController::class, 'index'])->name('tendik.rekap.index');
 });
 
 Route::middleware(['auth', 'role:guru,guru_piket,admin'])->group(function () {

@@ -97,7 +97,7 @@ class AbsenHarianTest extends TestCase
 
         $pegawaiList = [
             User::factory()->create(['role' => 'guru', 'jenis_pegawai' => 'guru']),
-            User::factory()->create(['role' => 'guru', 'jenis_pegawai' => 'tenaga_kependidikan']),
+            User::factory()->create(['role' => 'tendik', 'jenis_pegawai' => 'tenaga_kependidikan']),
             User::factory()->create(['role' => 'guru_piket', 'no_wa' => '6281234567890']),
         ];
 
@@ -313,7 +313,7 @@ class AbsenHarianTest extends TestCase
         $admin = User::factory()->admin()->create();
         $kepsek = User::factory()->create(['role' => 'kepsek']);
         $guruHadir = User::factory()->create(['role' => 'guru', 'jenis_pegawai' => 'guru']);
-        $tendikBelum = User::factory()->create(['role' => 'guru', 'jenis_pegawai' => 'tenaga_kependidikan']);
+        $tendikBelum = User::factory()->create(['role' => 'tendik', 'jenis_pegawai' => 'tenaga_kependidikan']);
         $piket = User::factory()->create(['role' => 'guru_piket', 'no_wa' => '6281234567890']);
 
         $this->actingAs($guruHadir)->post(route('absen-harian.store'), [

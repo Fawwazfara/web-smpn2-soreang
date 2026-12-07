@@ -1,8 +1,10 @@
 %% ERD Sistem Absensi & Manajemen Kehadiran - SMPN Soreang
 %% Versi perbaikan. Catatan penting:
-%% - Role: admin, guru, guru_piket, kepsek (read-only). Kolom jenis_pegawai (guru / tenaga_kependidikan) untuk role guru.
+%% - Role: admin, guru, tendik, guru_piket, kepsek (read-only). Role guru dan tendik terpisah;
+%%   kolom jenis_pegawai (guru / tenaga_kependidikan) diisi otomatis untuk kompatibilitas.
 %%   Satu orang boleh punya 2 akun (mis. akun guru + akun admin). Kepsek read-only: monitoring menyeluruh, tidak input.
-%% - Absen harian (semua pegawai kecuali admin) TERPISAH dari absen sesi kelas.
+%% - Absen harian (guru, tendik, guru_piket — kecuali admin & kepsek) TERPISAH dari absen sesi kelas.
+%% - Kegiatan harian Tendik disimpan di TENDIK_KEGIATAN (boleh > 1 kegiatan per hari per user, lengkap dengan keterangan & lampiran).
 %% - "Live camera": DB hanya menyimpan path foto + metadata (waktu jepret, ip, user_agent, sumber).
 %%   Penegakan "tidak boleh upload" dilakukan di backend: endpoint HANYA menerima hasil capture
 %%   dari kamera (getUserMedia/canvas), tidak ada input file/galeri, lalu ditolak bila terindikasi upload.
@@ -23,8 +25,8 @@ erDiagram
         string email UK "opsional, untuk reset password"
         string no_wa "nomor WhatsApp, wajib untuk guru_piket"
         string password "hash"
-        string role "admin, guru, guru_piket, atau kepsek"
-        string jenis_pegawai "guru atau tenaga_kependidikan (untuk role guru)"
+        string role "admin, guru, tendik, guru_piket, atau kepsek"
+        string jenis_pegawai "guru (role guru), tenaga_kependidikan (role tendik), atau null"
         boolean wajib_ganti_password
         boolean aktif
         text face_descriptor "vektor biometrik wajah 128-D JSON, boleh kosong"
@@ -136,6 +138,19 @@ erDiagram
         string keterangan
     }
 
+    TENDIK_KEGIATAN {
+        bigint id PK
+        bigint user_id FK "pegawai role tendik"
+        date tanggal "boleh lebih dari 1 kegiatan per hari"
+        time waktu_mulai "jam mulai kegiatan, boleh kosong"
+        time waktu_selesai "jam selesai kegiatan, boleh kosong"
+        string judul "nama atau judul kegiatan"
+        text keterangan "informasi keterangan kegiatan"
+        string lampiran_path "path berkas foto/dokumen bukti, boleh kosong"
+        string lampiran_nama "nama asli berkas lampiran, boleh kosong"
+        string lampiran_mime "MIME type berkas lampiran, boleh kosong"
+    }
+
     ABSEN_GURU {
         bigint id PK
         bigint sesi_id FK
@@ -240,6 +255,7 @@ erDiagram
     USERS ||--o{ SESI : "guru terjadwal"
     USERS ||--o{ SESI : "guru pengganti"
     USERS ||--o{ ABSEN_HARIAN : "absen harian"
+    USERS ||--o{ TENDIK_KEGIATAN : "mengunggah kegiatan"
     SESI ||--o{ ABSEN_GURU : "dicatat"
     SESI ||--o{ ABSEN_SISWA : "dicatat"
     USERS ||--o{ ABSEN_GURU : "mengabsen"

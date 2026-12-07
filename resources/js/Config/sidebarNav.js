@@ -41,6 +41,7 @@ export const SIDEBAR_NAV = {
             title: 'ATTENDANCE',
             items: [
                 { label: 'Rekap Presensi Pegawai', route: 'absen-harian.rekap', icon: 'map-pin' },
+                { label: 'Rekap & Kegiatan Tendik', route: 'tendik.rekap.index', icon: 'doc-fold', activePattern: 'tendik.rekap.*' },
                 { label: 'Rekap Presensi Siswa', route: 'admin.rekap-absensi.siswa', icon: 'checklist', activePattern: 'admin.rekap-absensi.*' },
                 { label: 'Log Notifikasi WA', route: 'admin.notifikasi-wa.index', icon: 'broadcast', activePattern: 'admin.notifikasi-wa.*' },
             ],
@@ -64,6 +65,17 @@ export const SIDEBAR_NAV = {
             ],
         },
     ],
+    tendik: [
+        {
+            title: 'PORTAL TENDIK',
+            items: [
+                { label: 'Dashboard Tendik', route: 'dashboard', icon: 'layout-split' },
+                { label: 'Presensi Mandiri', route: 'absen-harian.index', icon: 'portrait-badge' },
+                { label: 'Kegiatan Harian', route: 'tendik.kegiatan.index', icon: 'doc-fold', activePattern: 'tendik.kegiatan.*' },
+                { label: 'Rekap Tendik', route: 'tendik.rekap.index', icon: 'checklist', activePattern: 'tendik.rekap.*' },
+            ],
+        },
+    ],
     guru_piket: [
         {
             title: null,
@@ -81,6 +93,7 @@ export const SIDEBAR_NAV = {
             items: [
                 { label: 'Dashboard Monitoring', route: 'dashboard', icon: 'grid-4' },
                 { label: 'Rekap Presensi Pegawai', route: 'absen-harian.rekap', icon: 'map-pin' },
+                { label: 'Rekap & Kegiatan Tendik', route: 'tendik.rekap.index', icon: 'doc-fold', activePattern: 'tendik.rekap.*' },
                 { label: 'Rekap Presensi Siswa', route: 'kepsek.rekap-absensi.siswa', icon: 'checklist', activePattern: 'kepsek.rekap-absensi.*' },
             ],
         },
