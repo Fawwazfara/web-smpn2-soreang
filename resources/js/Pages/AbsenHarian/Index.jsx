@@ -983,7 +983,7 @@ export default function Index({
                                         {(aturanJam.jam_pulang || '15:30').replace(':', '.')} WIB
                                     </div>
                                     <div className="mt-1 text-[11px] text-slate-500">
-                                        Minimal 8 Jam Kerja • Tanpa batas tutup
+                                        Minimal 8 Jam Kerja | Tanpa batas tutup
                                     </div>
                                 </div>
                             </div>
@@ -1244,7 +1244,7 @@ export default function Index({
                                                     </span>
                                                 ) : (
                                                     <span className="inline-flex items-center gap-1 rounded-full bg-[#FDE68A] px-3 py-1 text-[10.5px] font-extrabold text-[#78350F]">
-                                                        <span>•</span>
+                                                        <span>|</span>
                                                         <span>Terlambat</span>
                                                     </span>
                                                 )}
@@ -1335,7 +1335,7 @@ export default function Index({
                                     Bukti Rekaman Kamera Live
                                 </h3>
                                 <p className="text-xs text-slate-500">
-                                    {previewFotoModal.tanggal_label} • Masuk{' '}
+                                    {previewFotoModal.tanggal_label} | Masuk{' '}
                                     {previewFotoModal.jam_masuk}
                                 </p>
                             </div>

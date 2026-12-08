@@ -6,6 +6,7 @@ import TextInput from '@/Components/TextInput';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
+import { Ban, CheckCircle2, FileText, GraduationCap, KeyRound, Plus, RefreshCw, Search, ShieldCheck, UserPlus, Users, X } from 'lucide-react';
 
 const roleMeta = {
     guru: {
@@ -162,22 +163,11 @@ export default function Index({ users = [], filters = {}, counts = {} }) {
                 {/* Page Header (Figma Sub-page Anatomy: Breadcrumb + Left-Border Serif Title + Right CTAs) */}
                 <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
                     <div>
-                        <div className="flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
-                            <span>ADMIN WORKSPACE</span>
-                            <span>›</span>
-                            <span>MASTER DATA</span>
-                            <span>›</span>
-                            <span className="text-[#0E7452]">DATA GURU & STAFF</span>
-                        </div>
-
-                        <div className="mt-2 border-l-4 border-[#0F382A] pl-4">
-                            <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
-                                Data Guru, Staff & Manajemen Akun
-                            </h1>
-                        </div>
-
-                        <p className="mt-2 text-xs sm:text-[13px] text-slate-500 max-w-2xl leading-relaxed">
-                            Kelola pembuatan, pembaruan, dan status aktif akun Guru Pengajar, Tenaga Kependidikan, Guru Piket, serta Kepala Sekolah SMPN 2 Soreang.
+                        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#111C2D]">
+                            Data Guru &amp; Staff
+                        </h1>
+                        <p className="mt-1 text-sm text-[#3F463F]">
+                            Kelola pembuatan, pembaruan, dan status aktif akun Guru Pengajar, Tenaga Kependidikan, Guru Piket, dan Kepala Sekolah.
                         </p>
                     </div>
 
@@ -197,9 +187,7 @@ export default function Index({ users = [], filters = {}, counts = {} }) {
                             onClick={openCreate}
                             className="inline-flex items-center gap-2 rounded-xl bg-[#0F382A] px-4 py-2.5 text-xs font-semibold text-white shadow-xs hover:bg-[#164B38] transition"
                         >
-                            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                            </svg>
+                            <Plus className="w-4 h-4 shrink-0" />
                             Tambah Akun Baru
                         </button>
                     </div>
@@ -283,14 +271,7 @@ export default function Index({ users = [], filters = {}, counts = {} }) {
                                 PENCARIAN NAMA / NIP / EMAIL PEGAWAI
                             </label>
                             <div className="relative">
-                                <svg
-                                    className="w-4 h-4 text-slate-400 absolute left-3.5 top-2.5 pointer-events-none"
-                                    fill="none"
-                                    viewBox="0 0 24 24"
-                                    stroke="currentColor"
-                                >
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
-                                </svg>
+                                <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-2.5 pointer-events-none" />
                                 <input
                                     id="user-search-input"
                                     type="text"
@@ -310,9 +291,7 @@ export default function Index({ users = [], filters = {}, counts = {} }) {
                                 type="submit"
                                 className="inline-flex items-center gap-1.5 rounded-xl bg-[#0B6E4F] px-4 py-2 text-xs font-bold text-white hover:bg-[#095C42] transition"
                             >
-                                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                </svg>
+                                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                                 Terapkan
                             </button>
                             <button
@@ -321,9 +300,7 @@ export default function Index({ users = [], filters = {}, counts = {} }) {
                                 title="Reset Pencarian & Filter"
                                 className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#E5ECE9] bg-[#F8FAF9] text-slate-500 hover:bg-[#EDF3F0] hover:text-slate-800 transition"
                             >
-                                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="1.9" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
-                                </svg>
+                                <RefreshCw className="w-4 h-4 shrink-0" />
                             </button>
                         </div>
                     </form>
@@ -339,9 +316,7 @@ export default function Index({ users = [], filters = {}, counts = {} }) {
                                     TOTAL AKUN
                                 </span>
                                 <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#E6F5EE] text-[#0E7452]">
-                                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-                                        <path strokeLinecap="round" strokeLinejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0z" />
-                                    </svg>
+                                    <Users className="w-4 h-4 shrink-0" />
                                 </span>
                             </div>
                             <div className="mt-2 text-2xl sm:text-3xl font-extrabold text-slate-900">
@@ -364,9 +339,7 @@ export default function Index({ users = [], filters = {}, counts = {} }) {
                                     GURU PENGAJAR
                                 </span>
                                 <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#EDF6F1] text-[#0F382A]">
-                                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-                                        <path strokeLinecap="round" strokeLinejoin="round" d="M4.26 10.147a60.438 60.438 0 00-.491 6.347A48.62 48.62 0 0112 20.904a48.62 48.62 0 018.232-4.41 60.46 60.46 0 00-.491-6.347M12 3.493a59.903 59.903 0 0110.399 5.84" />
-                                    </svg>
+                                    <GraduationCap className="w-4 h-4 shrink-0" />
                                 </span>
                             </div>
                             <div className="mt-2 flex items-baseline gap-1">
@@ -392,9 +365,7 @@ export default function Index({ users = [], filters = {}, counts = {} }) {
                                     TENDIK
                                 </span>
                                 <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#E0F2FE] text-[#0369A1]">
-                                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-                                        <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
-                                    </svg>
+                                    <FileText className="w-4 h-4 shrink-0" />
                                 </span>
                             </div>
                             <div className="mt-2 flex items-baseline gap-1">
@@ -408,7 +379,7 @@ export default function Index({ users = [], filters = {}, counts = {} }) {
                             </p>
                         </div>
                         <div className="mt-3 text-[10px] font-semibold text-[#0369A1]">
-                            • Laporan &amp; Rekap Tendik
+                            Laporan &amp; Rekap Tendik
                         </div>
                     </div>
 
@@ -420,9 +391,7 @@ export default function Index({ users = [], filters = {}, counts = {} }) {
                                     GURU PIKET
                                 </span>
                                 <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#FEF3E2] text-[#B45309]">
-                                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-                                        <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 5.25a3 3 0 013 3m3 0a6 6 0 01-7.029 5.912c-.563-.097-1.159.026-1.563.43L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.818" />
-                                    </svg>
+                                    <KeyRound className="w-4 h-4 shrink-0" />
                                 </span>
                             </div>
                             <div className="mt-2 flex items-baseline gap-1">
@@ -436,7 +405,7 @@ export default function Index({ users = [], filters = {}, counts = {} }) {
                             </p>
                         </div>
                         <div className="mt-3 text-[10px] font-semibold text-[#B45309]">
-                            • Pembuka sesi pengganti
+                            Pembuka sesi pengganti
                         </div>
                     </div>
 
@@ -448,9 +417,7 @@ export default function Index({ users = [], filters = {}, counts = {} }) {
                                     KEPALA SEKOLAH
                                 </span>
                                 <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#EBF1FF] text-[#1E40AF]">
-                                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-                                        <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
-                                    </svg>
+                                    <ShieldCheck className="w-4 h-4 shrink-0" />
                                 </span>
                             </div>
                             <div className="mt-2 flex items-baseline gap-1">
@@ -464,7 +431,7 @@ export default function Index({ users = [], filters = {}, counts = {} }) {
                             </p>
                         </div>
                         <div className="mt-3 text-[10px] font-semibold text-[#1E40AF]">
-                            • Mode Read-Only
+                            Mode Read-Only
                         </div>
                     </div>
 
@@ -476,9 +443,7 @@ export default function Index({ users = [], filters = {}, counts = {} }) {
                                     NONAKTIF
                                 </span>
                                 <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#FEECEC] text-[#DC2626]">
-                                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-                                        <path strokeLinecap="round" strokeLinejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
-                                    </svg>
+                                    <Ban className="w-4 h-4 shrink-0" />
                                 </span>
                             </div>
                             <div className="mt-2 flex items-baseline gap-1">
@@ -672,9 +637,7 @@ export default function Index({ users = [], filters = {}, counts = {} }) {
                     <div className="flex items-start justify-between gap-3 pb-4 border-b border-[#EDF2F0]">
                         <div className="flex items-center gap-3">
                             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0F382A] text-white">
-                                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" strokeWidth="1.9" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M19 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zM4 19.235v-.11a6.375 6.375 0 0112.75 0v.109A12.318 12.318 0 0110.374 21c-2.331 0-4.512-.645-6.374-1.766z" />
-                                </svg>
+                                <UserPlus className="w-5 h-5 shrink-0" />
                             </div>
                             <div>
                                 <h2 className="font-serif text-lg font-bold text-slate-900">
@@ -692,9 +655,7 @@ export default function Index({ users = [], filters = {}, counts = {} }) {
                             onClick={closeModal}
                             className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
                         >
-                            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-                            </svg>
+                            <X className="w-5 h-5 shrink-0" />
                         </button>
                     </div>
 

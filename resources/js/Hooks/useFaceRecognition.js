@@ -578,7 +578,7 @@ export function useFaceRecognition({
                                 similarity: null,
                                 distance: null,
                                 faceCount: 1,
-                                label: 'Wajah terdeteksi • Siap didaftarkan ke akun Anda',
+                                label: 'Wajah terdeteksi | Siap didaftarkan ke akun Anda',
                             });
                         }
                     }

@@ -406,7 +406,7 @@ export default function AuthenticatedLayout({ header, children }) {
                             </div>
                             <div className="text-[11px] font-bold uppercase tracking-wider text-[#82F5C1] mt-1 truncate">
                                 {isOperationalRole
-                                    ? `SMPN 2 • ${user.role === 'guru_piket' ? 'PIKET' : user.role === 'tendik' ? 'TENDIK' : 'GURU'}`
+                                    ? `SMPN 2 | ${user.role === 'guru_piket' ? 'PIKET' : user.role === 'tendik' ? 'TENDIK' : 'GURU'}`
                                     : user.role === 'admin'
                                       ? 'ADMIN & TU'
                                       : 'KEPSEK VIEW'}
@@ -418,8 +418,16 @@ export default function AuthenticatedLayout({ header, children }) {
                 {/* Operational Identity Pill */}
                 {isOperationalRole && (
                     <div className="mx-4 mb-1 rounded-2xl border border-white/10 bg-[#002114]/45 px-3 py-2.5 flex items-center gap-2.5">
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#006C4A] text-[#82F5C1]">
-                            <IconUser className="w-4 h-4" />
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#006C4A] text-[#82F5C1] overflow-hidden">
+                            {user.foto_profil_url ? (
+                                <img
+                                    src={user.foto_profil_url}
+                                    alt={user.nama}
+                                    className="h-full w-full object-cover"
+                                />
+                            ) : (
+                                <IconUser className="w-4 h-4" />
+                            )}
                         </div>
                         <div className="min-w-0 flex-1">
                             <p className="truncate text-xs font-bold text-white leading-tight">
@@ -470,8 +478,16 @@ export default function AuthenticatedLayout({ header, children }) {
                 ) : (
                     <div className="rounded-2xl border border-white/10 bg-[#002114] p-3 flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2.5 min-w-0">
-                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#006C4A] text-[#82F5C1]">
-                                <IconShieldBadge className="w-4 h-4" />
+                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#006C4A] text-[#82F5C1] overflow-hidden">
+                                {user.foto_profil_url ? (
+                                    <img
+                                        src={user.foto_profil_url}
+                                        alt={user.nama}
+                                        className="h-full w-full object-cover"
+                                    />
+                                ) : (
+                                    <IconShieldBadge className="w-4 h-4" />
+                                )}
                             </div>
                             <div className="min-w-0 flex-1">
                                 <p className="truncate text-xs font-bold text-white">
@@ -605,14 +621,14 @@ export default function AuthenticatedLayout({ header, children }) {
                                     >
                                         <IconCalendarGrid className="w-3.5 h-3.5 text-[#006C4A]" />
                                         <span>
-                                            TA {tahunAjaranAktif.nama} • {tahunAjaranAktif.semester}
+                                            TA {tahunAjaranAktif.nama} | {tahunAjaranAktif.semester}
                                         </span>
                                     </Link>
                                 ) : (
                                     <div className="hidden md:inline-flex items-center gap-1.5 rounded-full border border-[#C5CEE3] bg-[#F5F8FF] px-3 py-1 text-[11px] font-bold text-[#111C2D]">
                                         <IconCalendarGrid className="w-3.5 h-3.5 text-[#006C4A]" />
                                         <span>
-                                            TA {tahunAjaranAktif.nama} • {tahunAjaranAktif.semester}
+                                            TA {tahunAjaranAktif.nama} | {tahunAjaranAktif.semester}
                                         </span>
                                     </div>
                                 )
@@ -620,7 +636,7 @@ export default function AuthenticatedLayout({ header, children }) {
 
                             <div className="hidden xl:flex items-center gap-2 rounded-full bg-[#143823] px-3 py-1 text-[11px] font-bold text-[#82F5C1] tabular-nums">
                                 <span>{formattedDayMonth}</span>
-                                <span className="text-white/30">•</span>
+                                <span className="text-white/30">|</span>
                                 <span className="text-white font-extrabold">{formattedTimeWIB} WIB</span>
                             </div>
 
@@ -632,7 +648,15 @@ export default function AuthenticatedLayout({ header, children }) {
                                         className="flex items-center gap-2 rounded-full border border-[#C5CEE3] bg-[#F5F8FF] py-1 pl-1.5 pr-3 hover:bg-white transition-[transform,background-color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96] text-left"
                                     >
                                         <div className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#002114] text-[#82F5C1]">
-                                            <IconUser className="w-3.5 h-3.5" />
+                                            {user.foto_profil_url ? (
+                                                <img
+                                                    src={user.foto_profil_url}
+                                                    alt={user.nama}
+                                                    className="h-full w-full rounded-full object-cover"
+                                                />
+                                            ) : (
+                                                <IconUser className="w-3.5 h-3.5" />
+                                            )}
                                             <span className="absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full bg-[#82F5C1] ring-2 ring-[#F5F8FF]" />
                                         </div>
                                         <div className="hidden sm:block leading-tight">
@@ -681,12 +705,10 @@ export default function AuthenticatedLayout({ header, children }) {
                 {/* Topbar Clearance Spacer */}
                 <div className="h-[84px] shrink-0 print:hidden" aria-hidden="true" />
 
-                {/* Optional Header Banner */}
+                {/* Optional Header */}
                 {header && (
-                    <div className="px-4 sm:px-6 lg:px-7 pt-4 print:hidden">
-                        <div className="rounded-[20px] bg-[#E8EEFF] border border-[#C5CEE3] px-5 py-4 shadow-border">
-                            {header}
-                        </div>
+                    <div className="px-4 sm:px-6 lg:px-7 pt-6 print:hidden">
+                        {header}
                     </div>
                 )}
 

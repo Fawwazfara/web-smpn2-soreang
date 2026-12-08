@@ -89,7 +89,7 @@ export default function GuestLayout({ children }) {
 
                     <div className="mt-8 pt-4 border-t border-[#C5CEE3] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[#3F463F]">
                         <span>&copy; 2026 SiSADA SMPN 2 Soreang</span>
-                        <span className="font-semibold text-[#006C4A]">Akreditasi A • NPSN 20206128</span>
+                        <span className="font-semibold text-[#006C4A]">Akreditasi A | NPSN 20206128</span>
                     </div>
                 </section>
             </div>

@@ -1,7 +1,28 @@
 import { useState, useMemo, useCallback } from 'react';
 import { Head, router, usePage } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import { AlertTriangle, CheckCheck, FileCheck, HeartPulse, KeyRound, UserCheck, Users } from 'lucide-react';
+import {
+    AlertTriangle,
+    BookOpen,
+    BookOpenText,
+    CalendarDays,
+    CalendarX2,
+    Check,
+    CheckCheck,
+    CheckCircle2,
+    Clock,
+    DoorOpen,
+    ExternalLink,
+    FileCheck,
+    HeartPulse,
+    KeyRound,
+    RefreshCw,
+    Save,
+    Search,
+    SearchX,
+    UserCheck,
+    Users,
+} from 'lucide-react';
 
 /* ─────────────────── helpers ─────────────────── */
 function initials(name = '') {
@@ -67,9 +88,11 @@ function SessionCard({ sesi, isActive, onClick }) {
                         <span className="text-[12px] text-[#3F463F]">{ruang}</span>
                     </div>
                 </div>
-                <span className={`material-symbols-outlined text-[22px] ${isActive ? 'text-[#006C4A]' : 'text-[#3F463F]/60'}`}>
-                    {isActive ? 'check_circle' : 'schedule'}
-                </span>
+                {isActive ? (
+                    <CheckCircle2 className="w-5 h-5 shrink-0 text-[#006C4A]" />
+                ) : (
+                    <Clock className="w-5 h-5 shrink-0 text-[#3F463F]/60" />
+                )}
             </div>
             <div className={`mt-3 pt-2 border-t w-full flex items-center justify-between ${isActive ? 'border-[#006C4A]/20' : 'border-[#C5CEE3]'}`}>
                 <span className={`text-[12px] font-bold tabular-nums ${isActive ? 'text-[#006C4A]' : 'text-[#3F463F]'}`}>{waktu} WIB</span>
@@ -188,7 +211,7 @@ export default function Index({ sesi, sesiBerjalan = [], siswas = [], absenMap =
         <AuthenticatedLayout>
             <Head title="Presensi Siswa / KBM - SiSADA" />
 
-            <div className="w-full max-w-7xl mx-auto space-y-6 text-left">
+            <div className="w-full space-y-6 text-left">
                 {/* Standardized Page Header */}
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div>
@@ -204,7 +227,7 @@ export default function Index({ sesi, sesiBerjalan = [], siswas = [], absenMap =
                     {/* No sesi state */}
                     {!sesi && (
                         <div className="bg-[#E8EEFF] rounded-[24px] p-8 shadow-border border border-[#C5CEE3] text-center ui-stagger-item">
-                            <span className="material-symbols-outlined text-[48px] text-[#3F463F]/40 mb-3 block">event_busy</span>
+                            <CalendarX2 className="w-12 h-12 text-[#3F463F]/40 mb-3 mx-auto" />
                             <p className="text-[#111C2D] font-bold">Tidak ada jadwal mengajar hari ini.</p>
                             <p className="text-[#3F463F] text-sm mt-1">Jadwal sesi kosong atau belum digenerate oleh admin.</p>
                         </div>
@@ -215,7 +238,7 @@ export default function Index({ sesi, sesiBerjalan = [], siswas = [], absenMap =
                         <div className="bg-[#E8EEFF] rounded-[24px] p-4 sm:p-6 shadow-border border border-[#C5CEE3]">
                             <div className="flex flex-col md:flex-row md:items-center justify-between gap-1.5 mb-4">
                                 <div className="flex items-center gap-2">
-                                    <span className="material-symbols-outlined text-[#006C4A] text-[20px]">calendar_month</span>
+                                    <CalendarDays className="w-5 h-5 text-[#006C4A] shrink-0" />
                                     <h2 className="font-bold text-base text-[#111C2D]">Pilih Jadwal &amp; Kelas Mengajar Hari Ini</h2>
                                 </div>
                                 {sesi && (
@@ -258,15 +281,15 @@ export default function Index({ sesi, sesiBerjalan = [], siswas = [], absenMap =
                                     <div className="flex flex-col space-y-2 flex-1">
                                         <div className="flex flex-wrap items-center gap-2">
                                             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#002114] text-[#82F5C1] text-[11px] font-bold uppercase tracking-wider">
-                                                <span className="material-symbols-outlined text-[14px]">calculate</span>
+                                                <BookOpen className="w-3.5 h-3.5 shrink-0" />
                                                 {sesi.mapel?.nama ?? sesi.mapel?.nama_mapel ?? 'Mapel'}
                                             </span>
                                             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F5F8FF] border border-[#C5CEE3] text-[#111C2D] text-[11px] font-semibold tabular-nums">
-                                                <span className="material-symbols-outlined text-[#006C4A] text-[14px]">schedule</span>
+                                                <Clock className="w-3.5 h-3.5 text-[#006C4A] shrink-0" />
                                                 {sesi.jam_pelajaran?.mulai ? sesi.jam_pelajaran.mulai.slice(0, 5) : (sesi.jam_pelajaran?.waktu_mulai ?? '—')} – {sesi.jam_pelajaran?.selesai ? sesi.jam_pelajaran.selesai.slice(0, 5) : (sesi.jam_pelajaran?.waktu_selesai ?? '—')} WIB
                                             </span>
                                             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F5F8FF] border border-[#C5CEE3] text-[#111C2D] text-[11px] font-semibold">
-                                                <span className="material-symbols-outlined text-[#006C4A] text-[14px]">meeting_room</span>
+                                                <DoorOpen className="w-3.5 h-3.5 text-[#006C4A] shrink-0" />
                                                 {sesi.slot?.ruang ?? (sesi.kelas?.nama ? `Ruang Kelas ${sesi.kelas.nama}` : 'Ruang Kelas')}
                                             </span>
                                         </div>
@@ -326,7 +349,7 @@ export default function Index({ sesi, sesiBerjalan = [], siswas = [], absenMap =
                                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
                                     {/* Search */}
                                     <div className="relative w-full sm:w-72 lg:max-w-xs">
-                                        <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[#3F463F] text-[18px]">search</span>
+                                        <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#3F463F]" />
                                         <input
                                             type="text"
                                             value={search}
@@ -368,12 +391,12 @@ export default function Index({ sesi, sesiBerjalan = [], siswas = [], absenMap =
                                 >
                                     {saving ? (
                                         <>
-                                            <span className="material-symbols-outlined text-[18px] motion-safe:animate-spin">sync</span>
+                                            <RefreshCw className="w-4 h-4 motion-safe:animate-spin" />
                                             Menyimpan...
                                         </>
                                     ) : (
                                         <>
-                                            <span className="material-symbols-outlined text-[18px] text-[#82F5C1]">save</span>
+                                            <Save className="w-4 h-4 text-[#82F5C1]" />
                                             Simpan Presensi
                                         </>
                                     )}
@@ -397,7 +420,7 @@ export default function Index({ sesi, sesiBerjalan = [], siswas = [], absenMap =
                                         {filteredSiswas.length === 0 ? (
                                             <tr>
                                                 <td colSpan={6} className="py-12 text-center text-[#3F463F] text-sm">
-                                                    <span className="material-symbols-outlined text-[36px] text-[#C5CEE3] block mb-2">search_off</span>
+                                                    <SearchX className="w-9 h-9 text-[#C5CEE3] mx-auto mb-2" />
                                                     Tidak ada siswa ditemukan.
                                                 </td>
                                             </tr>
@@ -444,7 +467,7 @@ export default function Index({ sesi, sesiBerjalan = [], siswas = [], absenMap =
                                                         <td className="py-3.5 px-3 sm:px-4">
                                                             {hasToken ? (
                                                                 <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#E8EEFF] border border-[#C5CEE3] text-[#111C2D] text-[11px] font-semibold">
-                                                                    <span className="material-symbols-outlined text-[14px] text-[#006C4A]">key</span>
+                                                                    <KeyRound className="w-3.5 h-3.5 text-[#006C4A] shrink-0" />
                                                                     <span className="font-mono">{existing.konfirmasi_token.slice(0, 8)}...</span>
                                                                     <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
                                                                         existing.status_konfirmasi === 'terkonfirmasi'
@@ -461,7 +484,7 @@ export default function Index({ sesi, sesiBerjalan = [], siswas = [], absenMap =
                                                                         title="Buka link publik konfirmasi orang tua"
                                                                     >
                                                                         <span>Buka Link</span>
-                                                                        <span className="material-symbols-outlined text-[13px]">open_in_new</span>
+                                                                        <ExternalLink className="w-3.5 h-3.5 shrink-0" />
                                                                     </a>
                                                                     {existing.bukti_path && (
                                                                         <a
@@ -477,7 +500,7 @@ export default function Index({ sesi, sesiBerjalan = [], siswas = [], absenMap =
                                                                 </div>
                                                             ) : att.status === 'H' ? (
                                                                 <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#82F5C1]/35 text-[#002114] text-[11px] font-semibold">
-                                                                    <span className="material-symbols-outlined text-[14px]">check</span>
+                                                                    <Check className="w-3.5 h-3.5 shrink-0" />
                                                                     Tervalidasi
                                                                 </div>
                                                             ) : (
@@ -507,7 +530,7 @@ export default function Index({ sesi, sesiBerjalan = [], siswas = [], absenMap =
                     {sesi && (
                         <div className="bg-[#E8EEFF] rounded-[24px] p-4 sm:p-6 shadow-border border border-[#C5CEE3]">
                             <div className="flex items-center gap-2 mb-3">
-                                <span className="material-symbols-outlined text-[#006C4A] text-[20px]">auto_stories</span>
+                                <BookOpenText className="w-5 h-5 text-[#006C4A] shrink-0" />
                                 <h2 className="font-bold text-base text-[#111C2D]">Jurnal KBM &amp; Catatan Sesi</h2>
                             </div>
                             <textarea

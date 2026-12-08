@@ -494,10 +494,10 @@ export default function Index({ selectedVersion, slots, kelasList, mapelList, gu
             header={
                 <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                     <div>
-                        <h2 className="text-xl font-bold text-[#111C2D] leading-tight">
+                        <h1 className="text-2xl sm:text-3xl font-extrabold text-[#111C2D] tracking-tight">
                             Matriks Jadwal KBM
-                        </h2>
-                        <p className="text-xs text-slate-500 mt-0.5">
+                        </h1>
+                        <p className="text-sm text-[#3F463F] mt-1">
                             Pilih tampilan, sesi, dan target jadwal; klik + pada sel kosong untuk isi mapel &amp; guru.
                         </p>
                         <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -1063,9 +1063,9 @@ export default function Index({ selectedVersion, slots, kelasList, mapelList, gu
                         {editingCell?.isEdit ? 'Edit Slot Jadwal' : 'Isi Slot Jadwal'}
                     </h2>
                     <p className="text-xs text-slate-500">
-                        {HARI_NAMES[editingCell?.hari]} • Jam ke-{(allJamList.length > 0 ? allJamList : jamList).find(j => j.id === editingCell?.jam_pelajaran_id)?.jam_ke || '-'} •
+                        {HARI_NAMES[editingCell?.hari]} | Jam ke-{(allJamList.length > 0 ? allJamList : jamList).find(j => j.id === editingCell?.jam_pelajaran_id)?.jam_ke || '-'} |{' '}
                         Kelas: <strong className="text-slate-800">{kelasList.find(k => k.id == editingCell?.kelas_id)?.nama || currentKelas?.nama}</strong>
-                        {editingCell?.isEdit && <span> • Mapel: <strong className="text-slate-800">{editingCell.slot?.mapel?.nama}</strong></span>}
+                        {editingCell?.isEdit && <span> | Mapel: <strong className="text-slate-800">{editingCell.slot?.mapel?.nama}</strong></span>}
                     </p>
 
                     {(() => {

@@ -1,6 +1,7 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, Link, usePage } from '@inertiajs/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { BookOpen, Building2, Camera, GraduationCap, KeyRound, Users } from 'lucide-react';
 
 export default function Dashboard({
     stats = {},
@@ -219,7 +220,7 @@ export default function Dashboard({
                                 </span>
                                 {tahunAjaran && (
                                     <span className="inline-flex items-center rounded-full bg-[#002114] border border-white/15 px-3 py-1 text-[11px] font-bold text-[#E8EEFF]">
-                                        T.A. {tahunAjaran.nama} • {tahunAjaran.semester}
+                                        T.A. {tahunAjaran.nama} | {tahunAjaran.semester}
                                     </span>
                                 )}
                             </div>
@@ -409,9 +410,7 @@ export default function Dashboard({
                                     PRESENSI PEGAWAI HARI INI
                                 </span>
                                 <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#E6F5EE] text-[#0E7452]">
-                                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-                                        <path strokeLinecap="round" strokeLinejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0z" />
-                                    </svg>
+                                    <Users className="w-4 h-4 shrink-0" />
                                 </div>
                             </div>
                             <div className="mt-2 flex items-baseline gap-1.5">
@@ -422,11 +421,11 @@ export default function Dashboard({
                             </div>
                             <div className="mt-2 flex items-center gap-1.5 text-[11px] font-semibold text-[#006C4A]">
                                 <span>{hadirPctHariIni}% Hadir</span>
-                                <span className="text-slate-300">•</span>
+                                <span className="text-slate-300">|</span>
                                 <span className="text-emerald-700">{tepatWaktuHariIni} Tepat</span>
-                                <span className="text-slate-300">•</span>
+                                <span className="text-slate-300">|</span>
                                 <span className="text-amber-700">{terlambatHariIni} Telat</span>
-                                <span className="text-slate-300">•</span>
+                                <span className="text-slate-300">|</span>
                                 <span className="text-rose-600">{belumAbsenHariIni} Belum</span>
                             </div>
                         </div>
@@ -456,9 +455,7 @@ export default function Dashboard({
                                     SESI MENGAJAR HARI INI
                                 </span>
                                 <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#CFD9F0] text-[#111C2D]">
-                                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-                                        <path strokeLinecap="round" strokeLinejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
-                                    </svg>
+                                    <BookOpen className="w-4 h-4 shrink-0" />
                                 </div>
                             </div>
                             <div className="mt-2 flex items-baseline gap-1.5">
@@ -470,9 +467,9 @@ export default function Dashboard({
                                     <span className="h-1.5 w-1.5 rounded-full bg-[#006C4A] motion-safe:animate-pulse" />
                                     {sesiBerlangsung} Aktif
                                 </span>
-                                <span className="text-[#C5CEE3]">•</span>
+                                <span className="text-[#C5CEE3]">|</span>
                                 <span className="text-[#3F463F]">{sesiSelesai} Selesai</span>
-                                <span className="text-[#C5CEE3]">•</span>
+                                <span className="text-[#C5CEE3]">|</span>
                                 <span className="text-amber-700">{sesiDigantikan} Digantikan</span>
                             </div>
                         </div>
@@ -497,9 +494,7 @@ export default function Dashboard({
                                     PESERTA DIDIK
                                 </span>
                                 <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#143823] text-[#82F5C1]">
-                                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-                                        <path strokeLinecap="round" strokeLinejoin="round" d="M4.26 10.147a60.438 60.438 0 00-.491 6.347A48.62 48.62 0 0112 20.904a48.62 48.62 0 018.232-4.41 60.46 60.46 0 00-.491-6.347M12 3.493a59.903 59.903 0 0110.399 5.84" />
-                                    </svg>
+                                    <GraduationCap className="w-4 h-4 shrink-0" />
                                 </div>
                             </div>
                             <div className="mt-2 flex items-baseline gap-1.5">
@@ -531,9 +526,7 @@ export default function Dashboard({
                                     GURU PIKET HARI INI
                                 </span>
                                 <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-100 text-amber-800">
-                                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-                                        <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 5.25a3 3 0 013 3m3 0a6 6 0 01-7.029 5.912c-.563-.097-1.159.026-1.563.43L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.818" />
-                                    </svg>
+                                    <KeyRound className="w-4 h-4 shrink-0" />
                                 </div>
                             </div>
                             <div className="mt-2 flex items-baseline gap-1.5">
@@ -569,42 +562,25 @@ export default function Dashboard({
                             id: 'sesi',
                             label: 'Status Sesi & Kelas Hari Ini',
                             count: totalSesiHariIni,
-                            icon: (
-                                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
-                                </svg>
-                            ),
+                            icon: <BookOpen className="w-4 h-4 shrink-0" />,
                         },
                         {
                             id: 'presensi',
                             label: 'Presensi Kamera Live Pegawai',
                             count: `${hadirHariIni}/${totalWajibAbsen}`,
-                            icon: (
-                                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z" />
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0zM18.75 10.5h.008v.008h-.008V10.5z" />
-                                </svg>
-                            ),
+                            icon: <Camera className="w-4 h-4 shrink-0" />,
                         },
                         {
                             id: 'rombel',
                             label: 'Rombongan Belajar & Wali Kelas',
                             count: totalKelas,
-                            icon: (
-                                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 21h16.5M4.5 3h15M5.25 3v18m13.5-18v18M9 6.75h1.5m-1.5 3h1.5m3-6H15m-1.5 3H15" />
-                                </svg>
-                            ),
+                            icon: <Building2 className="w-4 h-4 shrink-0" />,
                         },
                         {
                             id: 'piket',
                             label: 'Petugas Piket Bertugas',
                             count: piketHariIni.length,
-                            icon: (
-                                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 5.25a3 3 0 013 3m3 0a6 6 0 01-7.029 5.912c-.563-.097-1.159.026-1.563.43L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.818" />
-                                </svg>
-                            ),
+                            icon: <KeyRound className="w-4 h-4 shrink-0" />,
                         },
                     ].map((tab) => (
                         <button
@@ -762,7 +738,7 @@ export default function Dashboard({
                                                 <div className="flex items-start justify-between gap-2">
                                                     <div>
                                                         <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#E8EEFF] px-2.5 py-1 font-mono text-[11px] font-bold text-[#143823]">
-                                                            Jam Ke-{jam?.jam_ke ?? '-'} • {jam?.mulai ? jam.mulai.substring(0, 5) : '--:--'} - {jam?.selesai ? jam.selesai.substring(0, 5) : '--:--'} WIB
+                                                            Jam Ke-{jam?.jam_ke ?? '-'} | {jam?.mulai ? jam.mulai.substring(0, 5) : '--:--'} - {jam?.selesai ? jam.selesai.substring(0, 5) : '--:--'} WIB
                                                         </span>
                                                     </div>
 
@@ -1065,7 +1041,7 @@ export default function Dashboard({
                             {/* Table Footer */}
                             <div className="p-4 bg-[#F8FAF9] border-t border-[#EDF2F0] flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
                                 <span>
-                                    Toleransi jam masuk harian: {aturanJam.jam_masuk || '07:30'} WIB (+{aturanJam.toleransi_menit || 60} menit = batas {aturanJam.batas_tepat_waktu || '08:30'} WIB) • Jam pulang resmi {aturanJam.jam_pulang || '15:30'} WIB.
+                                    Toleransi jam masuk harian: {aturanJam.jam_masuk || '07:30'} WIB (+{aturanJam.toleransi_menit || 60} menit = batas {aturanJam.batas_tepat_waktu || '08:30'} WIB) | Jam pulang resmi {aturanJam.jam_pulang || '15:30'} WIB.
                                 </span>
                                 <Link
                                     href={route('absen-harian.rekap')}
@@ -1190,9 +1166,7 @@ export default function Dashboard({
                                         <div>
                                             <div className="flex items-center justify-between">
                                                 <span className="inline-flex items-center gap-1 rounded-lg bg-[#FEF3E2] px-2.5 py-1 text-[11px] font-bold text-[#B45309]">
-                                                    <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-                                                        <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 5.25a3 3 0 013 3m3 0a6 6 0 01-7.029 5.912c-.563-.097-1.159.026-1.563.43L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.818" />
-                                                    </svg>
+                                                    <KeyRound className="w-3.5 h-3.5 shrink-0" />
                                                     Petugas Piket
                                                 </span>
 
@@ -1259,7 +1233,7 @@ export default function Dashboard({
                                 <div>
                                     <div className="flex items-center gap-1.5 text-[10.5px] font-bold text-[#006C4A] uppercase tracking-wider">
                                         <span>INSPEKSI EKSEKUTIF</span>
-                                        <span>•</span>
+                                        <span>|</span>
                                         <span>READ-ONLY</span>
                                     </div>
                                     <h3 className="text-lg font-sans font-extrabold text-[#111C2D] mt-1">

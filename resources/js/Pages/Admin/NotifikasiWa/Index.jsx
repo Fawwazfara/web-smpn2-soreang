@@ -61,7 +61,7 @@ export default function Index({ logs, stats, filters, waEnabled = false }) {
     const rows = logs?.data ?? [];
 
     return (
-        <AuthenticatedLayout header="Log Notifikasi WhatsApp">
+        <AuthenticatedLayout>
             <Head title="Log Notifikasi WhatsApp - SiSADA" />
 
             <div className="space-y-6">
@@ -71,7 +71,7 @@ export default function Index({ logs, stats, filters, waEnabled = false }) {
                         <h1 className="text-2xl sm:text-3xl font-extrabold text-[#111C2D] tracking-tight">
                             Log Notifikasi WhatsApp
                         </h1>
-                        <p className="text-xs sm:text-sm text-[#3F463F] mt-1">
+                        <p className="text-sm text-[#3F463F] mt-1">
                             Riwayat pengiriman blast WhatsApp (Fonnte) ke orang tua/wali murid dan fitur kirim ulang.
                         </p>
                     </div>
@@ -243,7 +243,7 @@ export default function Index({ logs, stats, filters, waEnabled = false }) {
                                             <td className="py-3.5 px-4">
                                                 <div className="font-bold text-[#111C2D]">{row.siswa_nama}</div>
                                                 <div className="text-[11px] text-[#3F463F]">
-                                                    NIS {row.siswa_nis} • Kelas {row.kelas_nama}
+                                                    NIS {row.siswa_nis} | Kelas {row.kelas_nama}
                                                 </div>
                                             </td>
                                             <td className="py-3.5 px-4 font-mono text-[#111C2D] whitespace-nowrap">

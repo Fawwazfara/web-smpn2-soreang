@@ -145,7 +145,7 @@ export default function Dashboard({
                                 </span>
                                 {tahunAjaranAktif && (
                                     <span className="inline-flex items-center rounded-full bg-[#002114] border border-white/15 px-3 py-1 text-[11px] font-bold text-[#E8EEFF]">
-                                        TA {tahunAjaranAktif.nama} • {tahunAjaranAktif.semester}
+                                        TA {tahunAjaranAktif.nama} | {tahunAjaranAktif.semester}
                                     </span>
                                 )}
                             </div>
@@ -235,8 +235,8 @@ export default function Dashboard({
                                     <p className="mt-1 text-xs font-semibold text-[#006C4A]">
                                         {absenHariIni.status === 'tepat waktu' ? 'Tepat Waktu' : 'Terlambat'}
                                         {absenHariIni.jam_pulang
-                                            ? ` • Pulang ${absenHariIni.jam_pulang}${absenHariIni.is_psw ? ' (PSW)' : ''}`
-                                            : ' • Belum Pulang'}
+                                            ? ` | Pulang ${absenHariIni.jam_pulang}${absenHariIni.is_psw ? ' (PSW)' : ''}`
+                                            : ' | Belum Pulang'}
                                     </p>
                                 </>
                             ) : (
@@ -283,7 +283,7 @@ export default function Dashboard({
                                 {ringkasanKegiatan.bulan_ini ?? 0}
                             </div>
                             <p className="mt-1 text-xs text-[#3F463F]">
-                                {ringkasanKegiatan.pekan_ini ?? 0} pekan ini • {ringkasanKegiatan.berlampiran_bulan_ini ?? 0} berlampiran
+                                {ringkasanKegiatan.pekan_ini ?? 0} pekan ini | {ringkasanKegiatan.berlampiran_bulan_ini ?? 0} berlampiran
                             </p>
                         </div>
                     </div>
@@ -302,7 +302,7 @@ export default function Dashboard({
                                 {ringkasanBulanIni.persentase_kehadiran ?? '0.0'}%
                             </div>
                             <p className="mt-1 text-xs text-[#82F5C1]">
-                                {ringkasanBulanIni.hadir_tepat_waktu ?? 0} tepat waktu • {ringkasanBulanIni.terlambat ?? 0} terlambat
+                                {ringkasanBulanIni.hadir_tepat_waktu ?? 0} tepat waktu | {ringkasanBulanIni.terlambat ?? 0} terlambat
                             </p>
                         </div>
                     </div>
@@ -646,7 +646,7 @@ export default function Dashboard({
 
                     <div>
                         <label className="block text-[11px] font-bold uppercase tracking-wider text-[#3F463F] mb-1">
-                            Upload Bukti / Dokumentasi (Opsional • JPG, PNG, WEBP, PDF, DOC maks. 5MB)
+                            Upload Bukti / Dokumentasi (Opsional | JPG, PNG, WEBP, PDF, DOC maks. 5MB)
                         </label>
                         <input
                             type="file"

@@ -105,7 +105,7 @@ export default function Profil({ auth }) {
                                     </p>
                                     <div className="mt-2 pt-2 border-t border-white/10 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-gray-300">
                                         <span>Periode 2021 s.d. Sekarang</span>
-                                        <span>•</span>
+                                        <span>|</span>
                                         <span>NIP. 19680720 199403 1 004</span>
                                     </div>
                                 </div>
