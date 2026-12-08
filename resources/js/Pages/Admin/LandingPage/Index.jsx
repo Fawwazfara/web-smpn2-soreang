@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Head, router, useForm } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import { CheckCircle2, Pencil, Plus, Trash2, X } from 'lucide-react';
 
 export default function Index({ auth, media = [], guru = [], flash }) {
     const [activeTab, setActiveTab] = useState('media');
@@ -126,51 +127,50 @@ export default function Index({ auth, media = [], guru = [], flash }) {
     };
 
     return (
-        <AuthenticatedLayout user={auth.user}>
+        <AuthenticatedLayout>
             <Head title="Kelola Landing Page & Guru" />
 
-            <div className="min-h-screen bg-[#CFD9F0] py-8 px-4 sm:px-6 lg:px-8 font-['Plus_Jakarta_Sans',sans-serif]">
-                <div className="max-w-7xl mx-auto space-y-6">
-                    {/* Header */}
-                    <div className="bg-[#E8EEFF] border border-[#C5CEE3] rounded-3xl p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                        <div>
-                            <h1 className="text-2xl font-bold text-[#111C2D]">
-                                Kelola Landing Page & Informasi Guru
-                            </h1>
-                            <p className="text-sm text-[#3F463F] mt-1">
-                                Atur foto Hero/Banner, Galeri Fasilitas, serta daftar profil Guru yang tampil di halaman publik.
-                            </p>
-                        </div>
-                        <div className="flex items-center gap-3">
-                            {activeTab === 'media' ? (
-                                <button
-                                    type="button"
-                                    onClick={openCreateMedia}
-                                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#002114] text-white text-sm font-semibold hover:bg-[#143823] transition"
-                                >
-                                    <span className="text-[#82F5C1]">+</span>
-                                    Tambah Foto
-                                </button>
-                            ) : (
-                                <button
-                                    type="button"
-                                    onClick={openCreateGuru}
-                                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#002114] text-white text-sm font-semibold hover:bg-[#143823] transition"
-                                >
-                                    <span className="text-[#82F5C1]">+</span>
-                                    Tambah Guru
-                                </button>
-                            )}
-                        </div>
+            <div className="space-y-6">
+                {/* Header */}
+                <div className="bg-[#E8EEFF] border border-[#C5CEE3] rounded-3xl p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    <div>
+                        <h1 className="text-2xl font-bold text-[#111C2D]">
+                            Kelola Landing Page &amp; Informasi Guru
+                        </h1>
+                        <p className="text-sm text-[#3F463F] mt-1">
+                            Atur foto Hero/Banner, Galeri Fasilitas, serta daftar profil Guru yang tampil di halaman publik.
+                        </p>
                     </div>
+                    <div className="flex items-center gap-3">
+                        {activeTab === 'media' ? (
+                            <button
+                                type="button"
+                                onClick={openCreateMedia}
+                                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#002114] text-white text-sm font-semibold hover:bg-[#143823] transition"
+                            >
+                                <Plus className="w-4 h-4 text-[#82F5C1]" />
+                                Tambah Foto
+                            </button>
+                        ) : (
+                            <button
+                                type="button"
+                                onClick={openCreateGuru}
+                                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#002114] text-white text-sm font-semibold hover:bg-[#143823] transition"
+                            >
+                                <Plus className="w-4 h-4 text-[#82F5C1]" />
+                                Tambah Guru
+                            </button>
+                        )}
+                    </div>
+                </div>
 
-                    {/* Flash message */}
-                    {flash?.message && (
-                        <div className="bg-[#E8EEFF] border border-[#006C4A] text-[#143823] px-4 py-3 rounded-2xl flex items-center gap-2 text-sm font-medium">
-                            <span>✓</span>
-                            {flash.message}
-                        </div>
-                    )}
+                {/* Flash message */}
+                {flash?.message && (
+                    <div className="bg-[#E8EEFF] border border-[#006C4A] text-[#143823] px-4 py-3 rounded-2xl flex items-center gap-2 text-sm font-medium">
+                        <CheckCircle2 className="w-4 h-4 text-[#006C4A] shrink-0" />
+                        <span>{flash.message}</span>
+                    </div>
+                )}
 
                     {/* Tabs */}
                     <div className="flex gap-2">
@@ -251,6 +251,7 @@ export default function Index({ auth, media = [], guru = [], flash }) {
                                                     onClick={() => openEditMedia(item)}
                                                     className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-[#263147] text-white text-xs font-semibold hover:opacity-90"
                                                 >
+                                                    <Pencil className="w-3.5 h-3.5" />
                                                     Edit
                                                 </button>
                                                 <button
@@ -259,7 +260,7 @@ export default function Index({ auth, media = [], guru = [], flash }) {
                                                     className="inline-flex items-center justify-center p-2 rounded-lg bg-[#C41E1E] text-white hover:opacity-90"
                                                     title="Hapus"
                                                 >
-                                                    Hapus
+                                                    <Trash2 className="w-3.5 h-3.5" />
                                                 </button>
                                             </div>
                                         </div>
@@ -318,6 +319,7 @@ export default function Index({ auth, media = [], guru = [], flash }) {
                                                     onClick={() => openEditGuru(item)}
                                                     className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-[#263147] text-white text-xs font-semibold hover:opacity-90"
                                                 >
+                                                    <Pencil className="w-3.5 h-3.5" />
                                                     Edit
                                                 </button>
                                                 <button
@@ -326,7 +328,7 @@ export default function Index({ auth, media = [], guru = [], flash }) {
                                                     className="inline-flex items-center justify-center p-2 rounded-lg bg-[#C41E1E] text-white hover:opacity-90"
                                                     title="Hapus"
                                                 >
-                                                    Hapus
+                                                    <Trash2 className="w-3.5 h-3.5" />
                                                 </button>
                                             </div>
                                         </div>
@@ -335,7 +337,6 @@ export default function Index({ auth, media = [], guru = [], flash }) {
                             )}
                         </div>
                     )}
-                </div>
             </div>
 
             {/* Modal Media */}
@@ -351,7 +352,7 @@ export default function Index({ auth, media = [], guru = [], flash }) {
                                 onClick={() => setMediaModalOpen(false)}
                                 className="p-1.5 rounded-lg text-[#3F463F] hover:bg-[#CFD9F0]"
                             >
-                                ✕
+                                <X className="w-4 h-4" />
                             </button>
                         </div>
 
@@ -486,7 +487,7 @@ export default function Index({ auth, media = [], guru = [], flash }) {
                                 onClick={() => setGuruModalOpen(false)}
                                 className="p-1.5 rounded-lg text-[#3F463F] hover:bg-[#CFD9F0]"
                             >
-                                ✕
+                                <X className="w-4 h-4" />
                             </button>
                         </div>
 

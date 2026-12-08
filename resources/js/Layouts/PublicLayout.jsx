@@ -22,7 +22,9 @@ export default function PublicLayout({
         <div className="min-h-screen bg-[#CFD9F0] text-[#111C2D] font-sans selection:bg-[#006C4A] selection:text-white flex flex-col justify-between">
             <Head>
                 <title>{title}</title>
-                <meta name="description" content={description} />
+                <meta head-key="description" name="description" content={description} />
+                <meta head-key="og:title" property="og:title" content={title} />
+                <meta head-key="og:description" property="og:description" content={description} />
             </Head>
 
             {/* FLOATING PILL NAVIGATION BAR */}

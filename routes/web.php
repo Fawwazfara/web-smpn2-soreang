@@ -31,6 +31,7 @@ Route::get('/profil', [LandingPageController::class, 'profil'])->name('profil');
 Route::get('/berita', [LandingPageController::class, 'berita'])->name('berita');
 Route::get('/galeri', [LandingPageController::class, 'galeri'])->name('galeri');
 Route::get('/kontak', [LandingPageController::class, 'kontak'])->name('kontak');
+Route::get('/sitemap.xml', [LandingPageController::class, 'sitemap'])->name('sitemap');
 
 // T13 — Konfirmasi Orang Tua (Link Token Publik Tanpa Login)
 Route::middleware('throttle:60,1')->get('/konfirmasi/{token}', [KonfirmasiOrtuController::class, 'show'])->name('konfirmasi.show');
@@ -55,6 +56,31 @@ Route::middleware('throttle:60,1')->get('/bukti-absen/{path}', function (string 
 
     return \Illuminate\Support\Facades\Storage::disk('public')->response($cleanPath);
 })->where('path', '.*')->name('bukti-absen.show');
+
+// Fallback penyajian file uploads (Berita, Landing Media, Guru) untuk hosting root tanpa docroot /public
+Route::get('/uploads/{path}', function (string $path) {
+    $decoded = str_replace('\\', '/', rawurldecode($path));
+    $segments = array_values(array_filter(explode('/', $decoded), fn (string $s) => $s !== '' && $s !== '.'));
+
+    if (
+        count($segments) < 2
+        || in_array('..', $segments, true)
+        || ! in_array($segments[0], ['berita', 'landing', 'guru'], true)
+    ) {
+        abort(404);
+    }
+
+    $baseDir = realpath(public_path('uploads'));
+    $fullPath = $baseDir ? realpath($baseDir.DIRECTORY_SEPARATOR.implode(DIRECTORY_SEPARATOR, $segments)) : false;
+
+    if (! $baseDir || ! $fullPath || ! str_starts_with($fullPath, $baseDir.DIRECTORY_SEPARATOR) || ! is_file($fullPath)) {
+        abort(404);
+    }
+
+    return response()->file($fullPath, [
+        'Cache-Control' => 'public, max-age=604800',
+    ]);
+})->where('path', '.*')->name('uploads.show');
 
 Route::get('/dashboard', [DashboardController::class, 'index'])
     ->middleware(['auth', 'verified'])

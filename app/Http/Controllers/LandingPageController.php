@@ -7,6 +7,7 @@ use App\Models\LandingMedia;
 use App\Models\Pengumuman;
 use Illuminate\Foundation\Application;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -152,6 +153,39 @@ class LandingPageController extends Controller
     {
         return Inertia::render('Kontak', [
             'canLogin' => Route::has('login'),
+        ]);
+    }
+
+    /**
+     * Render dynamic XML sitemap for public landing pages.
+     */
+    public function sitemap(): HttpResponse
+    {
+        $urls = [
+            ['loc' => route('welcome'), 'priority' => '1.0', 'changefreq' => 'daily'],
+            ['loc' => route('profil'), 'priority' => '0.8', 'changefreq' => 'monthly'],
+            ['loc' => route('berita'), 'priority' => '0.9', 'changefreq' => 'daily'],
+            ['loc' => route('galeri'), 'priority' => '0.8', 'changefreq' => 'weekly'],
+            ['loc' => route('kontak'), 'priority' => '0.7', 'changefreq' => 'monthly'],
+        ];
+
+        $itemsXml = collect($urls)->map(function (array $item): string {
+            $loc = htmlspecialchars($item['loc'], ENT_XML1);
+
+            return "    <url>\n"
+                ."        <loc>{$loc}</loc>\n"
+                ."        <changefreq>{$item['changefreq']}</changefreq>\n"
+                ."        <priority>{$item['priority']}</priority>\n"
+                ."    </url>";
+        })->implode("\n");
+
+        $xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+            ."<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n"
+            ."{$itemsXml}\n"
+            .'</urlset>';
+
+        return response($xml, 200, [
+            'Content-Type' => 'application/xml; charset=UTF-8',
         ]);
     }
 }
