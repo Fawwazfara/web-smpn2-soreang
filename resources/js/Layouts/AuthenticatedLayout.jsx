@@ -683,6 +683,9 @@ export default function AuthenticatedLayout({ header, children }) {
                                             <Dropdown.Link href={route('admin.berita.index')}>
                                                 Berita &amp; Pengumuman
                                             </Dropdown.Link>
+                                            <Dropdown.Link href={route('admin.landing-page.index')}>
+                                                Landing Page &amp; Guru
+                                            </Dropdown.Link>
                                         </>
                                     )}
                                     <Dropdown.Link href={route('profile.edit')}>

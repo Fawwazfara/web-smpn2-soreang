@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\LandingGuru;
+use App\Models\LandingMedia;
 use App\Models\Pengumuman;
 use Illuminate\Foundation\Application;
 use Illuminate\Http\Request;
@@ -45,8 +47,31 @@ class LandingPageController extends Controller
 
         $berita = $pinned->concat($unpinned);
 
+        $heroMedia = LandingMedia::query()
+            ->where('section', 'hero')
+            ->where('aktif', true)
+            ->orderBy('urutan')
+            ->orderBy('id')
+            ->get();
+
+        $galeriMedia = LandingMedia::query()
+            ->where('section', 'galeri')
+            ->where('aktif', true)
+            ->orderBy('urutan')
+            ->orderBy('id')
+            ->get();
+
+        $guruList = LandingGuru::query()
+            ->where('aktif', true)
+            ->orderBy('urutan')
+            ->orderBy('id')
+            ->get();
+
         return Inertia::render('Welcome', [
             'berita' => $berita,
+            'heroMedia' => $heroMedia,
+            'galeriMedia' => $galeriMedia,
+            'guruList' => $guruList,
             'canLogin' => Route::has('login'),
             'laravelVersion' => Application::VERSION,
             'phpVersion' => PHP_VERSION,
@@ -107,7 +132,15 @@ class LandingPageController extends Controller
      */
     public function galeri(): Response
     {
+        $galeriMedia = LandingMedia::query()
+            ->where('section', 'galeri')
+            ->where('aktif', true)
+            ->orderBy('urutan')
+            ->orderBy('id')
+            ->get();
+
         return Inertia::render('Galeri', [
+            'galeriMedia' => $galeriMedia,
             'canLogin' => Route::has('login'),
         ]);
     }

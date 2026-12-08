@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\SiswaController;
 use App\Http\Controllers\Admin\GuruPiketController;
 use App\Http\Controllers\Admin\JadwalController;
 use App\Http\Controllers\Admin\NotifikasiWaController;
+use App\Http\Controllers\Admin\LandingPageController as AdminLandingPageController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\JamPelajaranController;
 use App\Http\Controllers\KelasController;
@@ -187,6 +188,15 @@ Route::middleware(['auth', 'admin'])->group(function () {
     // Log Notifikasi WhatsApp (Admin - T14)
     Route::get('/admin/notifikasi-wa', [NotifikasiWaController::class, 'index'])->name('admin.notifikasi-wa.index');
     Route::post('/admin/notifikasi-wa/{notifikasiWa}/retry', [NotifikasiWaController::class, 'retry'])->name('admin.notifikasi-wa.retry');
+
+    // CMS Landing Page & Informasi Guru (Admin)
+    Route::get('/admin/landing-page', [AdminLandingPageController::class, 'index'])->name('admin.landing-page.index');
+    Route::post('/admin/landing-page/media', [AdminLandingPageController::class, 'storeMedia'])->name('admin.landing-page.media.store');
+    Route::post('/admin/landing-page/media/{landingMedia}', [AdminLandingPageController::class, 'updateMedia'])->name('admin.landing-page.media.update');
+    Route::delete('/admin/landing-page/media/{landingMedia}', [AdminLandingPageController::class, 'destroyMedia'])->name('admin.landing-page.media.destroy');
+    Route::post('/admin/landing-page/guru', [AdminLandingPageController::class, 'storeGuru'])->name('admin.landing-page.guru.store');
+    Route::post('/admin/landing-page/guru/{landingGuru}', [AdminLandingPageController::class, 'updateGuru'])->name('admin.landing-page.guru.update');
+    Route::delete('/admin/landing-page/guru/{landingGuru}', [AdminLandingPageController::class, 'destroyGuru'])->name('admin.landing-page.guru.destroy');
 });
 
 Route::middleware(['auth', 'role:kepsek'])->group(function () {
