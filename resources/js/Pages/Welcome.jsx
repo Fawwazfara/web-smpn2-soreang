@@ -69,10 +69,34 @@ const getCategoryColor = (kategori) => {
     return colors[kategori] || 'bg-[#E8EEFF] text-[#111C2D] border-[#C5CEE3]';
 };
 
-export default function Welcome({ auth, berita = [] }) {
+export default function Welcome({ auth, berita = [], heroMedia = [], galeriMedia = [], guruList = [] }) {
     const displayNews = useMemo(() => {
         return Array.isArray(berita) ? berita.slice(0, 4) : [];
     }, [berita]);
+
+    const heroImage =
+        heroMedia?.[0]?.gambar_path ||
+        'https://images.unsplash.com/photo-1580582932707-520aed937b7b?auto=format&fit=crop&w=1000&q=80';
+    const heroAlt = heroMedia?.[0]?.judul || 'Lingkungan Belajar SMP Negeri 2 Soreang';
+
+    const principalImage =
+        heroMedia?.[1]?.gambar_path ||
+        'https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=900&q=80';
+
+    const galleryPreview = useMemo(() => {
+        if (Array.isArray(galeriMedia) && galeriMedia.length > 0) {
+            return galeriMedia.slice(0, 4).map((item, idx) => ({
+                id: `db-${item.id}`,
+                title: item.judul,
+                category: item.kategori || 'Fasilitas',
+                badge: item.kategori || 'Galeri',
+                caption: item.deskripsi || '',
+                image: item.gambar_path,
+                featured: idx === 0,
+            }));
+        }
+        return FEATURED_GALLERY_PREVIEW;
+    }, [galeriMedia]);
 
     const featuredNews = displayNews[0] ?? null;
     const secondaryNews = displayNews.slice(1);
@@ -164,8 +188,8 @@ export default function Welcome({ auth, berita = [] }) {
                         <div className="lg:col-span-5 space-y-3.5">
                             <div className="relative rounded-[24px] overflow-hidden border border-[#82F5C1]/20 bg-[#002114]">
                                 <img
-                                    src="https://images.unsplash.com/photo-1580582932707-520aed937b7b?auto=format&fit=crop&w=1000&q=80"
-                                    alt="Lingkungan Belajar SMP Negeri 2 Soreang"
+                                    src={heroImage}
+                                    alt={heroAlt}
                                     className="w-full h-[250px] sm:h-[290px] object-cover ui-content-image"
                                 />
                                 <div className="absolute inset-0 bg-gradient-to-t from-[#002114] via-[#002114]/25 to-transparent" />
@@ -211,7 +235,7 @@ export default function Welcome({ auth, berita = [] }) {
                     <div className="lg:col-span-5">
                         <div className="relative h-full min-h-[360px] rounded-[28px] overflow-hidden border border-[#C5CEE3] bg-[#002114]">
                             <img
-                                src="https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=900&q=80"
+                                src={principalImage}
                                 alt="Kepala Sekolah SMPN 2 Soreang"
                                 className="w-full h-full object-cover object-top ui-content-image"
                             />
@@ -433,7 +457,7 @@ export default function Welcome({ auth, berita = [] }) {
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-5">
-                        {FEATURED_GALLERY_PREVIEW.map((item, idx) => (
+                        {galleryPreview.map((item, idx) => (
                             <div
                                 key={item.id}
                                 className={`relative rounded-[24px] overflow-hidden border border-[#C5CEE3] group bg-[#002114] ${
@@ -463,6 +487,50 @@ export default function Welcome({ auth, berita = [] }) {
                     </div>
                 </div>
             </section>
+
+            {/* 4B. PROFIL GURU & TENAGA PENDIDIK */}
+            {Array.isArray(guruList) && guruList.length > 0 && (
+                <section className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8 bg-[#F5F8FF] border-t border-[#C5CEE3]">
+                    <div className="max-w-7xl mx-auto">
+                        <div className="mb-8">
+                            <span className="inline-flex items-center rounded-full bg-[#82F5C1] px-3 py-1 text-[11px] font-extrabold text-[#002114]">
+                                Tenaga Pendidik
+                            </span>
+                            <h2 className="mt-2 text-2xl font-extrabold text-[#111C2D] tracking-tight">
+                                Profil Guru SMP Negeri 2 Soreang
+                            </h2>
+                            <p className="text-sm text-[#3F463F] mt-1">
+                                Pendidik profesional dan berdedikasi dalam membimbing siswa berprestasi.
+                            </p>
+                        </div>
+
+                        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5">
+                            {guruList.map((g) => (
+                                <div
+                                    key={g.id}
+                                    className="bg-[#E8EEFF] border border-[#C5CEE3] rounded-[24px] overflow-hidden flex flex-col"
+                                >
+                                    <div className="aspect-[4/3] bg-[#CFD9F0] overflow-hidden">
+                                        <img
+                                            src={g.foto_path || placeholderUrl}
+                                            alt={g.nama}
+                                            className="w-full h-full object-cover object-top"
+                                        />
+                                    </div>
+                                    <div className="p-4">
+                                        <h3 className="text-sm font-extrabold text-[#111C2D] leading-snug">
+                                            {g.nama}
+                                        </h3>
+                                        <p className="text-xs font-semibold text-[#006C4A] mt-1">
+                                            {g.jabatan_mapel}
+                                        </p>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </section>
+            )}
 
             {/* 5. LAYANAN TATA USAHA & KONTAK */}
             <section className="py-12 sm:py-16 bg-[#E8EEFF] border-t border-[#C5CEE3]">

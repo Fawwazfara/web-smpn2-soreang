@@ -271,3 +271,27 @@ erDiagram
     USERS ||--o{ NOTIFIKASI_WA : "notifikasi"
     USERS ||--o{ PENGUMUMAN : "menulis"
     USERS ||--o{ AUDIT_LOG : "melakukan"
+
+    LANDING_MEDIA {
+        bigint id PK
+        string section "hero | galeri"
+        string judul
+        string kategori
+        text deskripsi
+        string gambar_path
+        int urutan
+        boolean aktif
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    LANDING_GURU {
+        bigint id PK
+        string nama
+        string jabatan_mapel
+        string foto_path
+        int urutan
+        boolean aktif
+        timestamp created_at
+        timestamp updated_at
+    }

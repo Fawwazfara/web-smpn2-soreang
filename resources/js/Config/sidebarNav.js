@@ -35,6 +35,7 @@ export const SIDEBAR_NAV = {
             title: 'INFORMASI',
             items: [
                 { label: 'Berita & Warta', route: 'admin.berita.index', icon: 'doc-fold' },
+                { label: 'Landing Page & Guru', route: 'admin.landing-page.index', icon: 'doc-fold', activePattern: 'admin.landing-page.*' },
             ],
         },
         {

@@ -78,22 +78,43 @@ const FULL_GALLERY_ITEMS = [
     },
 ];
 
-export default function Galeri({ auth }) {
+export default function Galeri({ auth, galeriMedia = [] }) {
     const [selectedCategory, setSelectedCategory] = useState('Semua');
 
-    const categories = [
-        'Semua',
-        'Fasilitas & Sarana',
-        'Ekstrakurikuler',
-        'Seni & Budaya',
-        'Prestasi Olahraga',
-        'Kegiatan Akademik',
-    ];
+    const galleryItems = useMemo(() => {
+        if (galeriMedia && galeriMedia.length > 0) {
+            return galeriMedia.map((item, idx) => ({
+                id: `db-${item.id}`,
+                title: item.judul,
+                category: item.kategori || 'Fasilitas & Sarana',
+                badge: (item.kategori || 'GALERI').toUpperCase(),
+                caption: item.deskripsi || '',
+                image: item.gambar_path,
+                featured: idx === 0,
+            }));
+        }
+        return FULL_GALLERY_ITEMS;
+    }, [galeriMedia]);
+
+    const categories = useMemo(() => {
+        if (galeriMedia && galeriMedia.length > 0) {
+            const uniqueCats = Array.from(new Set(galleryItems.map((i) => i.category)));
+            return ['Semua', ...uniqueCats];
+        }
+        return [
+            'Semua',
+            'Fasilitas & Sarana',
+            'Ekstrakurikuler',
+            'Seni & Budaya',
+            'Prestasi Olahraga',
+            'Kegiatan Akademik',
+        ];
+    }, [galeriMedia, galleryItems]);
 
     const filteredItems = useMemo(() => {
-        if (selectedCategory === 'Semua') return FULL_GALLERY_ITEMS;
-        return FULL_GALLERY_ITEMS.filter((item) => item.category === selectedCategory);
-    }, [selectedCategory]);
+        if (selectedCategory === 'Semua') return galleryItems;
+        return galleryItems.filter((item) => item.category === selectedCategory);
+    }, [selectedCategory, galleryItems]);
 
     return (
         <PublicLayout
