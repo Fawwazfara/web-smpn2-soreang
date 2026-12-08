@@ -54,6 +54,15 @@ function SessionCard({ sesi, isActive, onClick }) {
     const mulai = jam?.mulai ? jam.mulai.slice(0, 5) : (jam?.waktu_mulai ?? '');
     const selesai = jam?.selesai ? jam.selesai.slice(0, 5) : (jam?.waktu_selesai ?? '');
     const waktu = jam ? `${mulai} – ${selesai}` : '—';
+    const jumlahJam = sesi.jumlah_jam ?? 1;
+    const jamMulaiKe = sesi.jam_ke_mulai ?? jam?.jam_ke;
+    const jamSelesaiKe = sesi.jam_ke_selesai ?? jam?.jam_ke;
+    const jamLabel =
+        jumlahJam > 1 && jamMulaiKe != null && jamSelesaiKe != null
+            ? `Jam ke-${jamMulaiKe}–${jamSelesaiKe} (${jumlahJam} JP)`
+            : jam?.jam_ke != null
+              ? `Jam ke-${jam.jam_ke}`
+              : null;
     const kelas = sesi.kelas?.nama ?? sesi.kelas?.nama_kelas ?? '—';
     const mapel = sesi.mapel?.nama ?? sesi.mapel?.nama_mapel ?? '—';
     const ruang = sesi.slot?.ruang ?? (kelas !== '—' ? `Ruang ${kelas}` : 'Ruang Kelas');
@@ -94,8 +103,15 @@ function SessionCard({ sesi, isActive, onClick }) {
                     <Clock className="w-5 h-5 shrink-0 text-[#3F463F]/60" />
                 )}
             </div>
-            <div className={`mt-3 pt-2 border-t w-full flex items-center justify-between ${isActive ? 'border-[#006C4A]/20' : 'border-[#C5CEE3]'}`}>
-                <span className={`text-[12px] font-bold tabular-nums ${isActive ? 'text-[#006C4A]' : 'text-[#3F463F]'}`}>{waktu} WIB</span>
+            <div className={`mt-3 pt-2 border-t w-full flex flex-wrap items-center justify-between gap-2 ${isActive ? 'border-[#006C4A]/20' : 'border-[#C5CEE3]'}`}>
+                <div className="flex items-center gap-2 flex-wrap">
+                    <span className={`text-[12px] font-bold tabular-nums ${isActive ? 'text-[#006C4A]' : 'text-[#3F463F]'}`}>{waktu} WIB</span>
+                    {jamLabel && (
+                        <span className="px-2 py-0.5 rounded-md bg-white/80 border border-[#C5CEE3] text-[#143823] text-[10.5px] font-bold">
+                            {jamLabel}
+                        </span>
+                    )}
+                </div>
                 {isActive && (
                     <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#82F5C1]/50 text-[#002114] text-[11px] font-bold">
                         <span className="w-1.5 h-1.5 rounded-full bg-[#006C4A]"></span>
@@ -255,7 +271,7 @@ export default function Index({ sesi, sesiBerjalan = [], siswas = [], absenMap =
                                     <SessionCard
                                         key={s.id}
                                         sesi={s}
-                                        isActive={s.id === activeSesiId}
+                                        isActive={s.id === activeSesiId || (Array.isArray(s.sesi_ids) && s.sesi_ids.includes(activeSesiId))}
                                         onClick={() => navigateToSesi(s)}
                                     />
                                 ))}
@@ -288,6 +304,11 @@ export default function Index({ sesi, sesiBerjalan = [], siswas = [], absenMap =
                                                 <Clock className="w-3.5 h-3.5 text-[#006C4A] shrink-0" />
                                                 {sesi.jam_pelajaran?.mulai ? sesi.jam_pelajaran.mulai.slice(0, 5) : (sesi.jam_pelajaran?.waktu_mulai ?? '—')} – {sesi.jam_pelajaran?.selesai ? sesi.jam_pelajaran.selesai.slice(0, 5) : (sesi.jam_pelajaran?.waktu_selesai ?? '—')} WIB
                                             </span>
+                                            {(sesi.jumlah_jam ?? 1) > 1 && (
+                                                <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#E3F5EC] border border-[#006C4A]/20 text-[#143823] text-[11px] font-bold">
+                                                    Jam ke-{sesi.jam_ke_mulai}–{sesi.jam_ke_selesai} ({sesi.jumlah_jam} JP)
+                                                </span>
+                                            )}
                                             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F5F8FF] border border-[#C5CEE3] text-[#111C2D] text-[11px] font-semibold">
                                                 <DoorOpen className="w-3.5 h-3.5 text-[#006C4A] shrink-0" />
                                                 {sesi.slot?.ruang ?? (sesi.kelas?.nama ? `Ruang Kelas ${sesi.kelas.nama}` : 'Ruang Kelas')}

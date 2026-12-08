@@ -16,6 +16,19 @@ function formatWaktu(waktu) {
     return String(waktu).slice(0, 5);
 }
 
+function formatJamKeRange(item) {
+    const jam = item?.jam_pelajaran;
+    const jumlahJam = item?.jumlah_jam ?? 1;
+    const mulai = item?.jam_ke_mulai ?? jam?.jam_ke;
+    const selesai = item?.jam_ke_selesai ?? jam?.jam_ke;
+
+    if (jumlahJam > 1 && mulai != null && selesai != null) {
+        return `${mulai}–${selesai} (${jumlahJam} JP)`;
+    }
+
+    return jam?.jam_ke ?? '—';
+}
+
 /**
  * Modal ringkas pilihan mode cetak jadwal guru (Hari Ini vs Mingguan).
  */
@@ -141,7 +154,7 @@ export function PrintJadwalSection({
                             {namaHariAktif} {tanggalLabel ? `| ${tanggalLabel}` : ''}
                         </span>
                         <span className="text-[11px] font-semibold text-[#3F463F]">
-                            {jadwalHariIni.length} Jam Pelajaran
+                            {jadwalHariIni.reduce((sum, item) => sum + (item.jumlah_jam ?? item.durasi ?? 1), 0)} Jam Pelajaran
                         </span>
                     </div>
                     <table className="w-full border-collapse border border-slate-300 text-xs">
@@ -168,7 +181,7 @@ export function PrintJadwalSection({
                                     return (
                                         <tr key={item.id}>
                                             <td className="border border-slate-300 px-3 py-2 text-center font-bold">
-                                                {jam?.jam_ke ?? '—'}
+                                                {formatJamKeRange(item)}
                                             </td>
                                             <td className="border border-slate-300 px-3 py-2 text-center font-mono">
                                                 {formatWaktu(jam?.mulai)} – {formatWaktu(jam?.selesai)}
@@ -198,7 +211,7 @@ export function PrintJadwalSection({
                                         {NAMA_HARI[hari]}
                                     </h2>
                                     <span className="text-[11px] font-semibold text-[#3F463F]">
-                                        {slots.length} Sesi Mengajar
+                                        {slots.reduce((sum, s) => sum + (s.jumlah_jam ?? s.durasi ?? 1), 0)} JP
                                     </span>
                                 </div>
                                 <table className="w-full border-collapse border border-slate-300 text-xs">
@@ -225,7 +238,7 @@ export function PrintJadwalSection({
                                                 return (
                                                     <tr key={slot.id}>
                                                         <td className="border border-slate-300 px-3 py-1.5 text-center font-bold">
-                                                            {jam?.jam_ke ?? '—'}
+                                                            {formatJamKeRange(slot)}
                                                         </td>
                                                         <td className="border border-slate-300 px-3 py-1.5 text-center font-mono">
                                                             {formatWaktu(jam?.mulai)} – {formatWaktu(jam?.selesai)}

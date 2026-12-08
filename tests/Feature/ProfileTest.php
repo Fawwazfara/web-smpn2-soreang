@@ -114,7 +114,8 @@ class ProfileTest extends TestCase
             ->get(route('profile.photo.show', $user->id))
             ->assertNotFound();
 
-        $file = UploadedFile::fake()->image('avatar.jpg', 300, 300);
+        $tinyPng = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==');
+        $file = UploadedFile::fake()->createWithContent('avatar.png', $tinyPng);
 
         $response = $this->actingAs($user)->patch(route('profile.update'), [
             'nama' => 'Guru Hebat',

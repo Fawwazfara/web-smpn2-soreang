@@ -19,6 +19,19 @@ function formatWaktu(waktu) {
     return waktu.slice(0, 5);
 }
 
+function formatJamLabel(slot) {
+    const jam = slot?.jam_pelajaran;
+    const jumlahJam = slot?.jumlah_jam ?? 1;
+    const mulai = slot?.jam_ke_mulai ?? jam?.jam_ke;
+    const selesai = slot?.jam_ke_selesai ?? jam?.jam_ke;
+
+    if (jumlahJam > 1 && mulai != null && selesai != null) {
+        return `Jam ke-${mulai}–${selesai} (${jumlahJam} JP)`;
+    }
+
+    return `Jam ke-${jam?.jam_ke ?? '—'}`;
+}
+
 export default function JadwalIndex({
     jadwalMingguan = {},
     jadwalHariIni = [],
@@ -203,7 +216,7 @@ export default function JadwalIndex({
                                 Sesi Mengajar Hari Ini ({namaHariIni})
                             </h2>
                             <span className="text-xs text-[#3F463F] font-semibold">
-                                Total: {jadwalHariIni.length} Jam Pelajaran
+                                Total: {jadwalHariIni.reduce((sum, s) => sum + (s.jumlah_jam ?? s.durasi ?? 1), 0)} Jam Pelajaran
                             </span>
                         </div>
 
@@ -221,9 +234,9 @@ export default function JadwalIndex({
                                             className="bg-[#E8EEFF] rounded-[24px] p-5 border border-[#C5CEE3] shadow-border flex flex-col justify-between hover:shadow-border-hover transition-shadow duration-150 ease-out"
                                         >
                                             <div>
-                                                <div className="flex items-center justify-between mb-3">
-                                                    <span className="px-3 py-1 rounded-lg bg-[#E8EEFF] text-[#143823] text-xs font-extrabold">
-                                                        Jam ke-{jam?.jam_ke ?? '—'}
+                                                <div className="flex items-center justify-between mb-3 gap-2">
+                                                    <span className="px-3 py-1 rounded-lg bg-[#E8EEFF] border border-[#C5CEE3] text-[#143823] text-xs font-extrabold">
+                                                        {formatJamLabel(slot)}
                                                     </span>
                                                     <span className="text-xs font-mono font-medium text-slate-500">
                                                         {formatWaktu(jam?.mulai)} – {formatWaktu(jam?.selesai)}
@@ -309,7 +322,7 @@ export default function JadwalIndex({
                                                     )}
                                                 </div>
                                                 <span className="text-xs font-semibold text-[#006C4A]">
-                                                    {slots.length} Mapel
+                                                    {slots.reduce((sum, s) => sum + (s.jumlah_jam ?? s.durasi ?? 1), 0)} JP
                                                 </span>
                                             </div>
 
@@ -325,11 +338,11 @@ export default function JadwalIndex({
                                                                 key={slot.id}
                                                                 className="bg-white rounded-2xl p-3 border border-[#C5CEE3] shadow-sm"
                                                             >
-                                                                <div className="flex items-center justify-between text-xs text-slate-500 mb-1">
+                                                                <div className="flex items-center justify-between text-xs text-slate-500 mb-1 gap-2">
                                                                     <span className="font-bold text-[#143823]">
-                                                                        Jam ke-{jam?.jam_ke ?? '—'}
+                                                                        {formatJamLabel(slot)}
                                                                     </span>
-                                                                    <span className="font-mono text-[11px]">
+                                                                    <span className="font-mono text-[11px] shrink-0">
                                                                         {formatWaktu(jam?.mulai)}–{formatWaktu(jam?.selesai)}
                                                                     </span>
                                                                 </div>

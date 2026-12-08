@@ -759,7 +759,7 @@ export default function Dashboard({
                                                     JAM
                                                 </span>
                                                 <span className="mt-0.5 text-xs font-extrabold">
-                                                    {sesi.jam_pelajaran?.jam_ke ?? '-'}
+                                                    {sesi.jumlah_jam > 1 ? `${sesi.jam_ke_mulai}–${sesi.jam_ke_selesai}` : (sesi.jam_pelajaran?.jam_ke ?? '-')}
                                                 </span>
                                             </div>
                                             <div className="min-w-0">
@@ -767,6 +767,11 @@ export default function Dashboard({
                                                     <span className="text-xs sm:text-[13.5px] font-bold text-slate-900">
                                                         {sesi.mapel?.nama ?? 'Mata Pelajaran'} | Kelas {sesi.kelas?.nama ?? '-'}
                                                     </span>
+                                                    {sesi.jumlah_jam > 1 && (
+                                                        <span className="rounded-md bg-[#E8EEFF] border border-[#C5CEE3] px-2 py-0.5 text-[10px] font-bold text-[#143823]">
+                                                            {sesi.jumlah_jam} JP
+                                                        </span>
+                                                    )}
                                                     {isReplaced ? (
                                                         <span className="inline-flex items-center gap-1.5 rounded-full bg-[#82F5C1]/30 border border-[#006C4A]/30 px-2.5 py-0.5 text-[10px] font-bold text-[#002114]">
                                                             <svg className="w-3 h-3 shrink-0 text-[#006C4A]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -953,7 +958,7 @@ export default function Dashboard({
                                         >
                                             <div>
                                                 <p className="text-xs font-bold text-slate-900">
-                                                    Jam ke-{sesi.jam_pelajaran?.jam_ke ?? '-'} | {sesi.mapel?.nama} (Kelas {sesi.kelas?.nama})
+                                                    Jam ke-{sesi.jumlah_jam > 1 ? `${sesi.jam_ke_mulai}–${sesi.jam_ke_selesai} (${sesi.jumlah_jam} JP)` : (sesi.jam_pelajaran?.jam_ke ?? '-')} | {sesi.mapel?.nama} (Kelas {sesi.kelas?.nama})
                                                 </p>
                                                 {isReplaced ? (
                                                     <span className="text-[10.5px] font-bold text-[#0E7452]">

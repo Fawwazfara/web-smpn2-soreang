@@ -215,6 +215,8 @@ class JadwalController extends Controller
             ]);
         }
 
+        $this->forgetTodaySessionsCacheForVersion($jadwalVersi->id);
+
         return redirect()->route('jadwal.index', ['versi_id' => $jadwalVersi->id])
             ->with('success', 'Slot jadwal berhasil disalin dari versi sumber.');
     }
@@ -371,6 +373,8 @@ class JadwalController extends Controller
             $message .= " ({$skippedCount} slot dilewati karena bentrok)";
         }
 
+        $this->forgetTodaySessionsCacheForVersion($jadwalVersi->id);
+
         return redirect()->route('jadwal.index', ['versi_id' => $jadwalVersi->id])
             ->with('success', $message . '.');
     }
@@ -487,6 +491,8 @@ class JadwalController extends Controller
             }
         }
 
+        $this->forgetTodaySessionsCacheForVersion($jadwalVersi->id);
+
         return redirect()->route('jadwal.index', ['versi_id' => $jadwalVersi->id])
             ->with('success', 'Slot jadwal berhasil disimpan' . ($durasi > 1 ? " (durasi {$durasi} jam)" : '') . '.');
     }
@@ -550,8 +556,31 @@ class JadwalController extends Controller
             $jadwalSlot->delete();
         }
 
+        $this->forgetTodaySessionsCacheForVersion($versiId);
+
         return redirect()->route('jadwal.index', ['versi_id' => $versiId])
             ->with('success', 'Slot jadwal berhasil dihapus.');
+    }
+
+    public static function forgetTodaySessionsCache(?int $versiId = null): void
+    {
+        $tz = config('absensi.timezone', 'Asia/Jakarta');
+        $todayStr = Carbon::now($tz)->toDateString();
+
+        if ($versiId !== null) {
+            Cache::forget("auto_sesi_{$todayStr}_v{$versiId}");
+
+            return;
+        }
+
+        JadwalVersi::where('status', 'aktif')
+            ->pluck('id')
+            ->each(fn ($id) => Cache::forget("auto_sesi_{$todayStr}_v{$id}"));
+    }
+
+    private function forgetTodaySessionsCacheForVersion(int $versiId): void
+    {
+        static::forgetTodaySessionsCache($versiId);
     }
 
     /**
@@ -570,7 +599,9 @@ class JadwalController extends Controller
 
         $todayStr = $today->toDateString();
 
-        $activeVersion = JadwalVersi::where('status', 'aktif')->first();
+        $activeVersion = JadwalVersi::where('status', 'aktif')
+            ->latest('berlaku_mulai')
+            ->first();
         if (! $activeVersion) {
             return;
         }
@@ -733,6 +764,8 @@ class JadwalController extends Controller
                 ->with('error', "Semua {$skipped} baris gagal diimport. Periksa kembali format data jadwal.")
                 ->with('import_errors', $import->getErrors());
         }
+
+        $this->forgetTodaySessionsCacheForVersion($jadwalVersi->id);
 
         $message = "Import selesai: {$imported} slot jadwal berhasil ditambahkan";
         if ($skipped > 0) {

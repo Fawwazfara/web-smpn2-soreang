@@ -10,6 +10,7 @@ use App\Models\Sesi;
 use App\Models\TahunAjaran;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -21,7 +22,8 @@ class JadwalSayaController extends Controller
     public function index(Request $request): Response
     {
         $user = $request->user();
-        $today = Carbon::now();
+        $tz = config('absensi.timezone', 'Asia/Jakarta');
+        $today = Carbon::now($tz);
         $hariIniIso = (int) $today->dayOfWeekIso; // 1 = Senin, ..., 7 = Minggu
         $tanggalHariIni = $today->toDateString();
 
@@ -43,14 +45,14 @@ class JadwalSayaController extends Controller
                 })
                 ->latest('berlaku_mulai')
                 ->first();
+        }
 
-            // Fallback jika rentang tanggal versi tidak terikat ketat ke tanggal tahun ajaran
-            if (!$jadwalVersiAktif) {
-                $jadwalVersiAktif = JadwalVersi::query()
-                    ->where('status', 'aktif')
-                    ->latest('berlaku_mulai')
-                    ->first();
-            }
+        // Fallback jika rentang tanggal versi tidak terikat ketat ke tanggal tahun ajaran
+        if (!$jadwalVersiAktif) {
+            $jadwalVersiAktif = JadwalVersi::query()
+                ->where('status', 'aktif')
+                ->latest('berlaku_mulai')
+                ->first();
         }
 
         $jadwalSlots = collect();
@@ -61,19 +63,23 @@ class JadwalSayaController extends Controller
                 ->with([
                     'kelas:id,nama,tingkat',
                     'mapel:id,kode,nama',
-                    'jamPelajaran:id,jam_ke,mulai,selesai',
+                    'jamPelajaran:id,jam_ke,mulai,selesai,sesi',
                 ])
                 ->get()
                 ->sortBy([
                     ['hari', 'asc'],
+                    fn ($a, $b) => ($a->jamPelajaran?->sesi ?? '') <=> ($b->jamPelajaran?->sesi ?? ''),
                     fn ($a, $b) => ($a->jamPelajaran?->jam_ke ?? 0) <=> ($b->jamPelajaran?->jam_ke ?? 0),
+                    ['id', 'asc'],
                 ])
                 ->values();
         }
 
         $jadwalMingguan = [];
         for ($h = 1; $h <= 5; $h++) {
-            $jadwalMingguan[$h] = $jadwalSlots->where('hari', $h)->values();
+            $jadwalMingguan[$h] = static::mergeContiguousSlots(
+                $jadwalSlots->where('hari', $h)->values()
+            );
         }
 
         // b. jadwalHariIni: slot khusus hari ini (disertai status sesi jika sesi hari ini sudah ada)
@@ -86,18 +92,19 @@ class JadwalSayaController extends Controller
             ->get()
             ->keyBy('slot_id');
 
-        $jadwalHariIni = $jadwalSlots->where('hari', $hariIniIso)->map(function ($slot) use ($sesiHariIni) {
+        $hariIniRaw = $jadwalSlots->where('hari', $hariIniIso)->map(function ($slot) use ($sesiHariIni) {
             $sesi = $sesiHariIni->get($slot->id);
-            $slotArray = $slot->toArray();
-            $slotArray['sesi_hari_ini'] = $sesi ? [
+            $slot->setAttribute('sesi_hari_ini', $sesi ? [
                 'id' => $sesi->id,
                 'status' => $sesi->status,
                 'guru_pengganti_id' => $sesi->guru_pengganti_id,
                 'alasan' => $sesi->alasan,
-            ] : null;
+            ] : null);
 
-            return $slotArray;
+            return $slot;
         })->values();
+
+        $jadwalHariIni = static::mergeContiguousSlots($hariIniRaw);
 
         // Query Guru Piket Hari Ini
         $piketHariIni = collect();
@@ -147,6 +154,74 @@ class JadwalSayaController extends Controller
             'tahunAjaranAktif' => $tahunAjaranAktif,
             'hariIniIso' => $hariIniIso,
         ]);
+    }
+
+    /**
+     * Merge consecutive teaching periods of the same class, subject, teacher, and shift into one block.
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    public static function mergeContiguousSlots(Collection $slots): Collection
+    {
+        $sorted = $slots->sortBy([
+            ['hari', 'asc'],
+            fn ($a, $b) => ($a->jamPelajaran?->sesi ?? '') <=> ($b->jamPelajaran?->sesi ?? ''),
+            fn ($a, $b) => ($a->jamPelajaran?->jam_ke ?? 0) <=> ($b->jamPelajaran?->jam_ke ?? 0),
+            ['id', 'asc'],
+        ])->values();
+
+        $blocks = [];
+        $lastIndexByKey = [];
+
+        foreach ($sorted as $slot) {
+            $jam = $slot->jamPelajaran;
+            $jamKe = $jam ? (int) $jam->jam_ke : null;
+            $sesiWaktu = $jam?->sesi ?? 'pagi';
+            $groupKey = "{$slot->hari}|{$slot->kelas_id}|{$slot->mapel_id}|{$slot->guru_id}|{$sesiWaktu}";
+
+            $prevIndex = $lastIndexByKey[$groupKey] ?? null;
+            $canMerge = $prevIndex !== null
+                && $jamKe !== null
+                && $blocks[$prevIndex]['jam_ke_selesai'] !== null
+                && $jamKe === ((int) $blocks[$prevIndex]['jam_ke_selesai'] + 1);
+
+            if ($canMerge) {
+                $blocks[$prevIndex]['jam_ke_selesai'] = $jamKe;
+                $blocks[$prevIndex]['jumlah_jam'] += 1;
+                $blocks[$prevIndex]['durasi'] = $blocks[$prevIndex]['jumlah_jam'];
+
+                if ($jam && isset($blocks[$prevIndex]['jam_pelajaran'])) {
+                    $blocks[$prevIndex]['jam_pelajaran']['selesai'] = $jam->selesai;
+                }
+
+                if (($blocks[$prevIndex]['sesi_hari_ini'] ?? null) === null && $slot->getAttribute('sesi_hari_ini')) {
+                    $blocks[$prevIndex]['sesi_hari_ini'] = $slot->getAttribute('sesi_hari_ini');
+                }
+
+                continue;
+            }
+
+            $item = $slot->toArray();
+            if ($slot->offsetExists('sesi_hari_ini') || array_key_exists('sesi_hari_ini', $slot->getAttributes())) {
+                $item['sesi_hari_ini'] = $slot->getAttribute('sesi_hari_ini');
+            }
+            $item['jam_pelajaran'] = $jam ? [
+                'id' => $jam->id,
+                'jam_ke' => (int) $jam->jam_ke,
+                'mulai' => $jam->mulai,
+                'selesai' => $jam->selesai,
+                'sesi' => $jam->sesi ?? 'pagi',
+            ] : null;
+            $item['jam_ke_mulai'] = $jamKe;
+            $item['jam_ke_selesai'] = $jamKe;
+            $item['jumlah_jam'] = 1;
+            $item['durasi'] = 1;
+
+            $blocks[] = $item;
+            $lastIndexByKey[$groupKey] = count($blocks) - 1;
+        }
+
+        return collect($blocks)->values();
     }
 }
 

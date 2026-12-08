@@ -214,5 +214,92 @@ class GuruJadwalTest extends TestCase
             Carbon::setTestNow();
         }
     }
+
+    public function test_contiguous_multi_jp_slots_are_merged_into_single_block_card(): void
+    {
+        $tz = config('absensi.timezone', 'Asia/Jakarta');
+        Carbon::setTestNow(Carbon::create(2026, 12, 8, 12, 16, 0, $tz)); // Selasa
+
+        try {
+            $guru = User::factory()->create(['role' => 'guru', 'aktif' => true]);
+
+            $tahunAjaran = TahunAjaran::create([
+                'nama' => '2026/2027',
+                'semester' => 'Ganjil',
+                'tanggal_mulai' => '2026-07-01',
+                'tanggal_selesai' => '2026-12-31',
+                'aktif' => true,
+            ]);
+
+            $versiAktif = JadwalVersi::create([
+                'nama' => 'Jadwal Aktif',
+                'berlaku_mulai' => '2026-07-01',
+                'berlaku_sampai' => '2026-12-31',
+                'status' => 'aktif',
+            ]);
+
+            $kelas = Kelas::create([
+                'nama' => '8C',
+                'tingkat' => 8,
+                'tahun_ajaran_id' => $tahunAjaran->id,
+                'sesi' => 'siang',
+            ]);
+
+            $mapel = Mapel::create([
+                'kode' => 'CG',
+                'nama' => 'Ceramah gufron',
+                'kelompok_kurikulum' => 'A',
+            ]);
+
+            $times = [
+                1 => ['12:05:00', '12:35:00'],
+                2 => ['12:35:00', '13:05:00'],
+                3 => ['13:05:00', '13:35:00'],
+                4 => ['13:35:00', '14:05:00'],
+            ];
+
+            foreach ($times as $ke => [$mulai, $selesai]) {
+                $jam = JamPelajaran::create([
+                    'jam_ke' => $ke,
+                    'sesi' => 'siang',
+                    'hari' => 2,
+                    'mulai' => $mulai,
+                    'selesai' => $selesai,
+                    'kelompok_hari' => 'senin-kamis',
+                ]);
+
+                JadwalSlot::create([
+                    'versi_id' => $versiAktif->id,
+                    'hari' => 2,
+                    'jam_pelajaran_id' => $jam->id,
+                    'kelas_id' => $kelas->id,
+                    'mapel_id' => $mapel->id,
+                    'guru_id' => $guru->id,
+                    'durasi' => $ke === 1 ? 4 : 1,
+                ]);
+            }
+
+            $response = $this->actingAs($guru)->get(route('guru.jadwal.index'));
+
+            $response->assertStatus(200);
+            $response->assertInertia(fn (Assert $page) => $page
+                ->component('Guru/Jadwal/Index')
+                ->has('jadwalHariIni', 1)
+                ->where('jadwalHariIni.0.jumlah_jam', 4)
+                ->where('jadwalHariIni.0.jam_ke_mulai', 1)
+                ->where('jadwalHariIni.0.jam_ke_selesai', 4)
+                ->where('jadwalHariIni.0.jam_pelajaran.mulai', '12:05:00')
+                ->where('jadwalHariIni.0.jam_pelajaran.selesai', '14:05:00')
+                ->has('jadwalMingguan.2', 1)
+                ->where('jadwalMingguan.2.0.jumlah_jam', 4)
+                ->where('jadwalMingguan.2.0.jam_ke_mulai', 1)
+                ->where('jadwalMingguan.2.0.jam_ke_selesai', 4)
+                ->where('jadwalMingguan.2.0.jam_pelajaran.mulai', '12:05:00')
+                ->where('jadwalMingguan.2.0.jam_pelajaran.selesai', '14:05:00')
+            );
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
 }
 

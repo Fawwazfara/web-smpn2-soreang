@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Admin\JadwalController;
+use App\Http\Controllers\Guru\AbsenSesiController;
+use App\Http\Controllers\Guru\JadwalSayaController;
 use App\Models\AbsenHarian;
 use App\Models\AbsenSiswa;
 use App\Models\GuruPiket;
@@ -488,45 +490,28 @@ class DashboardController extends Controller
             ]);
         }
 
-        $sesiMengajarHariIni = Sesi::query()
-            ->whereDate('tanggal', $todayDate)
+        $sesiMengajarRaw = Sesi::query()
+            ->whereDate('tanggal', $todayStr)
             ->where('guru_id', $user->id)
             ->with([
                 'kelas' => fn ($q) => $q->select('id', 'nama', 'tingkat')->withCount('siswa'),
-                'jamPelajaran:id,jam_ke,mulai,selesai',
+                'jamPelajaran:id,jam_ke,mulai,selesai,sesi',
                 'mapel:id,kode,nama',
                 'guruPengganti:id,nama,username',
-                'kodePengganti' => function ($q) {
+                'kodePengganti' => function ($q) use ($now) {
                     $q->where('status', 'aktif')
-                        ->where('berlaku_sampai', '>', Carbon::now())
+                        ->where('berlaku_sampai', '>', $now)
                         ->latest();
                 },
             ])
-            ->get()
-            ->sortBy(fn ($s) => $s->jamPelajaran?->jam_ke ?? 0)
-            ->values()
-            ->map(function ($s) {
-                $activeKode = $s->kodePengganti->first();
+            ->get();
 
-                return [
-                    'id' => $s->id,
-                    'tanggal' => $s->tanggal->toDateString(),
-                    'kelas' => $s->kelas,
-                    'jam_pelajaran' => $s->jamPelajaran,
-                    'mapel' => $s->mapel,
-                    'status' => $s->status,
-                    'guru_pengganti' => $s->guruPengganti,
-                    'active_kode' => $activeKode ? [
-                        'kode' => $activeKode->kode,
-                        'berlaku_sampai' => $activeKode->berlaku_sampai->toIso8601String(),
-                    ] : null,
-                ];
-            });
+        $sesiMengajarHariIni = AbsenSesiController::mergeContiguousSessions($sesiMengajarRaw);
 
         $piketHariIni = $tahunAjaranAktif
             ? GuruPiket::query()
                 ->where('tahun_ajaran_id', $tahunAjaranAktif->id)
-                ->where('hari', Carbon::now()->dayOfWeekIso)
+                ->where('hari', $now->dayOfWeekIso)
                 ->whereHas('user', function ($q) {
                     $q->where('role', 'guru_piket')
                         ->where('aktif', true)
@@ -583,18 +568,22 @@ class DashboardController extends Controller
             ? JadwalSlot::query()
                 ->where('guru_id', $user->id)
                 ->where('versi_id', $jadwalVersiAktif->id)
-                ->with(['kelas:id,nama,tingkat', 'mapel:id,kode,nama', 'jamPelajaran:id,jam_ke,mulai,selesai'])
+                ->with(['kelas:id,nama,tingkat', 'mapel:id,kode,nama', 'jamPelajaran:id,jam_ke,mulai,selesai,sesi'])
                 ->get()
                 ->sortBy([
                     ['hari', 'asc'],
+                    fn ($a, $b) => ($a->jamPelajaran?->sesi ?? '') <=> ($b->jamPelajaran?->sesi ?? ''),
                     fn ($a, $b) => ($a->jamPelajaran?->jam_ke ?? 0) <=> ($b->jamPelajaran?->jam_ke ?? 0),
+                    ['id', 'asc'],
                 ])
                 ->values()
             : collect();
 
         $jadwalMingguan = [];
         for ($h = 1; $h <= 5; $h++) {
-            $jadwalMingguan[$h] = $jadwalSlots->where('hari', $h)->values();
+            $jadwalMingguan[$h] = JadwalSayaController::mergeContiguousSlots(
+                $jadwalSlots->where('hari', $h)->values()
+            );
         }
 
         return Inertia::render('Guru/Dashboard', [

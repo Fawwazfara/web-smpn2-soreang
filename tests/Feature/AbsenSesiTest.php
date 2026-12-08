@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\Admin\JadwalController;
 use App\Models\AbsenSiswa;
+use App\Models\JadwalVersi;
 use App\Models\JamPelajaran;
 use App\Models\Kelas;
 use App\Models\Mapel;
@@ -10,7 +12,9 @@ use App\Models\Sesi;
 use App\Models\Siswa;
 use App\Models\TahunAjaran;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class AbsenSesiTest extends TestCase
@@ -223,6 +227,135 @@ class AbsenSesiTest extends TestCase
     {
         $this->get(route('guru.absen-sesi.show', $this->sesi))->assertRedirect('/login');
         $this->post(route('guru.absen-sesi.store', $this->sesi))->assertRedirect('/login');
+    }
+
+    public function test_newly_saved_multi_jp_slot_for_today_immediately_generates_single_merged_card(): void
+    {
+        $tz = config('absensi.timezone', 'Asia/Jakarta');
+        Carbon::setTestNow(Carbon::create(2026, 12, 8, 12, 16, 0, $tz)); // Selasa
+
+        try {
+            $guruBaru = User::factory()->create(['role' => 'guru', 'aktif' => true]);
+            $taAktif = TahunAjaran::where('aktif', true)->firstOrFail();
+
+            $versiAktif = JadwalVersi::create([
+                'nama' => 'Versi Aktif Test',
+                'berlaku_mulai' => '2026-07-01',
+                'berlaku_sampai' => '2026-12-31',
+                'status' => 'aktif',
+            ]);
+
+            $kelasKosong = Kelas::create([
+                'nama' => '8C',
+                'tingkat' => 8,
+                'tahun_ajaran_id' => $taAktif->id,
+                'sesi' => 'siang',
+            ]);
+
+            $mapel = Mapel::create([
+                'kode' => 'CG',
+                'nama' => 'Ceramah gufron',
+                'kelompok_kurikulum' => 'A',
+            ]);
+
+            $jamIds = [];
+            $times = [
+                1 => ['12:05:00', '12:35:00'],
+                2 => ['12:35:00', '13:05:00'],
+                3 => ['13:05:00', '13:35:00'],
+                4 => ['13:35:00', '14:05:00'],
+            ];
+            foreach ($times as $ke => [$mulai, $selesai]) {
+                $jamIds[$ke] = JamPelajaran::create([
+                    'jam_ke' => $ke,
+                    'sesi' => 'siang',
+                    'hari' => 2,
+                    'mulai' => $mulai,
+                    'selesai' => $selesai,
+                    'kelompok_hari' => 'senin-kamis',
+                ])->id;
+            }
+
+            // Simulate cache already warmed before Admin adds today's slot
+            JadwalController::ensureTodaySessionsGenerated();
+
+            $this->actingAs($this->admin)->post(route('jadwal.slot.store', $versiAktif->id), [
+                'hari' => 2,
+                'jam_pelajaran_id' => $jamIds[1],
+                'kelas_id' => $kelasKosong->id,
+                'mapel_id' => $mapel->id,
+                'guru_id' => $guruBaru->id,
+                'durasi' => 4,
+            ])->assertRedirect();
+
+            $indexResponse = $this->actingAs($guruBaru)->get(route('guru.absen-sesi.index'));
+            $indexResponse->assertRedirect();
+
+            $showResponse = $this->actingAs($guruBaru)->get($indexResponse->headers->get('Location'));
+            $showResponse->assertStatus(200);
+            $showResponse->assertInertia(fn (Assert $page) => $page
+                ->component('Guru/AbsenSiswa/Index')
+                ->has('sesiBerjalan', 1)
+                ->where('sesiBerjalan.0.jumlah_jam', 4)
+                ->where('sesiBerjalan.0.jam_ke_mulai', 1)
+                ->where('sesiBerjalan.0.jam_ke_selesai', 4)
+                ->where('sesiBerjalan.0.jam_pelajaran.mulai', '12:05:00')
+                ->where('sesiBerjalan.0.jam_pelajaran.selesai', '14:05:00')
+                ->where('sesi.jumlah_jam', 4)
+                ->where('sesi.jam_ke_mulai', 1)
+                ->where('sesi.jam_ke_selesai', 4)
+            );
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
+    public function test_contiguous_sessions_share_attendance_view_and_merge_to_one_card(): void
+    {
+        $tz = config('absensi.timezone', 'Asia/Jakarta');
+        $today = Carbon::now($tz)->toDateString();
+
+        $jam2 = JamPelajaran::create([
+            'jam_ke' => 2,
+            'sesi' => 'pagi',
+            'mulai' => '07:45:00',
+            'selesai' => '08:30:00',
+            'kelompok_hari' => 'senin-kamis',
+        ]);
+
+        $sesi2 = Sesi::create([
+            'tanggal' => $today,
+            'kelas_id' => $this->kelas->id,
+            'jam_pelajaran_id' => $jam2->id,
+            'mapel_id' => $this->sesi->mapel_id,
+            'guru_id' => $this->guru->id,
+            'status' => 'terjadwal',
+        ]);
+
+        // Ensure first session matches block date if setUp ran on UTC boundary
+        $this->sesi->update(['tanggal' => $today]);
+
+        $this->actingAs($this->guru)->post(route('guru.absen-sesi.store', $this->sesi), [
+            'absen' => [
+                ['siswa_id' => $this->siswa1->id, 'status' => 'H', 'catatan' => ''],
+                ['siswa_id' => $this->siswa2->id, 'status' => 'S', 'catatan' => 'Demam'],
+            ],
+            'jurnal_kbm' => 'Materi pecahan',
+        ])->assertRedirect();
+
+        // Visiting continuation session still shows only 1 block card and loads saved attendance from Jam ke-1
+        $this->actingAs($this->guru)
+            ->get(route('guru.absen-sesi.show', $sesi2))
+            ->assertStatus(200)
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Guru/AbsenSiswa/Index')
+                ->has('sesiBerjalan', 1)
+                ->where('sesiBerjalan.0.id', $this->sesi->id)
+                ->where('sesiBerjalan.0.jumlah_jam', 2)
+                ->where('sesi.id', $this->sesi->id)
+                ->where("absenMap.{$this->siswa1->id}.status", 'H')
+                ->where("absenMap.{$this->siswa2->id}.status", 'S')
+            );
     }
 }
 
