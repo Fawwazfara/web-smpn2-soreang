@@ -111,16 +111,20 @@ export default function Index({
     return (
         <AuthenticatedLayout
             header={
-                <h2 className="text-xl font-semibold leading-tight text-gray-800">
-                    Kelas
-                </h2>
+                <div>
+                    <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#111C2D]">
+                        Kelas &amp; Rombel
+                    </h1>
+                    <p className="mt-1 text-sm text-[#3F463F]">
+                        Kelola daftar kelas, tingkat, dan wali kelas per tahun ajaran aktif.
+                    </p>
+                </div>
             }
         >
             <Head title="Kelas" />
 
-            <div className="py-12">
-                <div className="mx-auto max-w-7xl sm:px-6 lg:px-8">
-                    <div className="overflow-hidden bg-white shadow-sm sm:rounded-lg">
+            <div className="space-y-6">
+                    <div className="overflow-hidden bg-white shadow-sm rounded-2xl border border-[#C5CEE3]">
                         <div className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
                             <div>
                                 <div className="text-gray-900">
@@ -309,7 +313,6 @@ export default function Index({
                             </>
                         )}
                     </div>
-                </div>
             </div>
 
             <Modal show={showModal} onClose={closeModal} maxWidth="lg">

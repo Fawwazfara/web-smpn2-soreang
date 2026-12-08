@@ -1,6 +1,7 @@
 import Modal from '@/Components/Modal';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
+import { AlertCircle, CheckCircle2, Clock, Download, Filter, Printer, Search, UserCheck } from 'lucide-react';
 import { useState } from 'react';
 
 function getInitials(nama = '') {
@@ -115,155 +116,78 @@ export default function Rekap({
         <AuthenticatedLayout>
             <Head title="Presensi Guru & Staff (Live Camera) - SADA" />
 
-            <div className="space-y-6">
-                {/* 1. Header */}
-                <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
-                    <div>
-                        <div className="flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
-                            <Link href={route('dashboard')} className="hover:text-[#0F382A] transition">
-                                {isKepsek ? 'KEPSEK WORKSPACE' : 'ADMIN WORKSPACE'}
-                            </Link>
-                            <span>›</span>
-                            <span>ATTENDANCE</span>
-                            <span>›</span>
-                            <span className="text-[#0E7452]">PRESENSI GURU & STAFF</span>
-                        </div>
+            <div className="space-y-5 print:p-0 print:m-0 print:w-full">
+                {/* 1. Forest Bento Emerald Header Banner (Hidden on Print) */}
+                <section className="relative overflow-hidden rounded-[26px] bg-[#143823] border border-[#002114] p-6 sm:p-7 text-white shadow-border print:hidden">
+                    <div
+                        className="absolute inset-0 pointer-events-none opacity-35"
+                        style={{
+                            backgroundImage:
+                                'linear-gradient(to right, rgba(130, 245, 193, 0.07) 1px, transparent 1px), linear-gradient(to bottom, rgba(130, 245, 193, 0.07) 1px, transparent 1px)',
+                            backgroundSize: '36px 36px',
+                        }}
+                    />
 
-                        <div className="mt-2 border-l-4 border-[#0F382A] pl-4">
-                            <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
-                                Monitoring Presensi Harian Guru & Staff
+                    <div className="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                        <div>
+                            <div className="flex flex-wrap items-center gap-2">
+                                <span className="inline-flex items-center rounded-full bg-[#82F5C1] px-3 py-1 text-[11px] font-extrabold text-[#002114]">
+                                    {isKepsek ? 'Monitoring Eksekutif Read-Only' : 'Rekap Operasional TU'}
+                                </span>
+                                {tahunAjaranAktif && (
+                                    <span className="inline-flex items-center rounded-full bg-[#002114] border border-white/15 px-3 py-1 text-[11px] font-bold text-[#E8EEFF]">
+                                        T.A. {tahunAjaranAktif.nama} | {tahunAjaranAktif.semester}
+                                    </span>
+                                )}
+                            </div>
+                            <h1 className="mt-3 text-2xl sm:text-[28px] font-extrabold tracking-tight text-white">
+                                Rekap Presensi Pegawai
                             </h1>
+                            <p className="mt-1 text-xs sm:text-sm text-[#E8EEFF]/80 max-w-2xl">
+                                Rekap kehadiran berbasis kamera live untuk Guru, Tendik, dan Guru Piket (Tepat waktu &le; {aturanJam.batas_tepat_waktu || '08:30'} WIB | Pulang {aturanJam.jam_pulang || '15:30'} WIB).
+                            </p>
                         </div>
 
-                        <p className="mt-2 text-xs sm:text-[13px] text-slate-500 max-w-2xl leading-relaxed">
-                            Rekap kehadiran berbasis kamera live dan koordinat lokasi untuk Guru Pengajar, Tenaga Kependidikan, dan Guru Piket{' '}
-                            <span className="font-semibold text-slate-700">
-                                (Batas tepat waktu {aturanJam.batas_tepat_waktu || '08:30'} WIB • Pulang resmi{' '}
-                                {aturanJam.jam_pulang || '15:30'} WIB)
-                            </span>
-                            .
-                        </p>
+                        <div className="flex flex-wrap items-center gap-2.5 self-start lg:self-auto">
+                            <button
+                                type="button"
+                                onClick={handleExportCsv}
+                                className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white px-3.5 py-2.5 text-xs font-bold transition"
+                            >
+                                <Download className="w-4 h-4 text-[#82F5C1]" />
+                                <span>Unduh CSV</span>
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => window.print()}
+                                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#82F5C1] hover:bg-white text-[#002114] text-xs font-extrabold transition-[transform,background-color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96] shadow-border"
+                            >
+                                <Printer className="w-4 h-4" />
+                                <span>Cetak Laporan / PDF</span>
+                            </button>
+                        </div>
                     </div>
-
-                    <div className="flex flex-wrap items-center gap-2.5">
-                        {isKepsek && (
-                            <span className="inline-flex items-center gap-2 rounded-xl border border-[#CBE9DA] bg-[#E6F5EE] px-3.5 py-2 text-xs font-bold text-[#0E7452]">
-                                <span className="h-2 w-2 rounded-full bg-[#006C4A] motion-safe:animate-pulse" />
-                                Mode Pemantauan Read-Only
-                            </span>
-                        )}
-                        {tahunAjaranAktif && (
-                            <span className="inline-flex items-center rounded-xl border border-[#E5ECE9] bg-white px-3.5 py-2 text-xs font-bold text-slate-800 shadow-2xs">
-                                T.A. {tahunAjaranAktif.nama} • {tahunAjaranAktif.semester}
-                            </span>
-                        )}
-                        <button
-                            type="button"
-                            onClick={() => window.print()}
-                            className="inline-flex items-center gap-2 rounded-xl border border-[#CBE9DA] bg-[#E6F5EE] px-4 py-2 text-xs font-bold text-[#0F382A] shadow-2xs hover:bg-[#D5EFE2] transition print:hidden"
-                        >
-                            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0110.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0l.229 2.523a1.125 1.125 0 01-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0021 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 00-1.913-.247M6.34 18H5.25A2.25 2.25 0 013 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 011.913-.247m10.5 0a48.536 48.536 0 00-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5zm-3 0h.008v.008H15V10.5z" />
-                            </svg>
-                            Cetak / PDF
-                        </button>
-                        <button
-                            type="button"
-                            onClick={handleExportCsv}
-                            className="inline-flex items-center gap-2 rounded-xl bg-[#0F382A] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#164B38] transition print:hidden"
-                        >
-                            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
-                            </svg>
-                            Unduh CSV
-                        </button>
-                    </div>
-                </div>
+                </section>
 
                 {flashStatus && (
-                    <div className="rounded-xl border border-[#CBE9DA] bg-[#E6F5EE] px-4 py-3 text-xs font-bold text-[#0E7452] flex items-center gap-2">
-                        <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" strokeWidth="2.3" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
+                    <div className="rounded-xl border border-[#CBE9DA] bg-[#E6F5EE] px-4 py-3 text-xs font-bold text-[#0E7452] flex items-center gap-2 print:hidden">
+                        <CheckCircle2 className="w-4 h-4 shrink-0" />
                         <span>{flashStatus}</span>
                     </div>
                 )}
 
-                {/* 2. Four Summary KPI Cards */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-                    <div className="rounded-2xl border border-[#E5ECE9] bg-white p-5 shadow-2xs">
-                        <div className="flex items-center justify-between">
-                            <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
-                                TOTAL PEGAWAI HADIR
-                            </span>
-                            <span className="rounded-full bg-[#E6F5EE] px-2.5 py-0.5 text-[10.5px] font-bold text-[#0E7452]">
-                                {ringkasan.persentase_hadir ?? '0.0'}%
-                            </span>
+                {/* 2. Kartu Filter Parameter Rekap */}
+                <section className="bg-[#E8EEFF] border border-[#C5CEE3] rounded-[26px] p-5 sm:p-6 shadow-border space-y-4 print:hidden">
+                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                        <div className="flex items-center gap-2">
+                            <Filter className="w-5 h-5 text-[#006C4A]" />
+                            <h2 className="font-extrabold text-sm tracking-wide uppercase text-[#111C2D]">
+                                Filter Parameter Rekap
+                            </h2>
                         </div>
-                        <div className="mt-2.5 flex items-baseline gap-1.5">
-                            <span className="text-3xl font-extrabold text-slate-900">
-                                {ringkasan.total_hadir ?? 0}
-                            </span>
-                            <span className="text-xs font-semibold text-slate-400">
-                                / {ringkasan.total_wajib_absen ?? 0} Wajib Absen
-                            </span>
-                        </div>
-                        <p className="mt-2 text-[11px] font-semibold text-[#0E7452]">
-                            {ringkasan.sudah_pulang ?? 0} Pulang • {ringkasan.wajah_terdaftar ?? 0} Face ID Terdaftar
-                        </p>
-                    </div>
 
-                    <div className="rounded-2xl border border-[#CBE9DA] bg-[#EDF8F2] p-5 shadow-2xs">
-                        <span className="text-[10.5px] font-bold uppercase tracking-wider text-[#0E7452]">
-                            HADIR TEPAT WAKTU
-                        </span>
-                        <div className="mt-2.5 flex items-baseline gap-1.5">
-                            <span className="text-3xl font-extrabold text-[#064E3B]">
-                                {ringkasan.tepat_waktu ?? 0}
-                            </span>
-                            <span className="text-xs font-semibold text-[#0E7452]">Pegawai</span>
-                        </div>
-                        <p className="mt-2 text-[11px] text-[#0E7452]">
-                            Masuk ≤ {aturanJam.batas_tepat_waktu || '08:30'} WIB
-                        </p>
-                    </div>
-
-                    <div className="rounded-2xl border border-[#F6DEC0] bg-[#FFFDF8] p-5 shadow-2xs">
-                        <span className="text-[10.5px] font-bold uppercase tracking-wider text-[#B45309]">
-                            TERLAMBAT MASUK
-                        </span>
-                        <div className="mt-2.5 flex items-baseline gap-1.5">
-                            <span className="text-3xl font-extrabold text-[#B45309]">
-                                {ringkasan.terlambat ?? 0}
-                            </span>
-                            <span className="text-xs font-semibold text-slate-400">Pegawai</span>
-                        </div>
-                        <p className="mt-2 text-[11px] text-slate-500">
-                            Masuk setelah {aturanJam.batas_tepat_waktu || '08:30'} WIB
-                        </p>
-                    </div>
-
-                    <div className="rounded-2xl border border-[#FAD4D4] bg-[#FFF8F8] p-5 shadow-2xs">
-                        <span className="text-[10.5px] font-bold uppercase tracking-wider text-[#DC2626]">
-                            BELUM PRESENSI
-                        </span>
-                        <div className="mt-2.5 flex items-baseline gap-1.5">
-                            <span className="text-3xl font-extrabold text-[#DC2626]">
-                                {ringkasan.belum_absen ?? 0}
-                            </span>
-                            <span className="text-xs font-semibold text-slate-400">Pegawai</span>
-                        </div>
-                        <p className="mt-2 text-[11px] text-slate-500">
-                            {ringkasan.tanggal_label}
-                        </p>
-                    </div>
-                </div>
-
-                {/* 3. Filter & Attendance Table Card */}
-                <div className="rounded-2xl border border-[#E5ECE9] bg-white p-5 sm:p-6 shadow-2xs">
-                    <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4 pb-5 border-b border-[#EDF2F0]">
                         {/* Category Tabs */}
-                        <div className="inline-flex flex-wrap items-center gap-1 rounded-xl bg-[#F4F7F6] p-1 text-xs self-start">
+                        <div className="inline-flex flex-wrap items-center gap-1 rounded-xl bg-[#CFD9F0]/75 border border-[#C5CEE3] p-1 text-xs self-start md:self-auto">
                             {[
                                 { key: 'all', label: 'Semua Pegawai' },
                                 { key: 'guru', label: 'Guru Pengajar' },
@@ -279,82 +203,189 @@ export default function Rekap({
                                     }}
                                     className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
                                         kategori === tab.key
-                                            ? 'bg-white text-[#0F382A] shadow-2xs'
-                                            : 'text-slate-500 hover:text-slate-800'
+                                            ? 'bg-[#002114] text-[#82F5C1] shadow-2xs'
+                                            : 'text-[#3F463F] hover:text-[#111C2D] hover:bg-white/60'
                                     }`}
                                 >
                                     {tab.label}
                                 </button>
                             ))}
                         </div>
+                    </div>
 
-                        {/* Date + Status + Search */}
-                        <form onSubmit={handleSearchSubmit} className="flex flex-wrap items-center gap-2.5">
+                    <form onSubmit={handleSearchSubmit} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end pt-2 border-t border-[#C5CEE3]/70">
+                        <div>
+                            <label htmlFor="rekap-pegawai-tanggal" className="block text-[11px] font-bold text-[#3F463F] mb-1.5 uppercase tracking-wider">
+                                Tanggal Presensi
+                            </label>
                             <input
+                                id="rekap-pegawai-tanggal"
                                 type="date"
                                 value={tanggal}
                                 onChange={(e) => {
                                     setTanggal(e.target.value);
                                     applyFilters({ tanggal: e.target.value });
                                 }}
-                                className="rounded-xl border border-[#E5ECE9] bg-[#F8FAF9] py-1.5 px-3 text-xs font-bold text-slate-800 focus:border-[#0E7452] focus:bg-white focus:ring-[#0E7452]"
+                                className="w-full bg-[#F5F8FF] border border-[#C5CEE3] focus:border-[#006C4A] focus:bg-white focus:ring-[#006C4A] rounded-lg px-3.5 py-2.5 text-xs text-[#111C2D] font-semibold transition-colors"
                             />
+                        </div>
 
+                        <div>
+                            <label htmlFor="rekap-pegawai-status" className="block text-[11px] font-bold text-[#3F463F] mb-1.5 uppercase tracking-wider">
+                                Status Kehadiran
+                            </label>
                             <select
+                                id="rekap-pegawai-status"
                                 value={status}
                                 onChange={(e) => {
                                     setStatus(e.target.value);
                                     applyFilters({ status: e.target.value });
                                 }}
-                                className="rounded-xl border border-[#E5ECE9] bg-[#F8FAF9] py-1.5 pl-3 pr-8 text-xs font-bold text-slate-700 focus:border-[#0E7452] focus:bg-white focus:ring-[#0E7452]"
+                                className="w-full bg-[#F5F8FF] border border-[#C5CEE3] focus:border-[#006C4A] focus:bg-white focus:ring-[#006C4A] rounded-lg px-3.5 py-2.5 text-xs text-[#111C2D] font-semibold transition-colors"
                             >
                                 <option value="all">Semua Status</option>
                                 <option value="tepat waktu">Tepat Waktu</option>
                                 <option value="terlambat">Terlambat</option>
                                 <option value="belum_absen">Belum Absen</option>
                             </select>
+                        </div>
 
+                        <div>
+                            <label htmlFor="rekap-pegawai-search" className="block text-[11px] font-bold text-[#3F463F] mb-1.5 uppercase tracking-wider">
+                                Cari Nama / NIP
+                            </label>
                             <div className="relative">
-                                <svg
-                                    className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5 pointer-events-none"
-                                    fill="none"
-                                    viewBox="0 0 24 24"
-                                    stroke="currentColor"
-                                >
-                                    <path
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        strokeWidth="2"
-                                        d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"
-                                    />
-                                </svg>
+                                <Search className="w-4 h-4 text-[#3F463F] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                                 <input
+                                    id="rekap-pegawai-search"
                                     type="text"
                                     value={search}
                                     onChange={(e) => setSearch(e.target.value)}
                                     placeholder="Cari nama atau NIP..."
-                                    className="w-48 sm:w-56 rounded-xl border border-[#E5ECE9] bg-[#F8FAF9] py-1.5 pl-8 pr-3 text-xs text-slate-700 placeholder:text-slate-400 focus:border-[#0E7452] focus:bg-white focus:ring-[#0E7452]"
+                                    className="w-full bg-[#F5F8FF] border border-[#C5CEE3] focus:border-[#006C4A] focus:bg-white focus:ring-[#006C4A] rounded-lg pl-9 pr-3.5 py-2.5 text-xs text-[#111C2D] placeholder:text-[#3F463F]/65 transition-colors"
                                 />
                             </div>
-                        </form>
+                        </div>
+
+                        <div>
+                            <button
+                                type="submit"
+                                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#002114] hover:bg-[#143823] text-white text-xs font-bold transition-[transform,background-color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96] shadow-border"
+                            >
+                                <Filter className="w-4 h-4 text-[#82F5C1]" />
+                                Terapkan Filter
+                            </button>
+                        </div>
+                    </form>
+                </section>
+
+                {/* 3. Bento KPI Stat Cards */}
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 print:grid-cols-4 print:gap-2">
+                    <div className="bg-[#E8EEFF] border border-[#C5CEE3] rounded-[24px] p-5 flex flex-col justify-between shadow-border print:bg-white print:border-black print:rounded-lg print:p-2.5">
+                        <div className="flex items-center justify-between">
+                            <span className="text-xs font-bold text-[#143823] uppercase tracking-wider print:text-black">Hadir Tepat Waktu</span>
+                            <div className="w-8 h-8 rounded-full bg-[#143823] text-[#82F5C1] flex items-center justify-center print:hidden">
+                                <CheckCircle2 className="w-4 h-4" />
+                            </div>
+                        </div>
+                        <div className="mt-3 print:mt-1 tabular-nums">
+                            <span className="text-2xl font-extrabold text-[#111C2D] print:text-base print:text-black">
+                                {ringkasan.tepat_waktu ?? 0}
+                            </span>
+                            <span className="text-xs text-[#3F463F] ml-1.5 font-medium print:text-[10px] print:text-black">pegawai</span>
+                        </div>
+                        <p className="mt-1 text-[11px] text-[#3F463F] print:text-black">
+                            Masuk &le; {aturanJam.batas_tepat_waktu || '08:30'} WIB
+                        </p>
                     </div>
 
-                    <div className="mt-5 overflow-x-auto">
-                        <table className="min-w-full">
-                            <thead>
-                                <tr className="bg-[#F6F9F8] text-left text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
-                                    <th className="py-3 pl-4 pr-3 rounded-l-xl">PEGAWAI & NIP</th>
-                                    <th className="py-3 px-3">KATEGORI</th>
-                                    <th className="py-3 px-3">JAM MASUK</th>
-                                    <th className="py-3 px-3">JAM PULANG</th>
-                                    <th className="py-3 px-3">STATUS</th>
-                                    <th className="py-3 px-3">LOKASI & SUMBER</th>
-                                    <th className="py-3 pl-3 pr-4 text-right rounded-r-xl">
-                                        BUKTI KAMERA
-                                    </th>
+                    <div className="bg-[#E8EEFF] border border-[#C5CEE3] rounded-[24px] p-5 flex flex-col justify-between shadow-border print:bg-white print:border-black print:rounded-lg print:p-2.5">
+                        <div className="flex items-center justify-between">
+                            <span className="text-xs font-bold text-[#B45309] uppercase tracking-wider print:text-black">Terlambat Masuk</span>
+                            <div className="w-8 h-8 rounded-full bg-amber-600 text-white flex items-center justify-center print:hidden">
+                                <Clock className="w-4 h-4" />
+                            </div>
+                        </div>
+                        <div className="mt-3 print:mt-1 tabular-nums">
+                            <span className="text-2xl font-extrabold text-[#111C2D] print:text-base print:text-black">
+                                {ringkasan.terlambat ?? 0}
+                            </span>
+                            <span className="text-xs text-[#3F463F] ml-1.5 font-medium print:text-[10px] print:text-black">pegawai</span>
+                        </div>
+                        <p className="mt-1 text-[11px] text-[#3F463F] print:text-black">
+                            Masuk &gt; {aturanJam.batas_tepat_waktu || '08:30'} WIB
+                        </p>
+                    </div>
+
+                    <div className="bg-[#E8EEFF] border border-[#C5CEE3] rounded-[24px] p-5 flex flex-col justify-between shadow-border print:bg-white print:border-black print:rounded-lg print:p-2.5">
+                        <div className="flex items-center justify-between">
+                            <span className="text-xs font-bold text-[#C41E1E] uppercase tracking-wider print:text-black">Belum Presensi</span>
+                            <div className="w-8 h-8 rounded-full bg-[#C41E1E] text-white flex items-center justify-center print:hidden">
+                                <AlertCircle className="w-4 h-4" />
+                            </div>
+                        </div>
+                        <div className="mt-3 print:mt-1 tabular-nums">
+                            <span className="text-2xl font-extrabold text-[#C41E1E] print:text-base print:text-black">
+                                {ringkasan.belum_absen ?? 0}
+                            </span>
+                            <span className="text-xs text-[#3F463F] ml-1.5 font-medium print:text-[10px] print:text-black">pegawai</span>
+                        </div>
+                        <p className="mt-1 text-[11px] text-[#3F463F] print:text-black">
+                            {ringkasan.tanggal_label}
+                        </p>
+                    </div>
+
+                    <div className="bg-[#143823] text-white border border-[#002114] rounded-[24px] p-5 flex flex-col justify-between shadow-border print:bg-white print:text-black print:border-black print:rounded-lg print:p-2.5">
+                        <div className="flex items-center justify-between">
+                            <span className="text-xs font-bold text-[#82F5C1] uppercase tracking-wider print:text-black">Total Hadir</span>
+                            <div className="w-8 h-8 rounded-full bg-[#002114] text-[#82F5C1] flex items-center justify-center print:hidden">
+                                <UserCheck className="w-4 h-4" />
+                            </div>
+                        </div>
+                        <div className="mt-3 print:mt-1 tabular-nums">
+                            <span className="text-2xl font-extrabold text-white print:text-base print:text-black">
+                                {ringkasan.persentase_hadir ?? '0.0'}%
+                            </span>
+                            <span className="text-xs text-[#82F5C1] ml-1.5 font-medium print:text-[10px] print:text-black">
+                                ({ringkasan.total_hadir ?? 0}/{ringkasan.total_wajib_absen ?? 0})
+                            </span>
+                        </div>
+                        <p className="mt-1 text-[11px] text-[#E8EEFF]/80 print:text-black">
+                            {ringkasan.sudah_pulang ?? 0} Pulang | {ringkasan.wajah_terdaftar ?? 0} Face ID
+                        </p>
+                    </div>
+                </div>
+
+                {/* 4. Tabel Rekapitulasi Pegawai */}
+                <section className="bg-[#E8EEFF] border border-[#C5CEE3] rounded-[26px] overflow-hidden shadow-border print:bg-white print:border-black print:rounded-none print:shadow-none">
+                    <div className="p-5 sm:p-6 border-b border-[#C5CEE3] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 print:hidden">
+                        <div>
+                            <h2 className="font-extrabold text-base text-[#111C2D]">
+                                Daftar Presensi Pegawai ({rows.length} Baris)
+                            </h2>
+                            <p className="text-xs text-[#3F463F] mt-0.5">
+                                Menampilkan catatan presensi harian berbasis kamera live pada {ringkasan.tanggal_label || 'tanggal terpilih'}.
+                            </p>
+                        </div>
+                        <span className="rounded-full bg-[#143823] px-3 py-1 text-xs font-extrabold text-[#82F5C1] self-start sm:self-auto">
+                            {ringkasan.total_hadir ?? 0} / {ringkasan.total_wajib_absen ?? 0} Hadir
+                        </span>
+                    </div>
+
+                    <div className="overflow-x-auto print:overflow-visible bg-[#F5F8FF] print:bg-white">
+                        <table className="w-full text-left text-xs text-[#3F463F] print:text-black print:text-[11px] print:border-collapse">
+                            <thead className="bg-[#E8EEFF] text-[#111C2D] text-[11px] font-bold uppercase tracking-wider border-b border-[#C5CEE3] print:bg-gray-100 print:text-black print:border-black">
+                                <tr>
+                                    <th className="py-3.5 px-4">Pegawai &amp; NIP</th>
+                                    <th className="py-3.5 px-3">Kategori</th>
+                                    <th className="py-3.5 px-3">Jam Masuk</th>
+                                    <th className="py-3.5 px-3">Jam Pulang</th>
+                                    <th className="py-3.5 px-3">Status</th>
+                                    <th className="py-3.5 px-3">Lokasi &amp; Sumber</th>
+                                    <th className="py-3.5 px-4 text-right">Bukti Kamera</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-[#F0F4F2]">
+                            <tbody className="divide-y divide-[#C5CEE3]/60 print:divide-black">
                                 {rows.length === 0 ? (
                                     <tr>
                                         <td colSpan={7} className="py-12 text-center text-xs text-slate-400">
@@ -477,19 +508,19 @@ export default function Rekap({
                         </table>
                     </div>
 
-                    <div className="mt-5 pt-4 border-t border-[#F0F4F2] flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+                    <div className="px-5 py-4 border-t border-[#C5CEE3] bg-[#E8EEFF]/50 flex flex-wrap items-center justify-between gap-2 text-xs text-[#3F463F] print:hidden">
                         <span>
-                            Menampilkan <strong className="text-slate-800">{rows.length}</strong> dari{' '}
-                            <strong className="text-slate-800">
+                            Menampilkan <strong className="text-[#111C2D]">{rows.length}</strong> dari{' '}
+                            <strong className="text-[#111C2D]">
                                 {ringkasan.total_wajib_absen ?? 0}
                             </strong>{' '}
-                            pegawai wajib presensi (Admin & Kepala Sekolah dikecualikan sesuai SOP).
+                            pegawai wajib presensi (Admin &amp; Kepala Sekolah dikecualikan).
                         </span>
-                        <span className="font-bold text-[#0E7452]">
+                        <span className="font-bold text-[#006C4A]">
                             {ringkasan.tanggal_label}
                         </span>
                     </div>
-                </div>
+                </section>
 
                 {/* Kolom TTD Kepala Sekolah (Muncul saat Print / PDF) */}
                 <div className="hidden print:block mt-8 pt-4">
@@ -524,7 +555,7 @@ export default function Rekap({
                                     Bukti Tangkapan Kamera Live
                                 </h3>
                                 <p className="text-xs text-slate-500 mt-0.5">
-                                    {selectedSelfie.nama} • NIP: {selectedSelfie.username} (
+                                    {selectedSelfie.nama} | NIP: {selectedSelfie.username} (
                                     {selectedSelfie.jabatan_label})
                                 </p>
                             </div>
@@ -570,7 +601,7 @@ export default function Rekap({
                                     SUMBER & IP PERANGKAT
                                 </span>
                                 <span className="mt-0.5 block font-mono text-slate-700">
-                                    {(selectedSelfie.sumber || 'live').toUpperCase()} •{' '}
+                                    {(selectedSelfie.sumber || 'live').toUpperCase()} |{' '}
                                     {selectedSelfie.ip_address || '-'}
                                 </span>
                             </div>

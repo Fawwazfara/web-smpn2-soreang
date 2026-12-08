@@ -138,7 +138,7 @@ export default function Login({ status, canResetPassword }) {
                     Akses Role Terintegrasi
                 </p>
                 <p className="mt-1 text-xs text-[#3F463F] leading-relaxed">
-                    Admin TU • Guru &amp; Tendik • Guru Piket • Kepala Sekolah. Akun dibuat dan dikelola oleh Admin TU.
+                    Admin TU | Guru &amp; Tendik | Guru Piket | Kepala Sekolah. Akun dibuat dan dikelola oleh Admin TU.
                 </p>
             </div>
         </GuestLayout>

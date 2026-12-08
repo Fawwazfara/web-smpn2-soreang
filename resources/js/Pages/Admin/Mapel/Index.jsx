@@ -4,6 +4,7 @@ import Modal from '@/Components/Modal';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { useMemo, useState } from 'react';
+import { AlertCircle, AlertTriangle, BadgeCheck, BookOpen, BookOpenText, CalendarDays, CheckCircle2, ChevronDown, ChevronRight, Clock, Coffee, Edit3, FilePlus2, Hourglass, Plus, Search, Trash2, X } from 'lucide-react';
 
 const KELOMPUK_OPTIONS = [
     'Kelompok A (Wajib)',
@@ -357,49 +358,27 @@ export default function Index({
                 {flash?.message && (
                     <div className="mb-4 rounded-xl bg-emerald-50 border border-emerald-200 p-4 text-sm text-emerald-800 flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                            <span className="material-symbols-outlined text-emerald-600">
-                                check_circle
-                            </span>
+                            <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
                             <span>{flash.message}</span>
                         </div>
                     </div>
                 )}
                 {pageErrors?.jam_pelajaran && (
                     <div className="mb-4 rounded-xl bg-rose-50 border border-rose-200 p-4 text-sm text-rose-800 flex items-center gap-2">
-                        <span className="material-symbols-outlined text-rose-600">
-                            error
-                        </span>
+                        <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
                         <span>{pageErrors.jam_pelajaran}</span>
                     </div>
                 )}
 
-                {/* Top Navigation & Breadcrumbs */}
+                {/* Header */}
                 <div className="flex flex-col gap-space-xs mb-space-lg">
-                    <div className="flex items-center gap-space-xs text-xs text-secondary">
-                        <span className="hover:text-primary transition-colors cursor-pointer">
-                            Admin
-                        </span>
-                        <span className="material-symbols-outlined text-[14px]">
-                            chevron_right
-                        </span>
-                        <span className="hover:text-primary transition-colors cursor-pointer">
-                            Master Data
-                        </span>
-                        <span className="material-symbols-outlined text-[14px]">
-                            chevron_right
-                        </span>
-                        <span className="text-on-surface font-semibold">
-                            Mapel & Jam Pelajaran
-                        </span>
-                    </div>
-                    <div className="flex flex-col md:flex-row md:items-end justify-between gap-space-md mt-space-xs">
+                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-space-md">
                         <div>
-                            <h1 className="text-2xl font-bold text-on-surface tracking-tight">
-                                Master Mapel & Jam Pelajaran
+                            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#111C2D] tracking-tight">
+                                Mata Pelajaran
                             </h1>
-                            <p className="text-sm text-secondary mt-1">
-                                Pengaturan kurikulum mata pelajaran dan
-                                alokasi slot jam KBM SMPN 2 Soreang.
+                            <p className="text-sm text-[#3F463F] mt-1">
+                                Pengaturan kurikulum mata pelajaran dan alokasi slot jam KBM SMPN 2 Soreang.
                             </p>
                         </div>
 
@@ -407,9 +386,7 @@ export default function Index({
                         <div className="flex items-center gap-space-sm">
                             <div className="bg-surface-container-lowest px-space-md py-space-sm rounded-xl border border-outline-variant/40 flex items-center gap-space-md shadow-sm">
                                 <div className="w-8 h-8 rounded-lg bg-primary-fixed/40 text-primary flex items-center justify-center">
-                                    <span className="material-symbols-outlined text-[18px]">
-                                        menu_book
-                                    </span>
+                                    <BookOpen className="w-4 h-4 shrink-0" />
                                 </div>
                                 <div>
                                     <div className="text-[11px] text-secondary uppercase font-semibold">
@@ -422,9 +399,7 @@ export default function Index({
                             </div>
                             <div className="bg-surface-container-lowest px-space-md py-space-sm rounded-xl border border-outline-variant/40 flex items-center gap-space-md shadow-sm">
                                 <div className="w-8 h-8 rounded-lg bg-secondary-fixed/50 text-secondary flex items-center justify-center">
-                                    <span className="material-symbols-outlined text-[18px]">
-                                        schedule
-                                    </span>
+                                    <Clock className="w-4 h-4 shrink-0" />
                                 </div>
                                 <div>
                                     <div className="text-[11px] text-secondary uppercase font-semibold">
@@ -450,9 +425,7 @@ export default function Index({
                             }`}
                             onClick={() => setActiveTab('mapel')}
                         >
-                            <span className="material-symbols-outlined text-[18px]">
-                                auto_stories
-                            </span>
+                            <BookOpenText className="w-4 h-4 shrink-0" />
                             <span>Mata Pelajaran</span>
                         </button>
                         <button
@@ -463,9 +436,7 @@ export default function Index({
                             }`}
                             onClick={() => setActiveTab('jam')}
                         >
-                            <span className="material-symbols-outlined text-[18px]">
-                                timelapse
-                            </span>
+                            <Hourglass className="w-4 h-4 shrink-0" />
                             <span>Jam Pelajaran (Slot KBM)</span>
                             <span className="px-2 py-0.5 text-[11px] font-semibold bg-surface-container-high text-secondary rounded-full">
                                 {filteredJam.length} Slot
@@ -481,9 +452,7 @@ export default function Index({
                         <div className="bg-surface-container-lowest p-space-md rounded-xl border border-outline-variant/40 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-space-md shadow-sm">
                             <div className="flex flex-col sm:flex-row flex-1 items-stretch sm:items-center gap-space-md max-w-2xl">
                                 <div className="relative flex-1 min-w-[200px]">
-                                    <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[18px]">
-                                        search
-                                    </span>
+                                    <Search className="w-4 h-4 shrink-0 absolute left-3 top-1/2 -translate-y-1/2 text-outline" />
                                     <input
                                         className="w-full h-10 pl-9 pr-space-md bg-surface-container-low border border-outline-variant/60 rounded-lg text-sm text-on-surface placeholder:text-secondary focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-[border-color,box-shadow] duration-150"
                                         placeholder="Cari kode atau nama mata pelajaran..."
@@ -519,9 +488,7 @@ export default function Index({
                                             Muatan Lokal Jawa Barat
                                         </option>
                                     </select>
-                                    <span className="material-symbols-outlined absolute right-2.5 top-1/2 -translate-y-1/2 text-outline text-[18px] pointer-events-none">
-                                        expand_more
-                                    </span>
+                                    <ChevronDown className="w-4 h-4 shrink-0 absolute right-2.5 top-1/2 -translate-y-1/2 text-outline pointer-events-none" />
                                 </div>
                             </div>
                             <div className="flex items-center gap-space-sm shrink-0">
@@ -529,9 +496,7 @@ export default function Index({
                                     className="h-10 px-space-lg bg-primary-container hover:bg-primary text-on-primary text-sm font-semibold rounded-lg flex items-center gap-space-xs transition-colors shadow-sm"
                                     onClick={openCreateMapel}
                                 >
-                                    <span className="material-symbols-outlined text-[18px]">
-                                        add
-                                    </span>
+                                    <Plus className="w-4 h-4 shrink-0" />
                                     <span>Tambah Mapel</span>
                                 </button>
                             </div>
@@ -677,9 +642,7 @@ export default function Index({
                                                                         }
                                                                         title="Ubah Data"
                                                                     >
-                                                                        <span className="material-symbols-outlined text-[18px]">
-                                                                            edit
-                                                                        </span>
+                                                                        <Edit3 className="w-4 h-4 shrink-0" />
                                                                     </button>
                                                                     <button
                                                                         className="w-8 h-8 rounded-lg flex items-center justify-center text-secondary hover:text-error hover:bg-error-container/40 transition-colors"
@@ -691,9 +654,7 @@ export default function Index({
                                                                         }
                                                                         title="Hapus Mapel"
                                                                     >
-                                                                        <span className="material-symbols-outlined text-[18px]">
-                                                                            delete
-                                                                        </span>
+                                                                        <Trash2 className="w-4 h-4 shrink-0" />
                                                                     </button>
                                                                 </div>
                                                             </td>
@@ -767,9 +728,7 @@ export default function Index({
                                     className="h-10 px-space-lg bg-surface-container-lowest border border-outline-variant/60 hover:bg-surface-container hover:border-primary-container text-primary text-sm font-semibold rounded-lg flex items-center gap-space-xs transition-colors shadow-sm"
                                     onClick={openCreateJam}
                                 >
-                                    <span className="material-symbols-outlined text-[18px]">
-                                        add_alarm
-                                    </span>
+                                    <Clock className="w-4 h-4 shrink-0" />
                                     <span>+ Tambah Jam</span>
                                 </button>
                             </div>
@@ -840,9 +799,7 @@ export default function Index({
                                                                 className="bg-surface-container-low/40"
                                                             >
                                                                 <td className="py-space-sm px-space-lg font-semibold text-secondary flex items-center gap-2">
-                                                                    <span className="material-symbols-outlined text-[16px] text-amber-600">
-                                                                        coffee
-                                                                    </span>
+                                                                    <Coffee className="w-3.5 h-3.5 shrink-0 text-amber-600" />
                                                                     <span>
                                                                         {
                                                                             row.title
@@ -918,9 +875,7 @@ export default function Index({
                                                                         onClick={() => applyJamWeek(slot)}
                                                                         title="Terapkan slot ini ke Senin–Jumat"
                                                                     >
-                                                                        <span className="material-symbols-outlined text-[15px]">
-                                                                            calendar_month
-                                                                        </span>
+                                                                        <CalendarDays className="w-3.5 h-3.5 shrink-0" />
                                                                         <span>1 Minggu</span>
                                                                     </button>
                                                                     <button
@@ -932,9 +887,7 @@ export default function Index({
                                                                         }
                                                                         title="Ubah Slot"
                                                                     >
-                                                                        <span className="material-symbols-outlined text-[18px]">
-                                                                            edit
-                                                                        </span>
+                                                                        <Edit3 className="w-4 h-4 shrink-0" />
                                                                     </button>
                                                                     <button
                                                                         className="w-8 h-8 rounded-lg flex items-center justify-center text-secondary hover:text-error hover:bg-error-container/40 transition-colors"
@@ -946,9 +899,7 @@ export default function Index({
                                                                         }
                                                                         title="Hapus Slot"
                                                                     >
-                                                                        <span className="material-symbols-outlined text-[18px]">
-                                                                            delete
-                                                                        </span>
+                                                                        <Trash2 className="w-4 h-4 shrink-0" />
                                                                     </button>
                                                                 </div>
                                                             </td>
@@ -964,9 +915,7 @@ export default function Index({
                             {/* Footer Note for Slots */}
                             <div className="py-space-sm px-space-lg bg-surface-container-low border-t border-outline-variant/40 flex items-center justify-between text-secondary text-xs">
                                 <span className="flex items-center gap-1.5">
-                                    <span className="material-symbols-outlined text-[16px] text-primary">
-                                        verified
-                                    </span>
+                                    <BadgeCheck className="w-3.5 h-3.5 shrink-0 text-primary" />
                                     Semua slot sinkron dengan Kalender
                                     Akademik SMPN 2 Soreang
                                 </span>
@@ -985,9 +934,7 @@ export default function Index({
                         <div className="px-6 py-4 border-b border-outline-variant/40 flex items-center justify-between bg-surface-container-lowest">
                             <div className="flex items-center gap-space-sm">
                                 <div className="w-7 h-7 rounded-lg bg-emerald-50 text-primary flex items-center justify-center">
-                                    <span className="material-symbols-outlined text-[18px]">
-                                        post_add
-                                    </span>
+                                    <FilePlus2 className="w-4 h-4 shrink-0" />
                                 </div>
                                 <h2 className="text-base font-semibold text-on-surface">
                                     {editingMapel
@@ -1000,9 +947,7 @@ export default function Index({
                                 onClick={closeMapelModal}
                                 type="button"
                             >
-                                <span className="material-symbols-outlined text-[20px]">
-                                    close
-                                </span>
+                                <X className="w-5 h-5 shrink-0" />
                             </button>
                         </div>
 
@@ -1092,9 +1037,7 @@ export default function Index({
                                             </option>
                                         ))}
                                     </select>
-                                    <span className="material-symbols-outlined absolute right-2.5 top-1/2 -translate-y-1/2 text-outline text-[18px] pointer-events-none">
-                                        expand_more
-                                    </span>
+                                    <ChevronDown className="w-4 h-4 shrink-0 absolute right-2.5 top-1/2 -translate-y-1/2 text-outline pointer-events-none" />
                                 </div>
                                 <InputError
                                     message={mapelForm.errors.kelompok_kurikulum}
@@ -1129,9 +1072,7 @@ export default function Index({
                         <div className="px-6 py-4 border-b border-outline-variant/40 flex items-center justify-between bg-surface-container-lowest">
                             <div className="flex items-center gap-space-sm">
                                 <div className="w-7 h-7 rounded-lg bg-emerald-50 text-primary flex items-center justify-center">
-                                    <span className="material-symbols-outlined text-[18px]">
-                                        alarm_add
-                                    </span>
+                                    <Clock className="w-4 h-4 shrink-0" />
                                 </div>
                                 <h2 className="text-base font-semibold text-on-surface">
                                     {editingJam
@@ -1144,9 +1085,7 @@ export default function Index({
                                 onClick={closeJamModal}
                                 type="button"
                             >
-                                <span className="material-symbols-outlined text-[20px]">
-                                    close
-                                </span>
+                                <X className="w-5 h-5 shrink-0" />
                             </button>
                         </div>
 
@@ -1158,9 +1097,7 @@ export default function Index({
                             {/* Overlap / General Error Alert */}
                             {(jamForm.errors.mulai || jamForm.errors.selesai) && (
                                 <div className="p-3 rounded-lg bg-error-container/40 border border-error/20 text-xs text-error flex items-start gap-2">
-                                    <span className="material-symbols-outlined text-[16px] shrink-0 mt-0.5">
-                                        error
-                                    </span>
+                                    <AlertCircle className="w-3.5 h-3.5 shrink-0 shrink-0 mt-0.5" />
                                     <div>
                                         {jamForm.errors.mulai && (
                                             <p>{jamForm.errors.mulai}</p>
@@ -1199,9 +1136,7 @@ export default function Index({
                                             </option>
                                         ))}
                                     </select>
-                                    <span className="material-symbols-outlined absolute right-2.5 top-1/2 -translate-y-1/2 text-outline text-[18px] pointer-events-none">
-                                        expand_more
-                                    </span>
+                                    <ChevronDown className="w-4 h-4 shrink-0 absolute right-2.5 top-1/2 -translate-y-1/2 text-outline pointer-events-none" />
                                 </div>
                                 <InputError
                                     message={jamForm.errors.sesi}
@@ -1235,9 +1170,7 @@ export default function Index({
                                             </option>
                                         ))}
                                     </select>
-                                    <span className="material-symbols-outlined absolute right-2.5 top-1/2 -translate-y-1/2 text-outline text-[18px] pointer-events-none">
-                                        expand_more
-                                    </span>
+                                    <ChevronDown className="w-4 h-4 shrink-0 absolute right-2.5 top-1/2 -translate-y-1/2 text-outline pointer-events-none" />
                                 </div>
                                 <InputError
                                     message={jamForm.errors.hari}
@@ -1271,9 +1204,7 @@ export default function Index({
                                             </option>
                                         ))}
                                     </select>
-                                    <span className="material-symbols-outlined absolute right-2.5 top-1/2 -translate-y-1/2 text-outline text-[18px] pointer-events-none">
-                                        expand_more
-                                    </span>
+                                    <ChevronDown className="w-4 h-4 shrink-0 absolute right-2.5 top-1/2 -translate-y-1/2 text-outline pointer-events-none" />
                                 </div>
                                 <InputError
                                     message={jamForm.errors.jenis_kegiatan}
@@ -1374,9 +1305,7 @@ export default function Index({
                                         <option value="senin-kamis">Senin – Kamis</option>
                                         <option value="seminggu">Satu Minggu (Senin – Jumat)</option>
                                     </select>
-                                    <span className="material-symbols-outlined absolute right-2.5 top-1/2 -translate-y-1/2 text-outline text-[18px] pointer-events-none">
-                                        expand_more
-                                    </span>
+                                    <ChevronDown className="w-4 h-4 shrink-0 absolute right-2.5 top-1/2 -translate-y-1/2 text-outline pointer-events-none" />
                                 </div>
                                 <InputError message={jamForm.errors.mulai || jamForm.errors.selesai || jamForm.errors.jam_pelajaran} />
                             </div>
@@ -1411,9 +1340,7 @@ export default function Index({
                     <div className="p-6 bg-surface-container-lowest rounded-xl">
                         <div className="flex items-center gap-3 text-error mb-4">
                             <div className="w-10 h-10 rounded-full bg-error-container/40 flex items-center justify-center shrink-0">
-                                <span className="material-symbols-outlined text-[24px]">
-                                    warning
-                                </span>
+                                <AlertTriangle className="w-6 h-6 shrink-0" />
                             </div>
                             <div>
                                 <h3 className="font-semibold text-base text-on-surface">

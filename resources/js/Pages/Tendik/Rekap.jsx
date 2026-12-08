@@ -5,6 +5,7 @@ import {
     Calendar,
     CalendarDays,
     CalendarRange,
+    CheckCircle2,
     ClipboardList,
     Clock,
     Download,
@@ -161,8 +162,8 @@ export default function Rekap({
         <AuthenticatedLayout>
             <Head title={`Rekap Presensi & Kegiatan Tendik (${ringkasan.periode_label || 'Harian'}) - SiSADA`} />
 
-            <div className="space-y-5 max-w-7xl mx-auto print:p-0 print:m-0 print:max-w-none print:w-full">
-                {/* 1. Forest Bento Hero Header (Hidden on Print) */}
+            <div className="space-y-5 print:p-0 print:m-0 print:w-full">
+                {/* 1. Forest Bento Emerald Header Banner (Hidden on Print) */}
                 <section className="relative overflow-hidden rounded-[26px] bg-[#143823] border border-[#002114] p-6 sm:p-7 text-white shadow-border print:hidden">
                     <div
                         className="absolute inset-0 pointer-events-none opacity-35"
@@ -184,15 +185,14 @@ export default function Rekap({
                                           : 'Rekap Mandiri Tendik'}
                                 </span>
                                 <span className="inline-flex items-center rounded-full bg-[#002114] border border-white/15 px-3 py-1 text-[11px] font-bold text-[#E8EEFF]">
-                                    {ringkasan.periode_label || 'Rekap Harian'} • {ringkasan.rentang_label}
+                                    {ringkasan.periode_label || 'Rekap Harian'} | {ringkasan.rentang_label}
                                 </span>
                             </div>
-
                             <h1 className="mt-3 text-2xl sm:text-[28px] font-extrabold tracking-tight text-white">
-                                Rekap Presensi &amp; Kegiatan Harian Tendik
+                                {canMonitorAll ? 'Rekap & Kegiatan Tendik' : 'Rekap Tendik'}
                             </h1>
                             <p className="mt-1 text-xs sm:text-sm text-[#E8EEFF]/80 max-w-2xl">
-                                Laporan terpadu kehadiran harian dan seluruh kegiatan Tenaga Kependidikan per hari, per minggu, maupun per bulan lengkap dengan lembar pengesahan Kepala Sekolah.
+                                Laporan terpadu kehadiran harian dan seluruh kegiatan Tenaga Kependidikan lengkap dengan lembar pengesahan.
                             </p>
                         </div>
 
@@ -241,7 +241,7 @@ export default function Rekap({
                                 SMP NEGERI 2 SOREANG
                             </h2>
                             <p className="text-[10px] text-gray-700 mt-0.5">
-                                Jl. Soreang No. 02, Kec. Soreang, Kab. Bandung, Jawa Barat 40911 • Telp: (022) 5891234 • Email: info@smpn2soreang.sch.id
+                                Jl. Soreang No. 02, Kec. Soreang, Kab. Bandung, Jawa Barat 40911 | Telp: (022) 5891234 | Email: info@smpn2soreang.sch.id
                             </p>
                         </div>
                         <div className="w-16 h-16 flex items-center justify-center font-bold text-xs border border-black rounded-lg">
@@ -254,7 +254,7 @@ export default function Rekap({
                             LAPORAN REKAPITULASI PRESENSI &amp; KEGIATAN TENAGA KEPENDIDIKAN
                         </h1>
                         <p className="text-xs font-semibold text-black mt-1">
-                            {ringkasan.periode_label} • Periode: {ringkasan.rentang_label}
+                            {ringkasan.periode_label} | Periode: {ringkasan.rentang_label}
                         </p>
                     </div>
 
@@ -291,8 +291,8 @@ export default function Rekap({
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
                         <div className="flex items-center gap-2">
                             <Filter className="w-4 h-4 text-[#006C4A]" />
-                            <h2 className="text-xs font-extrabold uppercase tracking-wider text-[#111C2D]">
-                                Pilih Periode &amp; Tanggal Rekap
+                            <h2 className="font-extrabold text-sm tracking-wide uppercase text-[#111C2D]">
+                                Filter Parameter Rekap
                             </h2>
                         </div>
 
@@ -442,50 +442,70 @@ export default function Rekap({
 
                 {/* 3. Summary KPI Cards */}
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 print:grid-cols-4 print:gap-2">
-                    <div className="rounded-[22px] border border-[#C5CEE3] bg-[#E8EEFF] p-4 shadow-border print:bg-white print:border-black print:rounded-lg print:p-2.5">
-                        <div className="text-[10.5px] font-bold uppercase tracking-wider text-[#3F463F] print:text-black">
-                            Presensi Tercatat
+                    <div className="rounded-[24px] border border-[#C5CEE3] bg-[#E8EEFF] p-5 flex flex-col justify-between shadow-border print:bg-white print:border-black print:rounded-lg print:p-2.5">
+                        <div className="flex items-center justify-between">
+                            <span className="text-xs font-bold uppercase tracking-wider text-[#143823] print:text-black">
+                                Presensi Tercatat
+                            </span>
+                            <div className="w-8 h-8 rounded-full bg-[#143823] text-[#82F5C1] flex items-center justify-center print:hidden">
+                                <CheckCircle2 className="w-4 h-4" />
+                            </div>
                         </div>
-                        <div className="mt-1.5 text-2xl font-extrabold text-[#111C2D] tabular-nums print:text-base print:text-black">
+                        <div className="mt-3 print:mt-1 text-2xl font-extrabold text-[#111C2D] tabular-nums print:text-base print:text-black">
                             {ringkasan.total_hari_absen ?? 0} Hari
                         </div>
-                        <p className="mt-0.5 text-[11px] text-[#006C4A] font-semibold print:text-black">
-                            {ringkasan.tepat_waktu ?? 0} tepat waktu • {ringkasan.terlambat ?? 0} terlambat
+                        <p className="mt-1 text-[11px] text-[#006C4A] font-semibold print:text-black">
+                            {ringkasan.tepat_waktu ?? 0} tepat waktu | {ringkasan.terlambat ?? 0} terlambat
                         </p>
                     </div>
 
-                    <div className="rounded-[22px] border border-[#C5CEE3] bg-[#E8EEFF] p-4 shadow-border print:bg-white print:border-black print:rounded-lg print:p-2.5">
-                        <div className="text-[10.5px] font-bold uppercase tracking-wider text-[#3F463F] print:text-black">
-                            Total Kegiatan Harian
+                    <div className="rounded-[24px] border border-[#C5CEE3] bg-[#E8EEFF] p-5 flex flex-col justify-between shadow-border print:bg-white print:border-black print:rounded-lg print:p-2.5">
+                        <div className="flex items-center justify-between">
+                            <span className="text-xs font-bold uppercase tracking-wider text-[#006C4A] print:text-black">
+                                Total Kegiatan
+                            </span>
+                            <div className="w-8 h-8 rounded-full bg-[#006C4A] text-white flex items-center justify-center print:hidden">
+                                <ClipboardList className="w-4 h-4" />
+                            </div>
                         </div>
-                        <div className="mt-1.5 text-2xl font-extrabold text-[#006C4A] tabular-nums print:text-base print:text-black">
+                        <div className="mt-3 print:mt-1 text-2xl font-extrabold text-[#111C2D] tabular-nums print:text-base print:text-black">
                             {ringkasan.total_kegiatan ?? 0} Kegiatan
                         </div>
-                        <p className="mt-0.5 text-[11px] text-[#3F463F] print:text-black">
+                        <p className="mt-1 text-[11px] text-[#3F463F] print:text-black">
                             Tersebar pada {ringkasan.total_hari_berkegiatan ?? 0} hari kerja
                         </p>
                     </div>
 
-                    <div className="rounded-[22px] border border-[#C5CEE3] bg-[#E8EEFF] p-4 shadow-border print:bg-white print:border-black print:rounded-lg print:p-2.5">
-                        <div className="text-[10.5px] font-bold uppercase tracking-wider text-[#3F463F] print:text-black">
-                            Dokumentasi Lampiran
+                    <div className="rounded-[24px] border border-[#C5CEE3] bg-[#E8EEFF] p-5 flex flex-col justify-between shadow-border print:bg-white print:border-black print:rounded-lg print:p-2.5">
+                        <div className="flex items-center justify-between">
+                            <span className="text-xs font-bold uppercase tracking-wider text-[#263147] print:text-black">
+                                Berlampiran Bukti
+                            </span>
+                            <div className="w-8 h-8 rounded-full bg-[#263147] text-white flex items-center justify-center print:hidden">
+                                <Paperclip className="w-4 h-4" />
+                            </div>
                         </div>
-                        <div className="mt-1.5 text-2xl font-extrabold text-[#111C2D] tabular-nums print:text-base print:text-black">
+                        <div className="mt-3 print:mt-1 text-2xl font-extrabold text-[#111C2D] tabular-nums print:text-base print:text-black">
                             {ringkasan.kegiatan_berlampiran ?? 0} Berkas
                         </div>
-                        <p className="mt-0.5 text-[11px] text-[#3F463F] print:text-black">
+                        <p className="mt-1 text-[11px] text-[#3F463F] print:text-black">
                             Foto &amp; dokumen bukti kegiatan
                         </p>
                     </div>
 
-                    <div className="rounded-[22px] border border-[#002114] bg-[#143823] text-white p-4 shadow-border print:bg-white print:text-black print:border-black print:rounded-lg print:p-2.5">
-                        <div className="text-[10.5px] font-bold uppercase tracking-wider text-[#82F5C1] print:text-black">
-                            Presensi Pulang
+                    <div className="rounded-[24px] border border-[#002114] bg-[#143823] text-white p-5 flex flex-col justify-between shadow-border print:bg-white print:text-black print:border-black print:rounded-lg print:p-2.5">
+                        <div className="flex items-center justify-between">
+                            <span className="text-xs font-bold uppercase tracking-wider text-[#82F5C1] print:text-black">
+                                Presensi Pulang
+                            </span>
+                            <div className="w-8 h-8 rounded-full bg-[#002114] text-[#82F5C1] flex items-center justify-center print:hidden">
+                                <Clock className="w-4 h-4" />
+                            </div>
                         </div>
-                        <div className="mt-1.5 text-2xl font-extrabold text-white tabular-nums print:text-base print:text-black">
+                        <div className="mt-3 print:mt-1 text-2xl font-extrabold text-white tabular-nums print:text-base print:text-black">
                             {ringkasan.sudah_pulang ?? 0} Hari
                         </div>
-                        <p className="mt-0.5 text-[11px] text-[#E8EEFF]/80 print:text-black">
+                        <p className="mt-1 text-[11px] text-[#E8EEFF]/80 print:text-black">
                             Periode {ringkasan.periode_label}
                         </p>
                     </div>
@@ -600,7 +620,7 @@ export default function Rekap({
                                                                 onClick={() =>
                                                                     setPreviewImage({
                                                                         title: `Selfie Presensi — ${row.user?.nama}`,
-                                                                        subtitle: `${row.tanggal_label} • Masuk ${row.absen.jam_masuk}`,
+                                                                        subtitle: `${row.tanggal_label} | Masuk ${row.absen.jam_masuk}`,
                                                                         url: row.absen.foto_url,
                                                                     })
                                                                 }
@@ -652,7 +672,7 @@ export default function Rekap({
                                                                                 onClick={() =>
                                                                                     setPreviewImage({
                                                                                         title: keg.judul,
-                                                                                        subtitle: `${row.tanggal_label} • ${keg.lampiran_nama || 'Lampiran Foto'}`,
+                                                                                        subtitle: `${row.tanggal_label} | ${keg.lampiran_nama || 'Lampiran Foto'}`,
                                                                                         url: keg.lampiran_url,
                                                                                     })
                                                                                 }

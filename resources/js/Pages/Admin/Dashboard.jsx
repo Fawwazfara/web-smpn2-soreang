@@ -80,7 +80,7 @@ export default function Dashboard({
                                     <span>Tata Usaha &amp; Operasional</span>
                                     {tahunAjaran && (
                                         <>
-                                            <span className="text-white/30">•</span>
+                                            <span className="text-white/30">|</span>
                                             <span>
                                                 TA {tahunAjaran.nama} {tahunAjaran.semester}
                                             </span>
@@ -253,7 +253,7 @@ export default function Dashboard({
                                 {totalWajibAbsen}
                             </div>
                             <p className="mt-1 text-xs text-[#3F463F]">
-                                {stats.total_guru_pengajar ?? 0} Guru • {stats.total_tendik ?? 0} Tendik • {stats.total_guru_piket ?? 0} Piket
+                                {stats.total_guru_pengajar ?? 0} Guru | {stats.total_tendik ?? 0} Tendik | {stats.total_guru_piket ?? 0} Piket
                             </p>
                         </div>
                     </Link>
@@ -301,7 +301,7 @@ export default function Dashboard({
                                 {stats.total_akun ?? 0}
                             </div>
                             <p className="mt-1 text-xs text-[#3F463F]">
-                                {stats.total_kepsek ?? 0} Kepsek •{' '}
+                                {stats.total_kepsek ?? 0} Kepsek |{' '}
                                 <span className={stats.total_nonaktif > 0 ? 'text-[#C41E1E] font-bold' : ''}>
                                     {stats.total_nonaktif ?? 0} Nonaktif
                                 </span>
@@ -566,7 +566,7 @@ export default function Dashboard({
                                                     {item.nama}
                                                 </p>
                                                 <p className="truncate text-[11px] text-[#3F463F] tabular-nums">
-                                                    {item.jabatan_label} • {item.jam_masuk}
+                                                    {item.jabatan_label} | {item.jam_masuk}
                                                 </p>
                                             </div>
                                             <span

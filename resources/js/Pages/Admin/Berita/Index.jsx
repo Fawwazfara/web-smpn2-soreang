@@ -211,10 +211,10 @@ export default function Index({ berita, filters, kategoriList, flash }) {
             header={
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                     <div>
-                        <h2 className="text-xl font-bold leading-tight text-emerald-950">
-                            Manajemen Berita
-                        </h2>
-                        <p className="text-sm text-gray-500 mt-1">
+                        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#111C2D]">
+                            Berita &amp; Warta
+                        </h1>
+                        <p className="text-sm text-[#3F463F] mt-1">
                             Kelola artikel berita dan pengumuman yang ditampilkan pada website publik sekolah.
                         </p>
                     </div>
@@ -232,8 +232,7 @@ export default function Index({ berita, filters, kategoriList, flash }) {
         >
             <Head title="Manajemen Berita - Admin" />
 
-            <div className="py-8">
-                <div className="mx-auto max-w-7xl sm:px-6 lg:px-8 space-y-6">
+            <div className="space-y-6">
                     {/* Success Flash */}
                     {flash?.message && (
                         <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-4 text-sm text-emerald-800 flex items-center justify-between">
@@ -471,7 +470,6 @@ export default function Index({ berita, filters, kategoriList, flash }) {
                             </table>
                         </div>
                     </div>
-                </div>
             </div>
 
             {/* Create & Edit Modal */}
@@ -764,9 +762,9 @@ export default function Index({ berita, filters, kategoriList, flash }) {
 
                         <div className="text-xs text-gray-500 mt-2 flex items-center gap-3">
                             <span>{formatDate(previewItem.tanggal)}</span>
-                            <span>•</span>
+                            <span>|</span>
                             <span>Penulis: {previewItem.dibuat_oleh?.nama || 'Admin'}</span>
-                            <span>•</span>
+                            <span>|</span>
                             <span className={previewItem.status === 'terbit' ? 'text-emerald-600 font-semibold' : 'text-amber-600 font-semibold'}>
                                 {previewItem.status === 'terbit' ? 'Terbit (Publik)' : 'Draf'}
                             </span>

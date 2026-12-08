@@ -152,19 +152,23 @@ export default function Index({
             <Head title="Kegiatan Harian Tendik - SiSADA" />
 
             <div className="space-y-6">
-                {/* 1. Header & Date Selector */}
+                {/* Standardized Page Header */}
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#111C2D]">
+                            Kegiatan Harian
+                        </h1>
+                        <p className="text-sm text-[#3F463F] mt-1">
+                            Unggah dan catat seluruh kegiatan pekerjaan harian beserta keterangan dan bukti dokumentasi.
+                        </p>
+                    </div>
+                </div>
+
+                {/* 1. Toolbar & Date Selector */}
                 <section className="relative overflow-hidden rounded-[26px] bg-[#143823] border border-[#002114] p-6 text-white shadow-border">
                     <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-                        <div>
-                            <div className="inline-flex items-center gap-2 rounded-full bg-[#82F5C1] px-3 py-1 text-[11px] font-extrabold text-[#002114]">
-                                Jurnal &amp; Unggah Kegiatan Harian Tendik
-                            </div>
-                            <h1 className="mt-3 text-2xl sm:text-[28px] font-extrabold tracking-tight text-white">
-                                Kegiatan Harian Tenaga Kependidikan
-                            </h1>
-                            <p className="mt-1 text-xs sm:text-sm text-[#E8EEFF]/80 max-w-2xl">
-                                Unggah dan catat seluruh kegiatan pekerjaan Anda per hari beserta informasi keterangan dan bukti dokumentasinya. Anda dapat menambahkan lebih dari 1 kegiatan di setiap harinya.
-                            </p>
+                        <div className="inline-flex items-center gap-2 rounded-full bg-[#82F5C1] px-3 py-1 text-[11px] font-extrabold text-[#002114] self-start">
+                            Jurnal &amp; Unggah Kegiatan Harian Tendik
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2">
@@ -224,7 +228,7 @@ export default function Index({
                                 <span className="inline-flex items-center gap-1.5 rounded-full bg-[#002114] border border-[#82F5C1]/40 px-3 py-1 font-bold text-[#82F5C1]">
                                     <CheckCircle2 className="w-3.5 h-3.5" />
                                     Presensi: Masuk {absenTanggalDipilih.jam_masuk}
-                                    {absenTanggalDipilih.jam_pulang ? ` • Pulang ${absenTanggalDipilih.jam_pulang}` : ''}
+                                    {absenTanggalDipilih.jam_pulang ? ` | Pulang ${absenTanggalDipilih.jam_pulang}` : ''}
                                 </span>
                             ) : (
                                 <Link
@@ -681,7 +685,7 @@ export default function Index({
                             <div>
                                 <h3 className="text-sm font-extrabold text-[#111C2D]">{previewLampiran.judul}</h3>
                                 <p className="text-xs text-[#3F463F] mt-0.5">
-                                    {previewLampiran.tanggal_label} • {previewLampiran.lampiran_nama}
+                                    {previewLampiran.tanggal_label} | {previewLampiran.lampiran_nama}
                                 </p>
                             </div>
                             <button

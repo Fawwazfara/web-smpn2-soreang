@@ -4,6 +4,9 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class ProfileTest extends TestCase
@@ -95,5 +98,60 @@ class ProfileTest extends TestCase
             ->assertRedirect('/profile');
 
         $this->assertNotNull($user->fresh());
+    }
+
+    public function test_user_can_upload_view_and_delete_profile_photo_with_optional_email(): void
+    {
+        Storage::fake('public');
+
+        $user = User::factory()->create([
+            'role' => 'guru',
+            'aktif' => true,
+        ]);
+
+        // 404 when no photo exists
+        $this->actingAs($user)
+            ->get(route('profile.photo.show', $user->id))
+            ->assertNotFound();
+
+        $file = UploadedFile::fake()->image('avatar.jpg', 300, 300);
+
+        $response = $this->actingAs($user)->patch(route('profile.update'), [
+            'nama' => 'Guru Hebat',
+            'username' => '198801012015011009',
+            'email' => '',
+            'foto_profil' => $file,
+        ]);
+
+        $response->assertSessionHasNoErrors()->assertRedirect('/profile');
+
+        $user->refresh();
+        $this->assertSame('Guru Hebat', $user->nama);
+        $this->assertSame('198801012015011009', $user->username);
+        $this->assertNull($user->email);
+        $this->assertNotNull($user->foto_profil);
+        Storage::disk('public')->assertExists($user->foto_profil);
+
+        // Shared Inertia prop contains foto_profil_url and username
+        $this->actingAs($user)->get('/profile')->assertInertia(fn (Assert $page) => $page
+            ->where('auth.user.username', '198801012015011009')
+            ->where('auth.user.foto_profil', $user->foto_profil)
+            ->where('auth.user.foto_profil_url', fn ($url) => str_contains($url, "/profile/photo/{$user->id}"))
+        );
+
+        // Serve profile photo directly without symlink
+        $this->actingAs($user)
+            ->get(route('profile.photo.show', $user->id))
+            ->assertOk();
+
+        // Delete profile photo
+        $oldPath = $user->foto_profil;
+        $this->actingAs($user)
+            ->delete(route('profile.photo.destroy'))
+            ->assertRedirect('/profile');
+
+        $user->refresh();
+        $this->assertNull($user->foto_profil);
+        Storage::disk('public')->assertMissing($oldPath);
     }
 }

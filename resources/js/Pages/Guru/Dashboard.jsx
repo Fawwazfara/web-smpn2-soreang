@@ -529,8 +529,8 @@ export default function Dashboard({
             const tepat = absenHariIni.status === 'tepat waktu';
             return {
                 badgeText: tepat
-                    ? `Hadir ${absenHariIni.jam_masuk} • Tepat Waktu`
-                    : `Hadir ${absenHariIni.jam_masuk} • Terlambat`,
+                    ? `Hadir ${absenHariIni.jam_masuk} | Tepat Waktu`
+                    : `Hadir ${absenHariIni.jam_masuk} | Terlambat`,
                 isAlert: !tepat,
                 isSuccess: tepat,
             };
@@ -617,7 +617,7 @@ export default function Dashboard({
                                 {sundaGreeting}, {user.nama}!
                             </h1>
                             <p className="mt-1 text-xs text-[#E8EEFF]/80">
-                                {jenisLabel} • NIP: {user.username} • Unit Penugasan: Wilayah Soreang
+                                {jenisLabel} | NIP: {user.username} | Unit Penugasan: Wilayah Soreang
                             </p>
                         </div>
 
@@ -654,7 +654,7 @@ export default function Dashboard({
                                 {absenHariIni
                                     ? `Tercatat pukul ${absenHariIni.jam_masuk}${
                                           absenHariIni.jam_pulang
-                                              ? ` • Pulang ${absenHariIni.jam_pulang}${absenHariIni.is_psw ? ' (PSW)' : ''}`
+                                              ? ` | Pulang ${absenHariIni.jam_pulang}${absenHariIni.is_psw ? ' (PSW)' : ''}`
                                               : ''
                                       }`
                                     : `Belum presensi (Batas tepat waktu ${batasMasuk} WIB)`}
@@ -708,7 +708,7 @@ export default function Dashboard({
                                     )}
                                 </div>
                                 <p className="text-[11px] font-medium text-[#3F463F]">
-                                    {formattedShortDate} •{' '}
+                                    {formattedShortDate} |{' '}
                                     <span className="font-bold text-[#006C4A] tabular-nums">
                                         Total: {sesiHariIni.length} Sesi Terjadwal
                                     </span>
@@ -765,7 +765,7 @@ export default function Dashboard({
                                             <div className="min-w-0">
                                                 <div className="flex flex-wrap items-center gap-2">
                                                     <span className="text-xs sm:text-[13.5px] font-bold text-slate-900">
-                                                        {sesi.mapel?.nama ?? 'Mata Pelajaran'} • Kelas {sesi.kelas?.nama ?? '-'}
+                                                        {sesi.mapel?.nama ?? 'Mata Pelajaran'} | Kelas {sesi.kelas?.nama ?? '-'}
                                                     </span>
                                                     {isReplaced ? (
                                                         <span className="inline-flex items-center gap-1.5 rounded-full bg-[#82F5C1]/30 border border-[#006C4A]/30 px-2.5 py-0.5 text-[10px] font-bold text-[#002114]">
@@ -953,7 +953,7 @@ export default function Dashboard({
                                         >
                                             <div>
                                                 <p className="text-xs font-bold text-slate-900">
-                                                    Jam ke-{sesi.jam_pelajaran?.jam_ke ?? '-'} • {sesi.mapel?.nama} (Kelas {sesi.kelas?.nama})
+                                                    Jam ke-{sesi.jam_pelajaran?.jam_ke ?? '-'} | {sesi.mapel?.nama} (Kelas {sesi.kelas?.nama})
                                                 </p>
                                                 {isReplaced ? (
                                                     <span className="text-[10.5px] font-bold text-[#0E7452]">

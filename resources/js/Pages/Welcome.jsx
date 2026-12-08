@@ -109,7 +109,7 @@ export default function Welcome({ auth, berita = [] }) {
                             </h1>
 
                             <p className="mt-5 text-sm sm:text-base text-[#E8EEFF]/85 max-w-2xl leading-relaxed">
-                                Portal resmi SMP Negeri 2 Soreang Kabupaten Bandung (Akreditasi A • NPSN 20206128) yang memadukan keunggulan akademik, literasi digital, serta transparansi presensi &amp; KBM terpadu.
+                                Portal resmi SMP Negeri 2 Soreang Kabupaten Bandung (Akreditasi A | NPSN 20206128) yang memadukan keunggulan akademik, literasi digital, serta transparansi presensi &amp; KBM terpadu.
                             </p>
 
                             <div className="mt-7 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">

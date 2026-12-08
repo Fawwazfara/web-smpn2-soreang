@@ -107,25 +107,15 @@ export default function Index({
         <AuthenticatedLayout>
             <Head title="Manajemen Jadwal Guru Piket" />
 
-            <div className="py-6 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-6">
+            <div className="space-y-6">
                 {/* Header Section */}
-                <div className="bg-[#E8EEFF] rounded-[24px] border border-[#C5CEE3] p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div>
-                        <div className="flex items-center gap-2">
-                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#82F5C1] text-[#002114]">
-                                Tahun Ajaran: {selectedTahunAjaran?.nama ?? 'Belum Ada'} ({selectedTahunAjaran?.semester ?? '-'})
-                            </span>
-                            {selectedTahunAjaran?.aktif && (
-                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-[#143823] text-white">
-                                    Aktif
-                                </span>
-                            )}
-                        </div>
-                        <h1 className="text-2xl font-bold text-[#111C2D] mt-2">
-                            Kelola Jadwal Penugasan Guru Piket
+                        <h1 className="text-2xl sm:text-3xl font-extrabold text-[#111C2D] tracking-tight">
+                            Jadwal Guru Piket
                         </h1>
                         <p className="text-sm text-[#3F463F] mt-1">
-                            Atur pembagian penugasan guru piket harian (Senin s/d Jumat) untuk siap melayani penggantian jam belajar.
+                            Atur pembagian penugasan guru piket harian (Senin s/d Jumat) untuk melayani penggantian jam belajar.
                         </p>
                     </div>
 

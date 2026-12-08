@@ -329,7 +329,7 @@ export default function Berita({ auth, berita = [], filters = {} }) {
                                 </time>
                                 {activeArticle.is_pinned && (
                                     <span className="inline-flex items-center gap-1 font-bold text-emerald-700">
-                                        • Disematkan
+                                        | Disematkan
                                     </span>
                                 )}
                             </div>

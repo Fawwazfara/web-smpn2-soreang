@@ -1,6 +1,7 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { CalendarX2, Camera, CheckCircle2, Clock, KeyRound, Lock, LockOpen } from 'lucide-react';
 
 export default function Dashboard({
     stats = {},
@@ -142,14 +143,14 @@ export default function Dashboard({
                         <div>
                             <span className="inline-flex items-center rounded-md bg-[#006C4A] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#82F5C1]">
                                 {tahunAjaran
-                                    ? `T.A. ${tahunAjaran.nama} ${tahunAjaran.semester} • PETUGAS GURU PIKET`
+                                    ? `T.A. ${tahunAjaran.nama} ${tahunAjaran.semester} | PETUGAS GURU PIKET`
                                     : 'PETUGAS GURU PIKET HARIAN'}
                             </span>
                             <h1 className="mt-2.5 text-xl sm:text-2xl font-bold tracking-tight text-white">
                                 {sundaGreeting}, {user.nama}!
                             </h1>
                             <p className="mt-1 text-xs text-[#82F5C1]">
-                                Guru Piket Bertugas • NIP: {user.username} • WhatsApp: {user.no_wa || 'Belum diatur'}
+                                Guru Piket Bertugas | NIP: {user.username} | WhatsApp: {user.no_wa || 'Belum diatur'}
                             </p>
                             <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px]">
                                 <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-bold ${
@@ -169,9 +170,7 @@ export default function Dashboard({
                         {/* Live Clock Box */}
                         <div className="flex items-center gap-3.5 rounded-xl border border-white/10 bg-white/[0.08] px-4 py-3 self-start lg:self-auto">
                             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#002114] text-[#82F5C1]">
-                                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                </svg>
+                                <Clock className="w-5 h-5 shrink-0" />
                             </div>
                             <div>
                                 <div className="flex items-baseline gap-1.5">
@@ -189,7 +188,7 @@ export default function Dashboard({
                         <div className="flex items-center gap-2">
                             <span className="inline-flex h-2.5 w-2.5 rounded-full bg-[#82F5C1]" />
                             <span>
-                                <strong className="text-white">Aturan Integritas Sesi:</strong> Sesuai PRD Bagian 2.C & 9.5, seluruh kelas & sesi KBM berstatus <strong>Terkunci (Locked)</strong>. Tombol absensi terbuka khusus sesi yang telah diklaim dengan kode unik.
+                                <strong className="text-white">Aturan Integritas Sesi:</strong> Seluruh kelas &amp; sesi KBM berstatus <strong>Terkunci (Locked)</strong>. Tombol absensi terbuka khusus sesi yang telah diklaim dengan kode unik.
                             </span>
                         </div>
                         <span className="font-bold text-[#82F5C1] shrink-0">
@@ -207,9 +206,7 @@ export default function Dashboard({
                             <div className="flex items-center justify-between gap-2">
                                 <div className="flex items-center gap-2">
                                     <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#143823] text-[#82F5C1]">
-                                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-                                            <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 5.25a3 3 0 013 3m3 0a6 6 0 01-7.029 5.912c-.563-.097-1.159.026-1.563.43L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.818" />
-                                        </svg>
+                                        <KeyRound className="w-4 h-4 shrink-0" />
                                     </div>
                                     <h2 className="text-base font-bold text-[#111C2D]">
                                         Buka Sesi Pengganti
@@ -232,7 +229,7 @@ export default function Dashboard({
                                                 Target Sesi Dipilih
                                             </span>
                                             <span className="block truncate font-bold text-[#111C2D]">
-                                                Kelas {selectedSesi.kelas?.nama ?? '-'} • Jam Ke-{selectedSesi.jam_pelajaran?.jam_ke ?? '-'} ({selectedSesi.mapel?.nama ?? '-'})
+                                                Kelas {selectedSesi.kelas?.nama ?? '-'} | Jam Ke-{selectedSesi.jam_pelajaran?.jam_ke ?? '-'} ({selectedSesi.mapel?.nama ?? '-'})
                                             </span>
                                         </div>
                                         <button
@@ -273,9 +270,7 @@ export default function Dashboard({
                                     disabled={processing}
                                     className="w-full rounded-[8px] bg-[#002114] py-3 ps-3.5 pe-4 text-xs font-semibold text-white hover:bg-[#143823] transition-[transform,background-color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96] flex items-center justify-center gap-2 shadow-border disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
-                                    <svg className="w-4 h-4 text-[#82F5C1]" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-                                        <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 10.5V6.75a4.5 4.5 0 119 0v3.75M3.75 21.75h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H3.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
-                                    </svg>
+                                    <LockOpen className="w-4 h-4 text-[#82F5C1] shrink-0" />
                                     {processing ? 'Memproses Klaim...' : 'Buka Kunci Sesi Ini'}
                                 </button>
                             </form>
@@ -302,7 +297,7 @@ export default function Dashboard({
                             {/* SOP Alur Penggantian */}
                             <div className="mt-5 pt-4 border-t border-[#C5CEE3] space-y-2 text-[11px] text-[#3F463F]">
                                 <div className="font-bold uppercase tracking-wider text-[10px] text-[#111C2D]">
-                                    ALUR PENGGANTIAN RESMI (PRD)
+                                    ALUR PENGGANTIAN RESMI
                                 </div>
                                 <div className="flex items-start gap-2">
                                     <span className="font-bold text-[#006C4A]">1.</span>
@@ -324,9 +319,7 @@ export default function Dashboard({
                             <div className="flex items-start justify-between gap-2">
                                 <div className="flex items-center gap-2.5">
                                     <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#143823] text-[#82F5C1]">
-                                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-                                            <path strokeLinecap="round" strokeLinejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z" />
-                                        </svg>
+                                        <Camera className="w-4 h-4 shrink-0" />
                                     </div>
                                     <div>
                                         <h3 className="text-sm font-bold text-[#111C2D]">
@@ -336,7 +329,7 @@ export default function Dashboard({
                                             {absenHariIni
                                                 ? `Masuk: ${absenHariIni.jam_masuk}${
                                                       absenHariIni.jam_pulang
-                                                          ? ` • Pulang: ${absenHariIni.jam_pulang}${absenHariIni.is_psw ? ' (PSW)' : ''}`
+                                                          ? ` | Pulang: ${absenHariIni.jam_pulang}${absenHariIni.is_psw ? ' (PSW)' : ''}`
                                                           : ''
                                                   }`
                                                 : `Batas tepat waktu ${aturanJam.batas_tepat_waktu || '08:30'} WIB`}
@@ -386,9 +379,7 @@ export default function Dashboard({
                             <div className="grid grid-cols-2 gap-3 text-center">
                                 <div className="bg-white rounded-[16px] p-3 border border-[#C5CEE3]">
                                     <span className="text-xs font-semibold text-[#C41E1E] flex items-center justify-center gap-1">
-                                        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                                        </svg>
+                                        <Lock className="w-3.5 h-3.5 shrink-0" />
                                         Terkunci
                                     </span>
                                     <span className="block text-2xl font-extrabold text-[#111C2D] mt-1">
@@ -397,9 +388,7 @@ export default function Dashboard({
                                 </div>
                                 <div className="bg-white rounded-[16px] p-3 border border-[#C5CEE3]">
                                     <span className="text-xs font-semibold text-[#006C4A] flex items-center justify-center gap-1">
-                                        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z" />
-                                        </svg>
+                                        <LockOpen className="w-3.5 h-3.5 shrink-0" />
                                         Terbuka
                                     </span>
                                     <span className="block text-2xl font-extrabold text-[#111C2D] mt-1">
@@ -420,9 +409,7 @@ export default function Dashboard({
                                         Daftar Sesi Pembelajaran Kelas Hari Ini
                                     </h2>
                                     <span className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-full bg-[#C41E1E]/10 px-2.5 py-0.5 text-[10px] font-bold text-[#C41E1E]">
-                                        <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                                        </svg>
+                                        <Lock className="w-3 h-3 shrink-0" />
                                         Status Terkunci
                                     </span>
                                 </div>
@@ -534,13 +521,9 @@ export default function Dashboard({
                                                         }`}
                                                     >
                                                         {unlockedCount > 0 ? (
-                                                            <svg className="w-2.5 h-2.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.4">
-                                                                <path strokeLinecap="round" strokeLinejoin="round" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z" />
-                                                            </svg>
+                                                            <LockOpen className="w-3 h-3 shrink-0" />
                                                         ) : (
-                                                            <svg className="w-2.5 h-2.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.4">
-                                                                <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                                                            </svg>
+                                                            <Lock className="w-3 h-3 shrink-0" />
                                                         )}
                                                         <span>{unlockedCount > 0 ? 'Terbuka' : 'Terkunci'}</span>
                                                     </span>
@@ -563,9 +546,7 @@ export default function Dashboard({
                         {/* List Grid Sesi Kelas */}
                         {filteredSesi.length === 0 ? (
                             <div className="rounded-[16px] border border-dashed border-[#C5CEE3] bg-white/70 p-10 text-center space-y-2">
-                                <svg className="w-10 h-10 text-[#3F463F]/50 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                                </svg>
+                                <CalendarX2 className="w-10 h-10 text-[#3F463F]/50 mx-auto" />
                                 <p className="text-sm font-semibold text-[#111C2D]">
                                     Tidak ada sesi pembelajaran yang terjadwal untuk hari ini.
                                 </p>
@@ -614,16 +595,12 @@ export default function Dashboard({
                                                     >
                                                         {isLocked ? (
                                                             <>
-                                                                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                                                                </svg>
+                                                                <Lock className="w-3.5 h-3.5 shrink-0" />
                                                                 Terkunci
                                                             </>
                                                         ) : (
                                                             <>
-                                                                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z" />
-                                                                </svg>
+                                                                <LockOpen className="w-3.5 h-3.5 shrink-0" />
                                                                 Terbuka
                                                             </>
                                                         )}
@@ -660,9 +637,7 @@ export default function Dashboard({
                                                         className="w-full rounded-[8px] bg-[#E8EEFF] border border-[#C5CEE3] hover:bg-[#CFD9F0] text-[#111C2D] py-2.5 ps-3 pe-3.5 text-xs font-semibold transition-[transform,background-color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96] flex items-center justify-center gap-2"
                                                         title="Klik untuk memasukkan kode unik 6-digit sesi ini"
                                                     >
-                                                        <svg className="w-4 h-4 text-[#C41E1E]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                                                        </svg>
+                                                        <Lock className="w-4 h-4 text-[#C41E1E] shrink-0" />
                                                         Masukkan Kode 6-Digit untuk Membuka Sesi
                                                     </button>
                                                 ) : (
@@ -670,9 +645,7 @@ export default function Dashboard({
                                                         href={route('guru.absen-sesi.show', sesi.id)}
                                                         className="w-full rounded-[8px] bg-[#006C4A] hover:bg-[#002114] text-white py-2.5 ps-3 pe-3.5 text-xs font-bold transition-[transform,background-color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96] flex items-center justify-center gap-2 shadow-border"
                                                     >
-                                                        <svg className="w-4 h-4 text-[#82F5C1]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                                        </svg>
+                                                        <CheckCircle2 className="w-4 h-4 text-[#82F5C1] shrink-0" />
                                                         Mulai Absen Siswa
                                                     </Link>
                                                 )}

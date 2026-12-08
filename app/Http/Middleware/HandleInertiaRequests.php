@@ -34,7 +34,14 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'auth' => [
-                'user' => $request->user(),
+                'user' => fn () => $request->user() ? [
+                    ...$request->user()->toArray(),
+                    'username' => $request->user()->username,
+                    'foto_profil' => $request->user()->foto_profil,
+                    'foto_profil_url' => $request->user()->foto_profil
+                        ? route('profile.photo.show', $request->user()->id).'?v='.md5((string) $request->user()->foto_profil)
+                        : null,
+                ] : null,
             ],
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),

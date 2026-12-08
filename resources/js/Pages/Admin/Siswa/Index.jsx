@@ -1,6 +1,7 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import React, { useMemo, useRef, useState } from 'react';
+import { BadgeCheck, Camera, Check, CheckCircle2, ChevronDown, CreditCard, Download, Edit3, Eye, FileUp, IdCard, Info, Lightbulb, MessageCircle, MessageSquareCheck, PieChart, Printer, RefreshCw, Search, Send, ToggleLeft, ToggleRight, Trash2, TrendingUp, User, UserPlus, Users, UserX, X, Zap } from 'lucide-react';
 
 export default function Index({
     auth,
@@ -321,41 +322,42 @@ export default function Index({
         <AuthenticatedLayout>
             <Head title="Master Data Siswa - SMPN 2 Soreang" />
 
-            <div className="max-w-7xl mx-auto flex flex-col w-full gap-6">
+            <div className="flex flex-col w-full gap-6">
                         {/* Header Section with Title & CTAs */}
                         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                            <div className="flex flex-col sm:flex-row sm:items-center gap-3.5 flex-wrap">
-                                <div>
-                                    <div className="flex items-center gap-2.5 flex-wrap">
-                                        <h1 className="text-[28px] text-[#0F172A] font-bold tracking-tight">Master Data Siswa</h1>
-                                        {tahunAjaranAktif && (
-                                            <span className="inline-flex items-center gap-1.5 bg-[#E8F5E9] text-[#002210] text-[11px] uppercase font-bold px-3 py-1 rounded-full border border-[#006c4a]/20 shadow-sm">
-                                                TA {tahunAjaranAktif.nama} {tahunAjaranAktif.semester}
-                                            </span>
-                                        )}
-                                    </div>
+                            <div>
+                                <div className="flex items-center gap-2.5 flex-wrap">
+                                    <h1 className="text-2xl sm:text-3xl font-extrabold text-[#111C2D] tracking-tight">Data Siswa</h1>
+                                    {tahunAjaranAktif && (
+                                        <span className="inline-flex items-center gap-1.5 bg-[#E8F5E9] text-[#002210] text-[11px] uppercase font-bold px-3 py-1 rounded-full border border-[#006c4a]/20 shadow-sm">
+                                            TA {tahunAjaranAktif.nama} {tahunAjaranAktif.semester}
+                                        </span>
+                                    )}
                                 </div>
+                                <p className="text-sm text-[#3F463F] mt-1">
+                                    Kelola data induk siswa, kelas rombel, dan kontak WhatsApp orang tua/wali.
+                                </p>
                             </div>
                             <div className="flex items-center gap-2.5 flex-wrap">
                                 <button
                                     onClick={handleExport}
                                     className="flex items-center gap-2 ps-3 pe-3.5 py-2 rounded-lg bg-[#E8EEFF] hover:bg-[#F5F8FF] text-[#111C2D] font-semibold text-[14px] shadow-border border border-[#C5CEE3] transition-[transform,background-color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96] cursor-pointer"
                                 >
-                                    <span className="material-symbols-outlined text-[18px] text-[#3F463F]">download</span>
+                                    <Download className="w-4 h-4 shrink-0 text-[#3F463F]" />
                                     <span>Export (.xlsx)</span>
                                 </button>
                                 <button
                                     onClick={openImportModal}
                                     className="flex items-center gap-2 ps-3.5 pe-4 py-2 rounded-lg bg-[#82F5C1] hover:bg-[#9df4c9] text-[#002114] font-semibold text-[14px] shadow-border border border-[#006c4a]/20 transition-[transform,background-color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96] cursor-pointer"
                                 >
-                                    <span className="material-symbols-outlined text-[18px]">upload_file</span>
+                                    <FileUp className="w-4 h-4 shrink-0" />
                                     <span>Import Excel</span>
                                 </button>
                                 <button
                                     onClick={openCreateModal}
                                     className="flex items-center gap-2 ps-3.5 pe-4 py-2 rounded-lg bg-[#002114] hover:bg-[#143823] text-white font-semibold text-[14px] shadow-border transition-[transform,background-color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96] cursor-pointer"
                                 >
-                                    <span className="material-symbols-outlined text-[18px]">person_add</span>
+                                    <UserPlus className="w-4 h-4 shrink-0" />
                                     <span>+ Tambah Siswa</span>
                                 </button>
                             </div>
@@ -373,7 +375,7 @@ export default function Index({
                                         onClick={() => setImportBanner(null)}
                                         className="text-[#78350F] hover:text-[#111C2D] p-1 rounded-lg hover:bg-[#F59E0B]/20 cursor-pointer"
                                     >
-                                        <span className="material-symbols-outlined text-[18px]">close</span>
+                                        <X className="w-4 h-4 shrink-0" />
                                     </button>
                                 </div>
                                 <ul className="list-disc pl-5 text-[12px] text-[#78350F] space-y-0.5 max-h-36 overflow-y-auto">
@@ -399,11 +401,11 @@ export default function Index({
                                         </div>
                                     </div>
                                     <div className="w-9 h-9 md:w-10 md:h-10 rounded-xl bg-[#143823] text-[#82F5C1] flex items-center justify-center">
-                                        <span className="material-symbols-outlined text-[20px] md:text-[22px]">groups</span>
+                                        <Users className="w-5 h-5 shrink-0 md:" />
                                     </div>
                                 </div>
                                 <div className="mt-3 md:mt-4 pt-2 md:pt-3 flex items-center gap-1.5 md:gap-2 bg-[#F5F8FF] -mx-4 md:-mx-5 -mb-4 md:-mb-5 px-4 md:px-5 py-2 md:py-2.5 border-t border-[#C5CEE3]">
-                                    <span className="material-symbols-outlined text-[#006C4A] text-[14px] md:text-[16px]">verified</span>
+                                    <BadgeCheck className="w-3.5 h-3.5 shrink-0 text-[#006C4A] md:" />
                                     <span className="text-[12px] text-[#006C4A] font-semibold truncate">100% Terverifikasi Dapodik</span>
                                 </div>
                             </div>
@@ -421,11 +423,11 @@ export default function Index({
                                         </div>
                                     </div>
                                     <div className="w-9 h-9 md:w-10 md:h-10 rounded-xl bg-[#82F5C1]/60 text-[#002114] flex items-center justify-center">
-                                        <span className="material-symbols-outlined text-[20px] md:text-[22px]">check_circle</span>
+                                        <CheckCircle2 className="w-5 h-5 shrink-0 md:" />
                                     </div>
                                 </div>
                                 <div className="mt-3 md:mt-4 pt-2 md:pt-3 flex items-center gap-1.5 md:gap-2 bg-[#F5F8FF] -mx-4 md:-mx-5 -mb-4 md:-mb-5 px-4 md:px-5 py-2 md:py-2.5 border-t border-[#C5CEE3]">
-                                    <span className="material-symbols-outlined text-[#006C4A] text-[14px] md:text-[16px]">trending_up</span>
+                                    <TrendingUp className="w-3.5 h-3.5 shrink-0 text-[#006C4A] md:" />
                                     <span className="text-[12px] text-[#006C4A] font-semibold truncate">Partisipasi KBM Aktif</span>
                                 </div>
                             </div>
@@ -443,11 +445,11 @@ export default function Index({
                                         </div>
                                     </div>
                                     <div className="w-9 h-9 md:w-10 md:h-10 rounded-xl bg-[#C41E1E]/15 text-[#C41E1E] flex items-center justify-center">
-                                        <span className="material-symbols-outlined text-[20px] md:text-[22px]">person_off</span>
+                                        <UserX className="w-5 h-5 shrink-0 md:" />
                                     </div>
                                 </div>
                                 <div className="mt-3 md:mt-4 pt-2 md:pt-3 flex items-center gap-1.5 md:gap-2 bg-[#F5F8FF] -mx-4 md:-mx-5 -mb-4 md:-mb-5 px-4 md:px-5 py-2 md:py-2.5 border-t border-[#C5CEE3]">
-                                    <span className="material-symbols-outlined text-[#3F463F] text-[14px] md:text-[16px]">info</span>
+                                    <Info className="w-3.5 h-3.5 shrink-0 text-[#3F463F] md:" />
                                     <span className="text-[12px] text-[#3F463F] truncate">Mutasi / Lulus</span>
                                 </div>
                             </div>
@@ -465,11 +467,11 @@ export default function Index({
                                         </div>
                                     </div>
                                     <div className="w-9 h-9 md:w-10 md:h-10 rounded-xl bg-[#006C4A] text-white flex items-center justify-center">
-                                        <span className="material-symbols-outlined text-[20px] md:text-[22px]">mark_chat_read</span>
+                                        <MessageSquareCheck className="w-5 h-5 shrink-0 md:" />
                                     </div>
                                 </div>
                                 <div className="mt-3 md:mt-4 pt-2 md:pt-3 flex items-center gap-1.5 md:gap-2 bg-[#F5F8FF] -mx-4 md:-mx-5 -mb-4 md:-mb-5 px-4 md:px-5 py-2 md:py-2.5 border-t border-[#C5CEE3]">
-                                    <span className="material-symbols-outlined text-[#006C4A] text-[14px] md:text-[16px]">bolt</span>
+                                    <Zap className="w-3.5 h-3.5 shrink-0 text-[#006C4A] md:" />
                                     <span className="text-[12px] text-[#006C4A] font-semibold truncate">WhatsApp Siap</span>
                                 </div>
                             </div>
@@ -480,9 +482,7 @@ export default function Index({
                             <div className="flex flex-1 items-center gap-3 flex-wrap sm:flex-nowrap">
                                 {/* Search Input */}
                                 <div className="relative flex-1 min-w-[200px]">
-                                    <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-[#3F463F] text-[18px]">
-                                        search
-                                    </span>
+                                    <Search className="w-4 h-4 shrink-0 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#3F463F]" />
                                     <input
                                         type="text"
                                         value={search}
@@ -512,16 +512,14 @@ export default function Index({
                                             </option>
                                         ))}
                                     </select>
-                                    <span className="material-symbols-outlined pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#3F463F] text-[18px]">
-                                        expand_more
-                                    </span>
+                                    <ChevronDown className="w-4 h-4 shrink-0 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#3F463F]" />
                                 </div>
                             </div>
 
                             {/* Badge Total Counter & Sync Action */}
                             <div className="flex items-center gap-3 self-end md:self-auto">
                                 <div className="bg-[#82F5C1]/50 text-[#002114] font-bold text-[13px] px-3 py-1.5 rounded-lg flex items-center gap-2 border border-[#006C4A]/20 tabular-nums">
-                                    <span className="material-symbols-outlined text-[16px]">pie_chart</span>
+                                    <PieChart className="w-3.5 h-3.5 shrink-0" />
                                     <span>Total: {studentData.total ?? studentList.length} Siswa</span>
                                 </div>
                                 <button
@@ -529,13 +527,7 @@ export default function Index({
                                     className="p-2 rounded-lg bg-[#F5F8FF] border border-[#C5CEE3] hover:bg-white text-[#111C2D] transition-[transform,background-color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96] flex items-center justify-center cursor-pointer"
                                     title="Sinkron Ulang Data"
                                 >
-                                    <span
-                                        className={`material-symbols-outlined text-[20px] transition-transform duration-500 ${
-                                            isSyncRotating ? 'rotate-180' : ''
-                                        }`}
-                                    >
-                                        sync
-                                    </span>
+                                    <RefreshCw className={`w-5 h-5 shrink-0 transition-transform duration-500 ${isSyncRotating ? 'rotate-180' : ''}`} />
                                 </button>
                             </div>
                         </div>
@@ -574,7 +566,7 @@ export default function Index({
                                                                     className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-pink-100 text-pink-700 font-semibold text-[14px]"
                                                                     title="Perempuan"
                                                                 >
-                                                                    <span className="material-symbols-outlined text-[14px]">female</span>
+                                                                    <User className="w-3.5 h-3.5 shrink-0" />
                                                                     <span>P</span>
                                                                 </span>
                                                             ) : gender === 'L' ? (
@@ -582,7 +574,7 @@ export default function Index({
                                                                     className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#eaedff] text-[#002210] font-semibold text-[14px]"
                                                                     title="Laki-laki"
                                                                 >
-                                                                    <span className="material-symbols-outlined text-[14px]">male</span>
+                                                                    <User className="w-3.5 h-3.5 shrink-0" />
                                                                     <span>L</span>
                                                                 </span>
                                                             ) : (
@@ -619,7 +611,7 @@ export default function Index({
                                                                     className="inline-flex items-center gap-1 ps-2.5 pe-3 py-1.5 rounded-lg bg-[#E8EEFF] hover:bg-[#82F5C1]/35 text-[#002114] border border-[#C5CEE3] font-semibold text-[14px] transition-[transform,background-color] duration-150 ease-out shadow-border motion-safe:enabled:active:scale-[0.96] cursor-pointer"
                                                                     title="Lihat Detail Siswa"
                                                                 >
-                                                                    <span className="material-symbols-outlined text-[16px] text-[#006c4a]">visibility</span>
+                                                                    <Eye className="w-3.5 h-3.5 shrink-0 text-[#006c4a]" />
                                                                     <span>Detail</span>
                                                                 </button>
                                                                 <button
@@ -627,7 +619,7 @@ export default function Index({
                                                                     className="p-1.5 rounded-lg hover:bg-[#f1f5f9] text-[#64748B] hover:text-[#002210] transition-colors cursor-pointer"
                                                                     title="Ubah Data"
                                                                 >
-                                                                    <span className="material-symbols-outlined text-[18px]">edit</span>
+                                                                    <Edit3 className="w-4 h-4 shrink-0" />
                                                                 </button>
                                                                 <button
                                                                     onClick={() => handleToggleStatus(item)}
@@ -638,9 +630,11 @@ export default function Index({
                                                                     }`}
                                                                     title={item.aktif ? 'Nonaktifkan Siswa' : 'Aktifkan Siswa'}
                                                                 >
-                                                                    <span className="material-symbols-outlined text-[18px]">
-                                                                        {item.aktif ? 'toggle_on' : 'toggle_off'}
-                                                                    </span>
+                                                                    {item.aktif ? (
+                                                                        <ToggleRight className="w-4 h-4 shrink-0" />
+                                                                    ) : (
+                                                                        <ToggleLeft className="w-4 h-4 shrink-0" />
+                                                                    )}
                                                                 </button>
                                                                 <button
                                                                     onClick={() => {
@@ -650,7 +644,7 @@ export default function Index({
                                                                     className="p-1.5 rounded-lg hover:bg-[#ffdad6] text-[#64748B] hover:text-[#ba1a1a] transition-colors cursor-pointer"
                                                                     title="Hapus Data Siswa"
                                                                 >
-                                                                    <span className="material-symbols-outlined text-[18px]">delete</span>
+                                                                    <Trash2 className="w-4 h-4 shrink-0" />
                                                                 </button>
                                                             </div>
                                                         </td>
@@ -660,7 +654,7 @@ export default function Index({
                                         ) : (
                                             <tr>
                                                 <td colSpan="7" className="py-16 text-center text-[#64748B]">
-                                                    <span className="material-symbols-outlined text-[48px] text-[#C5CEE3] block mb-2">group_off</span>
+                                                    <Users className="w-12 h-12 shrink-0 text-[#C5CEE3] block mb-2" />
                                                     <p className="text-[15px] font-medium text-[#0F172A]">Tidak ada data siswa</p>
                                                     <p className="text-[13px] text-[#64748B] mt-1">
                                                         {search || selectedKelas
@@ -726,12 +720,12 @@ export default function Index({
                         <div className="px-6 py-4 bg-[#002210] text-white flex items-center justify-between">
                             <div className="flex items-center gap-3">
                                 <div className="w-10 h-10 rounded-xl bg-[#143823] text-[#9df4c9] flex items-center justify-center">
-                                    <span className="material-symbols-outlined text-[24px]">badge</span>
+                                    <IdCard className="w-6 h-6 shrink-0" />
                                 </div>
                                 <div>
                                     <h3 className="text-[20px] text-white leading-tight font-bold">Biodata Lengkap Siswa</h3>
                                     <p className="text-[11px] uppercase text-[#a8d0b2] tracking-wider font-semibold">
-                                        Arsip Resmi Induk Dapodik • SMPN 2 Soreang
+                                        Arsip Resmi Induk Dapodik | SMPN 2 Soreang
                                     </p>
                                 </div>
                             </div>
@@ -741,7 +735,7 @@ export default function Index({
                                 className="p-1.5 rounded-lg hover:bg-[#143823] text-[#a8d0b2] hover:text-white transition-colors cursor-pointer"
                                 title="Tutup"
                             >
-                                <span className="material-symbols-outlined text-[22px]">close</span>
+                                <X className="w-5 h-5 shrink-0" />
                             </button>
                         </div>
 
@@ -781,7 +775,7 @@ export default function Index({
 
                                     <div className="flex flex-wrap items-center justify-center sm:justify-start gap-3 text-[13px] text-[#3F463F] mt-1">
                                         <span className="flex items-center gap-1 font-medium text-[#111C2D]">
-                                            <span className="material-symbols-outlined text-[16px] text-[#006C4A]">credit_card</span>
+                                            <CreditCard className="w-3.5 h-3.5 shrink-0 text-[#006C4A]" />
                                             NIS: <span className="font-bold font-mono text-[#002114]">{selectedSiswa.nis}</span>
                                         </span>
                                     </div>
@@ -798,12 +792,12 @@ export default function Index({
                                         <span className="px-2.5 py-1 rounded-md bg-white border border-[#C5CEE3] text-[#3F463F] text-[13px] flex items-center gap-1">
                                             {getGender(selectedSiswa) === 'P' ? (
                                                 <>
-                                                    <span className="material-symbols-outlined text-[16px] text-pink-600">female</span>
+                                                    <User className="w-3.5 h-3.5 shrink-0 text-pink-600" />
                                                     <span>Perempuan (P)</span>
                                                 </>
                                             ) : getGender(selectedSiswa) === 'L' ? (
                                                 <>
-                                                    <span className="material-symbols-outlined text-[16px] text-[#002114]">male</span>
+                                                    <User className="w-3.5 h-3.5 shrink-0 text-[#002114]" />
                                                     <span>Laki-laki (L)</span>
                                                 </>
                                             ) : (
@@ -837,7 +831,7 @@ export default function Index({
                                 </span>
                                 <div className="flex items-center justify-between flex-wrap gap-2">
                                     <div className="flex items-center gap-2">
-                                        <span className="material-symbols-outlined text-[18px] text-[#006C4A]">chat</span>
+                                        <MessageCircle className="w-4 h-4 shrink-0 text-[#006C4A]" />
                                         <span className="text-[16px] text-[#111C2D] font-semibold font-mono">
                                             {selectedSiswa.no_hp_ortu || 'Belum diisi'}
                                         </span>
@@ -849,7 +843,7 @@ export default function Index({
                                             rel="noopener noreferrer"
                                             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#82F5C1]/45 text-[#002114] hover:bg-[#82F5C1] font-semibold text-[13px] transition-colors cursor-pointer"
                                         >
-                                            <span className="material-symbols-outlined text-[16px]">send</span>
+                                            <Send className="w-3.5 h-3.5 shrink-0" />
                                             <span>Kirim WhatsApp</span>
                                         </a>
                                     )}
@@ -863,7 +857,7 @@ export default function Index({
                                 onClick={() => window.print()}
                                 className="flex items-center gap-2 px-4 py-2 rounded-lg bg-white hover:bg-[#f1f5f9] text-[#0F172A] font-semibold text-[14px] border border-[#E2E8F0] transition-colors shadow-sm cursor-pointer"
                             >
-                                <span className="material-symbols-outlined text-[18px] text-[#64748B]">print</span>
+                                <Printer className="w-4 h-4 shrink-0 text-[#64748B]" />
                                 <span>Cetak Biodata</span>
                             </button>
                             <button
@@ -903,7 +897,7 @@ export default function Index({
                                 onClick={() => setIsFormModalOpen(false)}
                                 className="p-1 rounded-full hover:bg-[#e2e8f0] text-[#64748B] hover:text-[#0F172A] transition-colors cursor-pointer"
                             >
-                                <span className="material-symbols-outlined text-[20px]">close</span>
+                                <X className="w-5 h-5 shrink-0" />
                             </button>
                         </div>
 
@@ -925,9 +919,7 @@ export default function Index({
                                         placeholder="Contoh: 24250801"
                                         className="w-full bg-[#f8fafc] border border-[#E2E8F0] px-3.5 py-2.5 rounded-lg text-[13px] text-[#111c2d] placeholder:text-[#64748B] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#006c4a] transition-[border-color,background-color,box-shadow] duration-150"
                                     />
-                                    <span className="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-[#64748B] text-[18px]">
-                                        badge
-                                    </span>
+                                    <IdCard className="w-4 h-4 shrink-0 absolute right-3 top-1/2 -translate-y-1/2 text-[#64748B]" />
                                 </div>
                                 {errors.nis ? (
                                     <span className="text-[11px] text-[#ba1a1a]">{errors.nis}</span>
@@ -951,9 +943,7 @@ export default function Index({
                                         placeholder="Masukkan nama lengkap siswa..."
                                         className="w-full bg-[#f8fafc] border border-[#E2E8F0] px-3.5 py-2.5 rounded-lg text-[13px] text-[#111c2d] placeholder:text-[#64748B] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#006c4a] transition-[border-color,background-color,box-shadow] duration-150"
                                     />
-                                    <span className="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-[#64748B] text-[18px]">
-                                        person
-                                    </span>
+                                    <User className="w-4 h-4 shrink-0 absolute right-3 top-1/2 -translate-y-1/2 text-[#64748B]" />
                                 </div>
                                 {errors.nama && <span className="text-[11px] text-[#ba1a1a]">{errors.nama}</span>}
                             </div>
@@ -973,9 +963,7 @@ export default function Index({
                                         <option value="L">Laki-laki (L)</option>
                                         <option value="P">Perempuan (P)</option>
                                     </select>
-                                    <span className="material-symbols-outlined pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#3F463F] text-[18px]">
-                                        expand_more
-                                    </span>
+                                    <ChevronDown className="w-4 h-4 shrink-0 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#3F463F]" />
                                 </div>
                                 {errors.jenis_kelamin && <span className="text-[11px] text-[#C41E1E]">{errors.jenis_kelamin}</span>}
                             </div>
@@ -1000,9 +988,7 @@ export default function Index({
                                             </option>
                                         ))}
                                     </select>
-                                    <span className="material-symbols-outlined pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#64748B] text-[18px]">
-                                        expand_more
-                                    </span>
+                                    <ChevronDown className="w-4 h-4 shrink-0 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#64748B]" />
                                 </div>
                                 {errors.kelas_id && <span className="text-[11px] text-[#ba1a1a]">{errors.kelas_id}</span>}
                             </div>
@@ -1026,9 +1012,7 @@ export default function Index({
                                             placeholder="8xxxxxxxxxx"
                                             className="w-full bg-[#f8fafc] border border-[#E2E8F0] px-3.5 py-2.5 rounded-lg text-[13px] text-[#111c2d] placeholder:text-[#64748B] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#006c4a] transition-[border-color,background-color,box-shadow] duration-150"
                                         />
-                                        <span className="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-[#006c4a] text-[18px]">
-                                            chat
-                                        </span>
+                                        <MessageCircle className="w-4 h-4 shrink-0 absolute right-3 top-1/2 -translate-y-1/2 text-[#006c4a]" />
                                     </div>
                                 </div>
                                 {errors.no_hp_ortu ? (
@@ -1052,7 +1036,7 @@ export default function Index({
                                         />
                                     ) : (
                                         <div className="w-14 h-16 rounded-xl bg-[#F5F8FF] border border-dashed border-[#C5CEE3] flex items-center justify-center text-[#3F463F] shrink-0">
-                                            <span className="material-symbols-outlined text-[22px]">photo_camera</span>
+                                            <Camera className="w-5 h-5 shrink-0" />
                                         </div>
                                     )}
                                     <div className="flex-1 flex flex-col gap-1.5 min-w-0">
@@ -1138,7 +1122,7 @@ export default function Index({
                     >
                         <div className="flex items-center gap-3">
                             <div className="w-10 h-10 rounded-xl bg-[#ffdad6] flex items-center justify-center flex-shrink-0">
-                                <span className="material-symbols-outlined text-[22px] text-[#ba1a1a]">delete</span>
+                                <Trash2 className="w-5 h-5 shrink-0 text-[#ba1a1a]" />
                             </div>
                             <div>
                                 <h3 className="text-[16px] text-[#0F172A] font-bold">Hapus Data Siswa?</h3>
@@ -1194,7 +1178,7 @@ export default function Index({
                                 onClick={() => setIsImportModalOpen(false)}
                                 className="p-1.5 rounded-full hover:bg-[#CFD9F0] text-[#3F463F] hover:text-[#111C2D] transition-colors cursor-pointer"
                             >
-                                <span className="material-symbols-outlined text-[20px]">close</span>
+                                <X className="w-5 h-5 shrink-0" />
                             </button>
                         </div>
 
@@ -1219,9 +1203,7 @@ export default function Index({
                                             </option>
                                         ))}
                                     </select>
-                                    <span className="material-symbols-outlined pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#3F463F] text-[18px]">
-                                        expand_more
-                                    </span>
+                                    <ChevronDown className="w-4 h-4 shrink-0 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#3F463F]" />
                                 </div>
                             </div>
 
@@ -1237,7 +1219,7 @@ export default function Index({
                                         download
                                         className="inline-flex items-center gap-1 text-[12px] font-bold text-[#006C4A] hover:text-[#143823] underline"
                                     >
-                                        <span className="material-symbols-outlined text-[15px]">download</span>
+                                        <Download className="w-3.5 h-3.5 shrink-0" />
                                         <span>Download Template (.xlsx)</span>
                                     </a>
                                 </div>
@@ -1259,7 +1241,7 @@ export default function Index({
                             {/* Template Info */}
                             <div className="bg-[#F5F8FF] border border-[#C5CEE3] p-3.5 rounded-2xl flex flex-col gap-2">
                                 <div className="flex items-center gap-2 text-[#143823]">
-                                    <span className="material-symbols-outlined text-[18px] text-[#006C4A]">lightbulb</span>
+                                    <Lightbulb className="w-4 h-4 shrink-0 text-[#006C4A]" />
                                     <span className="text-[13px] font-bold">Contoh Susunan Kolom Template:</span>
                                 </div>
                                 <div className="overflow-x-auto rounded-lg border border-[#C5CEE3]">
@@ -1334,7 +1316,7 @@ export default function Index({
                     className="fixed bottom-6 right-6 z-50 bg-[#F5F8FF] p-4 rounded-2xl shadow-lg flex items-center gap-3 border border-[#C5CEE3]"
                 >
                     <div className="w-8 h-8 rounded-full bg-[#82F5C1]/50 text-[#002114] flex items-center justify-center flex-shrink-0">
-                        <span className="material-symbols-outlined text-[18px]">check</span>
+                        <Check className="w-4 h-4 shrink-0" />
                     </div>
                     <div>
                         <h4 className="text-[14px] font-bold text-[#111C2D]">{toast.title}</h4>

@@ -174,7 +174,7 @@ export default function RekapAbsensiSiswaView({
         <AuthenticatedLayout>
             <Head title={`Rekap Absensi Siswa - ${selectedKelas?.nama ?? 'Semua Kelas'}`} />
 
-            <div className="space-y-5 max-w-7xl mx-auto print:p-0 print:m-0 print:max-w-none print:w-full">
+            <div className="space-y-5 print:p-0 print:m-0 print:w-full">
                 {/* Forest Bento Page Header (Hidden on Print) */}
                 <section className="relative overflow-hidden rounded-[26px] bg-[#143823] border border-[#002114] p-6 sm:p-7 text-white shadow-border print:hidden">
                     <div
@@ -194,12 +194,12 @@ export default function RekapAbsensiSiswaView({
                                 </span>
                                 {selectedKelas && (
                                     <span className="inline-flex items-center rounded-full bg-[#002114] border border-white/15 px-3 py-1 text-[11px] font-bold text-[#E8EEFF]">
-                                        Kelas {selectedKelas.nama} • Tingkat {selectedKelas.tingkat}
+                                        Kelas {selectedKelas.nama} | Tingkat {selectedKelas.tingkat}
                                     </span>
                                 )}
                             </div>
                             <h1 className="mt-3 text-2xl sm:text-[28px] font-extrabold tracking-tight text-white">
-                                Rekap Absensi Siswa per Kelas
+                                Rekap Presensi Siswa
                             </h1>
                             <p className="mt-1 text-xs sm:text-sm text-[#E8EEFF]/80 max-w-2xl">
                                 Akumulasi kehadiran Hadir, Sakit, Izin, dan Alfa peserta didik berdasarkan rentang tanggal aktif.
@@ -236,7 +236,7 @@ export default function RekapAbsensiSiswaView({
                                 SMP NEGERI 2 SOREANG
                             </h2>
                             <p className="text-[10px] text-gray-700 mt-0.5">
-                                Jl. Soreang No. 02, Kec. Soreang, Kab. Bandung, Jawa Barat 40911 • Telp: (022) 5891234 • Email: info@smpn2soreang.sch.id
+                                Jl. Soreang No. 02, Kec. Soreang, Kab. Bandung, Jawa Barat 40911 | Telp: (022) 5891234 | Email: info@smpn2soreang.sch.id
                             </p>
                         </div>
                         <div className="w-16 h-16 flex items-center justify-center font-bold text-xs border border-black rounded-lg">

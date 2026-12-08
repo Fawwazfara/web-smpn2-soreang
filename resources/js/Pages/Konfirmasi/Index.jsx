@@ -169,7 +169,7 @@ export default function Index({
                                 </div>
                                 <div>
                                     <span className="text-[#3F463F]/75 block text-[11px]">NIS &amp; Kelas:</span>
-                                    <span className="font-semibold text-[#111C2D]">{dataSiswa.nis} • Kelas {dataSiswa.kelas}</span>
+                                    <span className="font-semibold text-[#111C2D]">{dataSiswa.nis} | Kelas {dataSiswa.kelas}</span>
                                 </div>
                                 <div>
                                     <span className="text-[#3F463F]/75 block text-[11px]">Tanggal Presensi:</span>
@@ -231,7 +231,7 @@ export default function Index({
                                 </div>
                                 <div>
                                     <span className="text-[#3F463F]/75 block text-[11px]">NIS &amp; Kelas:</span>
-                                    <span className="font-semibold text-[#111C2D]">{dataSiswa.nis} • Kelas {dataSiswa.kelas}</span>
+                                    <span className="font-semibold text-[#111C2D]">{dataSiswa.nis} | Kelas {dataSiswa.kelas}</span>
                                 </div>
                                 <div>
                                     <span className="text-[#3F463F]/75 block text-[11px]">Tanggal Presensi:</span>
@@ -331,7 +331,7 @@ export default function Index({
                             <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2 text-[#3F463F]">
                                 <div>
                                     <span className="text-[#3F463F]/75 text-[11px] block">NIS &amp; Rombel:</span>
-                                    <span className="font-semibold text-[#111C2D]">{dataSiswa.nis} • Kelas {dataSiswa.kelas}</span>
+                                    <span className="font-semibold text-[#111C2D]">{dataSiswa.nis} | Kelas {dataSiswa.kelas}</span>
                                 </div>
                                 <div>
                                     <span className="text-[#3F463F]/75 text-[11px] block">Hari &amp; Tanggal:</span>
@@ -459,7 +459,7 @@ export default function Index({
                                                         {selectedFileName}
                                                     </p>
                                                     <p className="text-[11px] text-[#3F463F]">
-                                                        {selectedFileSize} • Berkas siap dikirim
+                                                        {selectedFileSize} | Berkas siap dikirim
                                                     </p>
                                                 </div>
                                             </div>
@@ -558,7 +558,7 @@ export default function Index({
             {/* FOOTER */}
             <footer className="bg-[#143823] text-[#E8EEFF]/75 border-t border-[#002114] py-4 text-center text-xs">
                 <div className="max-w-4xl mx-auto px-4">
-                    <p>&copy; {new Date().getFullYear()} SMP Negeri 2 Soreang • Layanan Terpadu Konfirmasi Kehadiran Siswa</p>
+                    <p>&copy; {new Date().getFullYear()} SMP Negeri 2 Soreang | Layanan Terpadu Konfirmasi Kehadiran Siswa</p>
                 </div>
             </footer>
         </div>

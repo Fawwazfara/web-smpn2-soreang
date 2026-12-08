@@ -49,7 +49,7 @@ export default function JadwalIndex({
         <AuthenticatedLayout>
             <Head title="Jadwal Mengajar - SiSADA" />
 
-            <div className="space-y-6 max-w-7xl mx-auto pb-12 print:pb-0">
+            <div className="space-y-6 pb-12 print:pb-0">
                 {/* Print-Only Official Schedule Header & Table (Hari Ini / Mingguan per Hari) */}
                 <PrintJadwalSection
                     mode={printMode}
@@ -128,7 +128,7 @@ export default function JadwalIndex({
                                                     </span>
                                                     {piketUser?.no_wa && (
                                                         <span className="text-[11px] text-[#3F463F]">
-                                                            • {piketUser.no_wa}
+                                                            | {piketUser.no_wa}
                                                         </span>
                                                     )}
                                                 </div>
