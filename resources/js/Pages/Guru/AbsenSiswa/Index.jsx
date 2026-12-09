@@ -19,6 +19,7 @@ import {
     HeartPulse,
     KeyRound,
     Lock,
+    MessageSquareText,
     Pencil,
     RefreshCw,
     Save,
@@ -270,6 +271,7 @@ export default function Index({ sesi, sesiBerjalan = [], siswas = [], absenMap =
     const [search, setSearch] = useState('');
     const [filterStatus, setFilterStatus] = useState('all');
     const [saving, setSaving] = useState(false);
+    const [expandedNotes, setExpandedNotes] = useState({});
 
     useEffect(() => {
         setAttendance(buildInitialAttendance(siswas, absenMap));
@@ -277,7 +279,12 @@ export default function Index({ sesi, sesiBerjalan = [], siswas = [], absenMap =
         setIsEditing(Boolean(sesi && sesi.bisa_absen !== false && !sesi.sudah_diabsen));
         setSearch('');
         setFilterStatus('all');
+        setExpandedNotes({});
     }, [sesi?.id, sesi?.sudah_diabsen, sesi?.bisa_absen, sesi?.alasan, siswas, absenMap]);
+
+    const toggleNoteInput = useCallback((siswaId) => {
+        setExpandedNotes((prev) => ({ ...prev, [siswaId]: !prev[siswaId] }));
+    }, []);
 
     const handleStatusChange = useCallback((siswaId, status) => {
         setAttendance((prev) => ({
@@ -641,31 +648,9 @@ export default function Index({ sesi, sesiBerjalan = [], siswas = [], absenMap =
                                         ))}
                                     </div>
                                 </div>
-
-                                {/* Save Button (hanya saat bisa absen & mode input/edit aktif) */}
-                                {canModifyForm && (
-                                    <button
-                                        type="button"
-                                        onClick={handleSave}
-                                        disabled={saving}
-                                        className="inline-flex items-center justify-center gap-2 ps-3.5 pe-4 py-2.5 rounded-lg bg-[#002114] text-white font-semibold text-sm shadow-border hover:bg-[#143823] transition-[transform,background-color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96] disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
-                                    >
-                                        {saving ? (
-                                            <>
-                                                <RefreshCw className="w-4 h-4 motion-safe:animate-spin" />
-                                                Menyimpan...
-                                            </>
-                                        ) : (
-                                            <>
-                                                <Save className="w-4 h-4 text-[#82F5C1]" />
-                                                {isAlreadyRecorded ? 'Simpan Perubahan' : 'Simpan Presensi'}
-                                            </>
-                                        )}
-                                    </button>
-                                )}
                             </div>
 
-                            {/* Mobile Card List (< md) */}
+                            {/* Mobile Compact List (< md): 1 baris Nama + H S I A */}
                             <div className="md:hidden bg-[#F5F8FF] divide-y divide-[#C5CEE3]/70">
                                 {filteredSiswas.length === 0 ? (
                                     <div className="py-10 px-4 text-center text-[#3F463F] text-sm">
@@ -675,75 +660,87 @@ export default function Index({ sesi, sesiBerjalan = [], siswas = [], absenMap =
                                 ) : (
                                     filteredSiswas.map((siswa, idx) => {
                                         const att = attendance[siswa.id] ?? { status: null, catatan: '' };
-                                        const colorClass = AVATAR_COLORS[idx % AVATAR_COLORS.length];
                                         const existing = absenMap[siswa.id];
                                         const statusMeta = att.status ? STATUS_CONFIG[att.status] : null;
+                                        const hasToken = existing?.konfirmasi_token && ['A', 'S', 'I'].includes(existing?.status);
+                                        const showNoteRow = Boolean(expandedNotes[siswa.id] || att.catatan);
 
                                         return (
-                                            <div key={siswa.id} className="p-4 space-y-3">
-                                                <div className="flex items-center justify-between gap-3">
-                                                    <div className="flex items-center gap-3 min-w-0">
-                                                        <div className={`w-9 h-9 rounded-full font-bold text-xs flex items-center justify-center shrink-0 ${colorClass}`}>
-                                                            {initials(siswa.nama)}
-                                                        </div>
-                                                        <div className="min-w-0">
-                                                            <p className="font-bold text-sm text-[#111C2D] truncate">
-                                                                {idx + 1}. {siswa.nama}
-                                                            </p>
-                                                            <p className="text-xs text-[#3F463F] font-mono tabular-nums">
-                                                                NIS: {siswa.nis}
-                                                            </p>
-                                                        </div>
+                                            <div
+                                                key={siswa.id}
+                                                className={`px-3 py-2.5 space-y-2 ${['A', 'S', 'I'].includes(att.status) ? 'bg-[#E8EEFF]/50' : ''}`}
+                                            >
+                                                <div className="flex items-center justify-between gap-2">
+                                                    <div className="min-w-0 flex-1 flex items-baseline gap-1.5">
+                                                        <span className="text-[11px] font-bold text-[#3F463F] tabular-nums shrink-0">
+                                                            {idx + 1}.
+                                                        </span>
+                                                        <span className="font-semibold text-[13px] text-[#111C2D] truncate">
+                                                            {siswa.nama}
+                                                        </span>
                                                     </div>
 
-                                                    {!canModifyForm && (
-                                                        <span className={`px-2.5 py-1 rounded-lg text-xs font-bold shrink-0 ${
+                                                    {canModifyForm ? (
+                                                        <div className="flex items-center gap-1 shrink-0">
+                                                            <div className="flex items-center gap-0.5 bg-[#E8EEFF] border border-[#C5CEE3] p-0.5 rounded-lg">
+                                                                {Object.entries(STATUS_CONFIG).map(([code, cfg]) => (
+                                                                    <button
+                                                                        key={code}
+                                                                        type="button"
+                                                                        onClick={() => handleStatusChange(siswa.id, code)}
+                                                                        title={cfg.title}
+                                                                        className={`w-7 h-7 rounded-md text-[11px] font-bold transition-[transform,background-color,color] duration-150 ease-out motion-safe:enabled:active:scale-[0.95] ${
+                                                                            att.status === code
+                                                                                ? cfg.activeClass
+                                                                                : 'text-[#3F463F] hover:text-[#111C2D]'
+                                                                        }`}
+                                                                    >
+                                                                        {cfg.label}
+                                                                    </button>
+                                                                ))}
+                                                            </div>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => toggleNoteInput(siswa.id)}
+                                                                title="Catatan siswa"
+                                                                className={`w-7 h-7 rounded-lg border flex items-center justify-center transition-colors ${
+                                                                    showNoteRow
+                                                                        ? 'bg-[#143823] text-[#82F5C1] border-[#143823]'
+                                                                        : 'bg-white text-[#3F463F] border-[#C5CEE3]'
+                                                                }`}
+                                                            >
+                                                                <MessageSquareText className="w-3.5 h-3.5" />
+                                                            </button>
+                                                        </div>
+                                                    ) : (
+                                                        <span className={`px-2.5 py-1 rounded-lg text-[11px] font-bold shrink-0 ${
                                                             statusMeta ? statusMeta.badgeClass : 'bg-[#CFD9F0] text-[#3F463F]'
                                                         }`}>
-                                                            {statusMeta ? statusMeta.fullLabel : 'Belum Absen'}
+                                                            {statusMeta ? statusMeta.fullLabel : 'Belum'}
                                                         </span>
                                                     )}
                                                 </div>
 
-                                                {canModifyForm && (
-                                                    <div className="grid grid-cols-4 gap-1.5 bg-[#E8EEFF] border border-[#C5CEE3] p-1 rounded-xl">
-                                                        {Object.entries(STATUS_CONFIG).map(([code, cfg]) => (
-                                                            <button
-                                                                key={code}
-                                                                type="button"
-                                                                onClick={() => handleStatusChange(siswa.id, code)}
-                                                                className={`min-h-[38px] py-1.5 rounded-lg text-xs font-bold transition-[transform,background-color,color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96] ${
-                                                                    att.status === code
-                                                                        ? cfg.activeClass
-                                                                        : 'text-[#3F463F] hover:text-[#111C2D]'
-                                                                }`}
-                                                            >
-                                                                {cfg.fullLabel}
-                                                            </button>
-                                                        ))}
-                                                    </div>
-                                                )}
-
-                                                {(canModifyForm || att.catatan) && (
+                                                {showNoteRow && (
                                                     <div>
                                                         {canModifyForm ? (
                                                             <input
                                                                 type="text"
                                                                 value={att.catatan}
                                                                 onChange={(e) => handleCatatanChange(siswa.id, e.target.value)}
-                                                                placeholder="Tambah catatan..."
-                                                                className="w-full px-3 py-2 text-xs bg-white rounded-lg border border-[#C5CEE3] focus:border-[#006C4A] focus:outline-none text-[#111C2D]"
+                                                                placeholder={`Catatan untuk ${siswa.nama}...`}
+                                                                className="w-full px-2.5 py-1.5 text-xs bg-white rounded-lg border border-[#C5CEE3] focus:border-[#006C4A] focus:outline-none text-[#111C2D]"
                                                             />
                                                         ) : (
-                                                            <p className="text-xs text-[#3F463F] bg-white/80 rounded-lg px-3 py-2 border border-[#C5CEE3]/60">
+                                                            <p className="text-[11px] text-[#3F463F] pl-4">
                                                                 Catatan: {att.catatan}
                                                             </p>
                                                         )}
                                                     </div>
                                                 )}
 
-                                                {(existing?.konfirmasi_token || att.status === 'H') && (
-                                                    <div>
+                                                {hasToken && (
+                                                    <div className="pl-4">
                                                         <TokenStatusBadges existing={existing} attStatus={att.status} />
                                                     </div>
                                                 )}
@@ -875,6 +872,42 @@ export default function Index({ sesi, sesiBerjalan = [], siswas = [], absenMap =
                                 }`}
                             />
                         </div>
+
+                        {/* Action Bar di Bawah */}
+                        {canModifyForm && (
+                            <div className="bg-[#E8EEFF] rounded-[24px] p-4 sm:p-5 shadow-border border border-[#C5CEE3] flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5">
+                                {isAlreadyRecorded && (
+                                    <button
+                                        type="button"
+                                        onClick={handleCancelEdit}
+                                        disabled={saving}
+                                        className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg border border-[#C5CEE3] bg-white text-[#111C2D] hover:bg-[#F5F8FF] font-semibold text-sm transition-colors disabled:opacity-50 w-full sm:w-auto"
+                                    >
+                                        <X className="w-4 h-4 shrink-0" />
+                                        <span>Batal</span>
+                                    </button>
+                                )}
+
+                                <button
+                                    type="button"
+                                    onClick={handleSave}
+                                    disabled={saving}
+                                    className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-[#002114] text-white font-semibold text-sm shadow-border hover:bg-[#143823] transition-[transform,background-color] duration-150 ease-out motion-safe:enabled:active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed w-full sm:w-auto"
+                                >
+                                    {saving ? (
+                                        <>
+                                            <RefreshCw className="w-4 h-4 motion-safe:animate-spin" />
+                                            <span>Menyimpan...</span>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <Save className="w-4 h-4 text-[#82F5C1]" />
+                                            <span>{isAlreadyRecorded ? 'Simpan Perubahan' : 'Simpan Presensi'}</span>
+                                        </>
+                                    )}
+                                </button>
+                            </div>
+                        )}
                     </>
                 )}
             </div>
