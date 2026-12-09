@@ -283,12 +283,12 @@ export default function Index({ auth, media = [], guru = [], flash }) {
                                         key={item.id}
                                         className="bg-[#E8EEFF] border border-[#C5CEE3] rounded-3xl overflow-hidden flex flex-col"
                                     >
-                                        <div className="aspect-[4/3] bg-[#CFD9F0] relative overflow-hidden">
+                                        <div className="aspect-[3/4] bg-[#CFD9F0] relative overflow-hidden">
                                             {item.foto_path ? (
                                                 <img
                                                     src={item.foto_path}
                                                     alt={item.nama}
-                                                    className="w-full h-full object-cover"
+                                                    className="w-full h-full object-cover object-top"
                                                 />
                                             ) : (
                                                 <div className="w-full h-full flex items-center justify-center text-[#3F463F] text-xs">
@@ -536,6 +536,9 @@ export default function Index({ auth, media = [], guru = [], flash }) {
                                     onChange={(e) => guruForm.setData('foto', e.target.files[0])}
                                     className="w-full text-sm text-[#3F463F]"
                                 />
+                                <p className="text-[11px] text-[#3F463F] mt-1">
+                                    Rekomendasi foto potret vertikal (rasio 3:4, kepala hingga atas perut).
+                                </p>
                                 {guruForm.errors.foto && (
                                     <p className="text-xs text-[#C41E1E] mt-1">{guruForm.errors.foto}</p>
                                 )}

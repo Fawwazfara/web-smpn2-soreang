@@ -1,8 +1,9 @@
-import { useState, useMemo, useCallback } from 'react';
-import { Head, router, usePage } from '@inertiajs/react';
+import { useState, useMemo, useCallback, useEffect } from 'react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import {
     AlertTriangle,
+    ArrowLeft,
     BookOpen,
     BookOpenText,
     CalendarDays,
@@ -10,18 +11,22 @@ import {
     Check,
     CheckCheck,
     CheckCircle2,
+    ChevronRight,
     Clock,
     DoorOpen,
     ExternalLink,
     FileCheck,
     HeartPulse,
     KeyRound,
+    Lock,
+    Pencil,
     RefreshCw,
     Save,
     Search,
     SearchX,
     UserCheck,
     Users,
+    X,
 } from 'lucide-react';
 
 /* ─────────────────── helpers ─────────────────── */
@@ -35,10 +40,10 @@ function initials(name = '') {
 }
 
 const STATUS_CONFIG = {
-    H: { label: 'H', title: 'Hadir', activeClass: 'bg-[#006C4A] text-white shadow-border' },
-    S: { label: 'S', title: 'Sakit', activeClass: 'bg-[#263147] text-white shadow-border' },
-    I: { label: 'I', title: 'Izin', activeClass: 'bg-[#143823] text-[#82F5C1] shadow-border' },
-    A: { label: 'A', title: 'Alfa', activeClass: 'bg-[#C41E1E] text-white shadow-border' },
+    H: { label: 'H', fullLabel: 'Hadir', title: 'Hadir', activeClass: 'bg-[#006C4A] text-white shadow-border', badgeClass: 'bg-[#82F5C1]/50 text-[#002114]' },
+    S: { label: 'S', fullLabel: 'Sakit', title: 'Sakit', activeClass: 'bg-[#263147] text-white shadow-border', badgeClass: 'bg-[#263147]/15 text-[#263147]' },
+    I: { label: 'I', fullLabel: 'Izin', title: 'Izin', activeClass: 'bg-[#143823] text-[#82F5C1] shadow-border', badgeClass: 'bg-[#006C4A]/15 text-[#006C4A]' },
+    A: { label: 'A', fullLabel: 'Alfa', title: 'Alfa', activeClass: 'bg-[#C41E1E] text-white shadow-border', badgeClass: 'bg-[#C41E1E]/15 text-[#C41E1E]' },
 };
 
 const AVATAR_COLORS = [
@@ -48,12 +53,11 @@ const AVATAR_COLORS = [
     'bg-[#002114] text-[#82F5C1]',
 ];
 
-/* ─────────────────── sub-components ─────────────────── */
-function SessionCard({ sesi, isActive, onClick }) {
+function formatSessionMeta(sesi) {
     const jam = sesi.jam_pelajaran;
     const mulai = jam?.mulai ? jam.mulai.slice(0, 5) : (jam?.waktu_mulai ?? '');
     const selesai = jam?.selesai ? jam.selesai.slice(0, 5) : (jam?.waktu_selesai ?? '');
-    const waktu = jam ? `${mulai} – ${selesai}` : '—';
+    const waktu = mulai && selesai ? `${mulai} – ${selesai}` : '—';
     const jumlahJam = sesi.jumlah_jam ?? 1;
     const jamMulaiKe = sesi.jam_ke_mulai ?? jam?.jam_ke;
     const jamSelesaiKe = sesi.jam_ke_selesai ?? jam?.jam_ke;
@@ -67,57 +71,117 @@ function SessionCard({ sesi, isActive, onClick }) {
     const mapel = sesi.mapel?.nama ?? sesi.mapel?.nama_mapel ?? '—';
     const ruang = sesi.slot?.ruang ?? (kelas !== '—' ? `Ruang ${kelas}` : 'Ruang Kelas');
 
+    return { mulai, selesai, waktu, jamLabel, kelas, mapel, ruang };
+}
+
+function getStatusBadge(sesi, mulai) {
+    if (sesi.status_absen === 'sudah_diabsen' || sesi.sudah_diabsen) {
+        return {
+            key: 'sudah_diabsen',
+            label: 'Sudah Diabsen',
+            subtext: 'Ketuk untuk lihat rekap & edit absen',
+            cardClass: 'border-[#006C4A]/40 bg-[#F5F8FF] hover:bg-white',
+            badgeClass: 'bg-[#82F5C1] text-[#002114]',
+            Icon: CheckCircle2,
+            iconClass: 'text-[#006C4A]',
+            pulse: false,
+        };
+    }
+
+    if (sesi.status_absen === 'belum_jamnya' || sesi.bisa_absen === false) {
+        return {
+            key: 'belum_jamnya',
+            label: 'Belum Jamnya',
+            subtext: mulai ? `Mulai ${mulai} WIB • Ketuk untuk lihat siswa` : 'Jadwal belum mulai • Ketuk untuk lihat siswa',
+            cardClass: 'border-[#C5CEE3] bg-[#E8EEFF] hover:bg-[#F5F8FF]',
+            badgeClass: 'bg-[#CFD9F0] text-[#263147]',
+            Icon: Lock,
+            iconClass: 'text-[#263147]/70',
+            pulse: false,
+        };
+    }
+
+    const isOngoing = sesi.status_waktu === 'sedang_berlangsung';
+    return {
+        key: 'bisa_mulai',
+        label: isOngoing ? 'Bisa Mulai Absen' : 'Siap Diabsen',
+        subtext: isOngoing ? 'Sedang jam mengajar • Ketuk untuk absen' : 'Jam selesai (belum diabsen) • Ketuk untuk absen',
+        cardClass: 'border-[#006C4A] bg-white hover:bg-[#F5F8FF] shadow-border-hover',
+        badgeClass: 'bg-[#006C4A] text-white',
+        Icon: Clock,
+        iconClass: 'text-[#006C4A]',
+        pulse: isOngoing,
+    };
+}
+
+function buildInitialAttendance(siswas, absenMap) {
+    const init = {};
+    siswas.forEach((s) => {
+        const existing = absenMap[s.id];
+        init[s.id] = {
+            status: existing?.status ?? null,
+            catatan: existing?.catatan ?? '',
+        };
+    });
+    return init;
+}
+
+/* ─────────────────── sub-components ─────────────────── */
+function SessionCard({ sesi, onClick }) {
+    const { mulai, waktu, jamLabel, kelas, mapel, ruang } = formatSessionMeta(sesi);
+    const meta = getStatusBadge(sesi, mulai);
+    const StatusIcon = meta.Icon;
+
     return (
         <button
             type="button"
             onClick={onClick}
-            className={`text-left w-full cursor-pointer p-4 rounded-2xl border flex flex-col justify-between transition-[transform,border-color,background-color,box-shadow] duration-150 ease-out motion-safe:enabled:active:scale-[0.96] ${
-                isActive
-                    ? 'border-[#006C4A] bg-[#F5F8FF] shadow-border-hover'
-                    : 'border-[#C5CEE3] bg-[#E8EEFF] hover:bg-[#F5F8FF]'
-            }`}
+            className={`text-left w-full cursor-pointer p-4 sm:p-5 rounded-[24px] border flex flex-col justify-between transition-[transform,border-color,background-color,box-shadow] duration-150 ease-out motion-safe:enabled:active:scale-[0.98] ${meta.cardClass}`}
         >
-            <div className="flex items-start justify-between w-full">
-                <div className="flex flex-col">
+            <div className="flex items-start justify-between gap-3 w-full">
+                <div className="flex flex-col min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                        <span className={`font-extrabold text-lg leading-tight ${isActive ? 'text-[#002114]' : 'text-[#111C2D]'}`}>
+                        <span className="font-extrabold text-lg leading-tight text-[#111C2D]">
                             Kelas {kelas}
                         </span>
-                        {isActive && (
-                            <span className="px-2 py-0.5 rounded-full bg-[#82F5C1] text-[#002114] text-[10px] font-bold uppercase tracking-wider">
-                                Terpilih
-                            </span>
-                        )}
+                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${meta.badgeClass}`}>
+                            {meta.pulse && <span className="w-1.5 h-1.5 rounded-full bg-[#82F5C1] motion-safe:animate-pulse" />}
+                            {meta.label}
+                        </span>
                     </div>
-                    <div className="flex flex-wrap items-center gap-1.5 mt-1">
-                        <span className={`px-2 py-0.5 rounded text-[11px] font-bold ${isActive ? 'bg-[#143823] text-[#82F5C1]' : 'bg-[#CFD9F0] text-[#111C2D]'}`}>
+                    <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                        <span className="px-2 py-0.5 rounded bg-[#143823] text-[#82F5C1] text-[11px] font-bold">
                             {mapel}
                         </span>
                         <span className="text-[#C5CEE3]">|</span>
-                        <span className="text-[12px] text-[#3F463F]">{ruang}</span>
+                        <span className="text-xs text-[#3F463F]">{ruang}</span>
                     </div>
-                </div>
-                {isActive ? (
-                    <CheckCircle2 className="w-5 h-5 shrink-0 text-[#006C4A]" />
-                ) : (
-                    <Clock className="w-5 h-5 shrink-0 text-[#3F463F]/60" />
-                )}
-            </div>
-            <div className={`mt-3 pt-2 border-t w-full flex flex-wrap items-center justify-between gap-2 ${isActive ? 'border-[#006C4A]/20' : 'border-[#C5CEE3]'}`}>
-                <div className="flex items-center gap-2 flex-wrap">
-                    <span className={`text-[12px] font-bold tabular-nums ${isActive ? 'text-[#006C4A]' : 'text-[#3F463F]'}`}>{waktu} WIB</span>
-                    {jamLabel && (
-                        <span className="px-2 py-0.5 rounded-md bg-white/80 border border-[#C5CEE3] text-[#143823] text-[10.5px] font-bold">
-                            {jamLabel}
-                        </span>
+                    {sesi.guru_pengganti && (
+                        <p className="text-[11px] font-semibold text-[#006C4A] mt-1.5">
+                            Pengganti: {sesi.guru_pengganti.nama}
+                        </p>
                     )}
                 </div>
-                {isActive && (
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#82F5C1]/50 text-[#002114] text-[11px] font-bold">
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#006C4A]"></span>
-                        Jam KBM Aktif
-                    </span>
-                )}
+                <StatusIcon className={`w-5 h-5 shrink-0 mt-0.5 ${meta.iconClass}`} />
+            </div>
+
+            <div className="mt-4 pt-3 border-t border-[#C5CEE3] w-full flex flex-col gap-2">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-xs font-bold tabular-nums text-[#111C2D]">
+                            {waktu} WIB
+                        </span>
+                        {jamLabel && (
+                            <span className="px-2 py-0.5 rounded-md bg-white border border-[#C5CEE3] text-[#143823] text-[10.5px] font-bold">
+                                {jamLabel}
+                            </span>
+                        )}
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-[#006C4A] shrink-0" />
+                </div>
+                <span className="text-[11px] font-medium text-[#3F463F]">
+                    {meta.subtext}
+                </span>
             </div>
         </button>
     );
@@ -138,27 +202,82 @@ function MetricPill({ Icon, label, value, colorClass }) {
     );
 }
 
+function TokenStatusBadges({ existing, attStatus }) {
+    const hasToken = existing?.konfirmasi_token && ['A', 'S', 'I'].includes(existing?.status);
+
+    if (hasToken) {
+        return (
+            <div className="inline-flex flex-wrap items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#E8EEFF] border border-[#C5CEE3] text-[#111C2D] text-[11px] font-semibold">
+                <KeyRound className="w-3.5 h-3.5 text-[#006C4A] shrink-0" />
+                <span className="font-mono">{existing.konfirmasi_token.slice(0, 8)}...</span>
+                <span
+                    className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                        existing.status_konfirmasi === 'terkonfirmasi'
+                            ? 'bg-[#82F5C1] text-[#002114]'
+                            : 'bg-amber-100 text-amber-800'
+                    }`}
+                >
+                    {existing.status_konfirmasi}
+                </span>
+                <a
+                    href={`/konfirmasi/${existing.konfirmasi_token}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-0.5 text-[#006C4A] hover:text-[#143823] font-bold underline transition-colors"
+                    title="Buka link publik konfirmasi orang tua"
+                >
+                    <span>Buka Link</span>
+                    <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                </a>
+                {existing.bukti_path && (
+                    <a
+                        href={route('bukti-absen.show', { path: existing.bukti_path.replace(/^bukti_absen\//, '') })}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-0.5 text-[#263147] hover:text-[#006C4A] font-bold underline transition-colors"
+                        title="Lihat berkas bukti yang diunggah orang tua"
+                    >
+                        <span>Lihat Bukti</span>
+                    </a>
+                )}
+            </div>
+        );
+    }
+
+    if (attStatus === 'H') {
+        return (
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#82F5C1]/35 text-[#002114] text-[11px] font-semibold">
+                <Check className="w-3.5 h-3.5 shrink-0" />
+                Tervalidasi
+            </div>
+        );
+    }
+
+    return <span className="text-[#3F463F]/50 text-xs">—</span>;
+}
+
 /* ─────────────────── main page ─────────────────── */
 export default function Index({ sesi, sesiBerjalan = [], siswas = [], absenMap = {} }) {
-    const { auth } = usePage().props;
+    const { errors } = usePage().props;
+
+    const canAttend = sesi ? sesi.bisa_absen !== false : false;
+    const isAlreadyRecorded = Boolean(sesi?.sudah_diabsen);
 
     // Attendance state: siswa_id -> { status, catatan }
-    const [attendance, setAttendance] = useState(() => {
-        const init = {};
-        siswas.forEach((s) => {
-            const existing = absenMap[s.id];
-            init[s.id] = {
-                status: existing?.status ?? null,
-                catatan: existing?.catatan ?? '',
-            };
-        });
-        return init;
-    });
-
+    const [attendance, setAttendance] = useState(() => buildInitialAttendance(siswas, absenMap));
     const [jurnalKbm, setJurnalKbm] = useState(sesi?.alasan ?? '');
+    const [isEditing, setIsEditing] = useState(() => Boolean(sesi && canAttend && !isAlreadyRecorded));
     const [search, setSearch] = useState('');
     const [filterStatus, setFilterStatus] = useState('all');
     const [saving, setSaving] = useState(false);
+
+    useEffect(() => {
+        setAttendance(buildInitialAttendance(siswas, absenMap));
+        setJurnalKbm(sesi?.alasan ?? '');
+        setIsEditing(Boolean(sesi && sesi.bisa_absen !== false && !sesi.sudah_diabsen));
+        setSearch('');
+        setFilterStatus('all');
+    }, [sesi?.id, sesi?.sudah_diabsen, sesi?.bisa_absen, sesi?.alasan, siswas, absenMap]);
 
     const handleStatusChange = useCallback((siswaId, status) => {
         setAttendance((prev) => ({
@@ -182,6 +301,12 @@ export default function Index({ sesi, sesiBerjalan = [], siswas = [], absenMap =
         setAttendance(next);
     };
 
+    const handleCancelEdit = () => {
+        setAttendance(buildInitialAttendance(siswas, absenMap));
+        setJurnalKbm(sesi?.alasan ?? '');
+        setIsEditing(false);
+    };
+
     const counts = useMemo(() => {
         const c = { H: 0, S: 0, I: 0, A: 0, null: 0 };
         Object.values(attendance).forEach(({ status }) => {
@@ -199,7 +324,7 @@ export default function Index({ sesi, sesiBerjalan = [], siswas = [], absenMap =
     }, [siswas, search, filterStatus, attendance]);
 
     const handleSave = () => {
-        if (!sesi) return;
+        if (!sesi || !canAttend || !isEditing) return;
         setSaving(true);
         const absen = siswas.map((s) => ({
             siswa_id: s.id,
@@ -211,6 +336,7 @@ export default function Index({ sesi, sesiBerjalan = [], siswas = [], absenMap =
             { absen, jurnal_kbm: jurnalKbm },
             {
                 preserveScroll: true,
+                onSuccess: () => setIsEditing(false),
                 onFinish: () => setSaving(false),
             }
         );
@@ -220,120 +346,200 @@ export default function Index({ sesi, sesiBerjalan = [], siswas = [], absenMap =
         router.get(route('guru.absen-sesi.show', s.id));
     };
 
-    const activeSesiId = sesi?.id;
+    const listSummary = useMemo(() => {
+        return sesiBerjalan.reduce(
+            (acc, item) => {
+                if (item.status_absen === 'sudah_diabsen' || item.sudah_diabsen) acc.sudah++;
+                else if (item.status_absen === 'belum_jamnya' || item.bisa_absen === false) acc.belumJam++;
+                else acc.siap++;
+                return acc;
+            },
+            { siap: 0, sudah: 0, belumJam: 0 }
+        );
+    }, [sesiBerjalan]);
+
+    const sesiMeta = sesi ? formatSessionMeta(sesi) : null;
+    const sesiBadge = sesi ? getStatusBadge(sesi, sesiMeta?.mulai) : null;
+    const canModifyForm = Boolean(sesi && canAttend && isEditing);
 
     /* ── Render ── */
     return (
         <AuthenticatedLayout>
             <Head title="Presensi Siswa / KBM - SiSADA" />
 
-            <div className="w-full space-y-6 text-left">
-                {/* Standardized Page Header */}
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="w-full space-y-5 text-left">
+                {/* Page Header */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
                         <h1 className="text-2xl sm:text-3xl font-extrabold text-[#111C2D] tracking-tight">
                             Presensi Siswa / KBM
                         </h1>
                         <p className="text-sm text-[#3F463F] mt-1">
-                            Pilih jadwal mengajar hari ini dan catat kehadiran siswa (Hadir, Sakit, Izin, Alfa) beserta jurnal KBM.
+                            {sesi
+                                ? `Rekap dan presensi kelas ${sesiMeta.kelas} — ${sesiMeta.mapel}.`
+                                : 'Pilih kelas yang Anda ajar hari ini untuk mulai absen atau melihat rekap siswa.'}
                         </p>
                     </div>
+
+                    {sesi && (
+                        <Link
+                            href={route('guru.absen-sesi.index')}
+                            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#E8EEFF] hover:bg-white border border-[#C5CEE3] text-[#111C2D] text-xs font-bold transition-colors self-start sm:self-auto shrink-0"
+                        >
+                            <ArrowLeft className="w-4 h-4 text-[#006C4A]" />
+                            Kembali ke Daftar Kelas
+                        </Link>
+                    )}
                 </div>
 
-                    {/* No sesi state */}
-                    {!sesi && (
-                        <div className="bg-[#E8EEFF] rounded-[24px] p-8 shadow-border border border-[#C5CEE3] text-center ui-stagger-item">
-                            <CalendarX2 className="w-12 h-12 text-[#3F463F]/40 mb-3 mx-auto" />
-                            <p className="text-[#111C2D] font-bold">Tidak ada jadwal mengajar hari ini.</p>
-                            <p className="text-[#3F463F] text-sm mt-1">Jadwal sesi kosong atau belum digenerate oleh admin.</p>
-                        </div>
-                    )}
+                {/* Error Alert if blocked by backend */}
+                {errors?.sesi && (
+                    <div className="rounded-2xl border border-[#C41E1E]/30 bg-[#C41E1E]/10 px-4 py-3 text-sm font-semibold text-[#C41E1E] flex items-center gap-2.5">
+                        <AlertTriangle className="w-4 h-4 shrink-0" />
+                        <span>{errors.sesi}</span>
+                    </div>
+                )}
 
-                    {/* Session Selection Grid */}
-                    {sesiBerjalan.length > 0 && (
-                        <div className="bg-[#E8EEFF] rounded-[24px] p-4 sm:p-6 shadow-border border border-[#C5CEE3]">
-                            <div className="flex flex-col md:flex-row md:items-center justify-between gap-1.5 mb-4">
-                                <div className="flex items-center gap-2">
-                                    <CalendarDays className="w-5 h-5 text-[#006C4A] shrink-0" />
-                                    <h2 className="font-bold text-base text-[#111C2D]">Pilih Jadwal &amp; Kelas Mengajar Hari Ini</h2>
-                                </div>
-                                {sesi && (
+                {/* ══════════════ VIEW 1: DAFTAR KELAS SAAT BELUM KLIK KELAS ══════════════ */}
+                {!sesi && (
+                    <>
+                        {sesiBerjalan.length === 0 ? (
+                            <div className="bg-[#E8EEFF] rounded-[24px] p-8 shadow-border border border-[#C5CEE3] text-center">
+                                <CalendarX2 className="w-12 h-12 text-[#3F463F]/40 mb-3 mx-auto" />
+                                <p className="text-[#111C2D] font-bold">Tidak ada jadwal mengajar hari ini.</p>
+                                <p className="text-[#3F463F] text-sm mt-1">Jadwal sesi kosong atau belum digenerate oleh admin.</p>
+                            </div>
+                        ) : (
+                            <div className="bg-[#E8EEFF] rounded-[24px] p-4 sm:p-6 shadow-border border border-[#C5CEE3] space-y-4">
+                                <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
                                     <div className="flex items-center gap-2">
-                                        <span className="w-2 h-2 rounded-full bg-[#006C4A] motion-safe:animate-ping"></span>
-                                        <span className="text-[12px] text-[#006C4A] font-semibold">
-                                            Menampilkan Kelas {sesi.kelas?.nama ?? sesi.kelas?.nama_kelas ?? '-'} yang dipilih
+                                        <CalendarDays className="w-5 h-5 text-[#006C4A] shrink-0" />
+                                        <h2 className="font-bold text-base text-[#111C2D]">
+                                            Daftar Kelas Mengajar Hari Ini ({sesiBerjalan.length})
+                                        </h2>
+                                    </div>
+                                    <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold">
+                                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#006C4A] text-white">
+                                            Siap Diabsen: {listSummary.siap}
+                                        </span>
+                                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#82F5C1] text-[#002114]">
+                                            Sudah Diabsen: {listSummary.sudah}
+                                        </span>
+                                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#CFD9F0] text-[#263147]">
+                                            Belum Jamnya: {listSummary.belumJam}
                                         </span>
                                     </div>
-                                )}
-                            </div>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3.5">
-                                {sesiBerjalan.map((s) => (
-                                    <SessionCard
-                                        key={s.id}
-                                        sesi={s}
-                                        isActive={s.id === activeSesiId || (Array.isArray(s.sesi_ids) && s.sesi_ids.includes(activeSesiId))}
-                                        onClick={() => navigateToSesi(s)}
-                                    />
-                                ))}
-                            </div>
-                        </div>
-                    )}
+                                </div>
 
-                    {/* Rombel Detail Banner */}
-                    {sesi && (
+                                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3.5">
+                                    {sesiBerjalan.map((s) => (
+                                        <SessionCard
+                                            key={s.id}
+                                            sesi={s}
+                                            onClick={() => navigateToSesi(s)}
+                                        />
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+                    </>
+                )}
+
+                {/* ══════════════ VIEW 2: DETAIL KELAS, REKAP & FORM ABSEN (SETELAH KLIK KELAS) ══════════════ */}
+                {sesi && (
+                    <>
+                        {/* Rombel Detail Banner */}
                         <div className="relative overflow-hidden rounded-[24px] bg-[#E8EEFF] shadow-border border border-[#C5CEE3]">
-                            <div className="h-2 w-full bg-[#143823]"></div>
+                            <div className="h-2 w-full bg-[#143823]" />
                             <div className="p-4 sm:p-6 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
                                 <div className="flex flex-col sm:flex-row sm:items-center gap-4 w-full">
                                     <div className="flex sm:flex-col items-center justify-between sm:justify-center p-3 sm:p-4 rounded-xl bg-[#F5F8FF] border border-[#C5CEE3] min-w-[110px] text-center">
                                         <div>
                                             <span className="text-[11px] font-bold uppercase tracking-widest text-[#006C4A] block">Rombel</span>
                                             <span className="text-2xl font-extrabold text-[#111C2D] leading-tight">
-                                                {sesi.kelas?.nama ?? sesi.kelas?.nama_kelas ?? '—'}
+                                                {sesiMeta.kelas}
                                             </span>
                                         </div>
                                         <span className="text-[11px] text-[#3F463F] sm:mt-1 tabular-nums">{siswas.length} Siswa</span>
                                     </div>
-                                    <div className="flex flex-col space-y-2 flex-1">
+
+                                    <div className="flex flex-col space-y-2 flex-1 min-w-0">
                                         <div className="flex flex-wrap items-center gap-2">
                                             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#002114] text-[#82F5C1] text-[11px] font-bold uppercase tracking-wider">
                                                 <BookOpen className="w-3.5 h-3.5 shrink-0" />
-                                                {sesi.mapel?.nama ?? sesi.mapel?.nama_mapel ?? 'Mapel'}
+                                                {sesiMeta.mapel}
                                             </span>
+                                            {sesiBadge && (
+                                                <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold ${sesiBadge.badgeClass}`}>
+                                                    {sesiBadge.label}
+                                                </span>
+                                            )}
                                             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F5F8FF] border border-[#C5CEE3] text-[#111C2D] text-[11px] font-semibold tabular-nums">
                                                 <Clock className="w-3.5 h-3.5 text-[#006C4A] shrink-0" />
-                                                {sesi.jam_pelajaran?.mulai ? sesi.jam_pelajaran.mulai.slice(0, 5) : (sesi.jam_pelajaran?.waktu_mulai ?? '—')} – {sesi.jam_pelajaran?.selesai ? sesi.jam_pelajaran.selesai.slice(0, 5) : (sesi.jam_pelajaran?.waktu_selesai ?? '—')} WIB
+                                                {sesiMeta.waktu} WIB
                                             </span>
-                                            {(sesi.jumlah_jam ?? 1) > 1 && (
+                                            {sesiMeta.jamLabel && (
                                                 <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#E3F5EC] border border-[#006C4A]/20 text-[#143823] text-[11px] font-bold">
-                                                    Jam ke-{sesi.jam_ke_mulai}–{sesi.jam_ke_selesai} ({sesi.jumlah_jam} JP)
+                                                    {sesiMeta.jamLabel}
                                                 </span>
                                             )}
                                             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F5F8FF] border border-[#C5CEE3] text-[#111C2D] text-[11px] font-semibold">
                                                 <DoorOpen className="w-3.5 h-3.5 text-[#006C4A] shrink-0" />
-                                                {sesi.slot?.ruang ?? (sesi.kelas?.nama ? `Ruang Kelas ${sesi.kelas.nama}` : 'Ruang Kelas')}
+                                                {sesiMeta.ruang}
                                             </span>
                                         </div>
+
                                         <div className="flex items-center gap-2 text-[#3F463F] text-[13px]">
-                                            <span className="text-[11px] font-bold uppercase text-[#006C4A]">Status Sesi:</span>
+                                            <span className="text-[11px] font-bold uppercase text-[#006C4A]">Status:</span>
                                             <span>
                                                 {sesi.guru_pengganti
                                                     ? `Diwakilkan oleh ${sesi.guru_pengganti.nama}`
-                                                    : 'Sedang berlangsung sesuai jadwal kurikulum'}
+                                                    : !canAttend
+                                                      ? `Jadwal belum dimulai (mulai pukul ${sesiMeta.mulai || '—'} WIB)`
+                                                      : isAlreadyRecorded && !isEditing
+                                                        ? 'Presensi telah disimpan — mode lihat rekap'
+                                                        : isAlreadyRecorded && isEditing
+                                                          ? 'Mode edit presensi aktif'
+                                                          : 'Siap mengisi presensi kelas'}
                                             </span>
                                         </div>
                                     </div>
                                 </div>
 
                                 <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0 w-full lg:w-auto">
-                                    <button
-                                        type="button"
-                                        onClick={handleMarkAllHadir}
-                                        className="inline-flex items-center justify-center gap-1.5 sm:gap-2 ps-3 pe-3.5 py-2.5 rounded-lg bg-[#F5F8FF] text-[#111C2D] hover:bg-white shadow-border border border-[#C5CEE3] transition-[transform,background-color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96] text-xs font-semibold flex-1 sm:flex-initial whitespace-nowrap"
-                                    >
-                                        <CheckCheck className="w-4 h-4 shrink-0 text-[#006C4A]" />
-                                        <span>Tandai Semua Hadir</span>
-                                    </button>
+                                    {canAttend && isAlreadyRecorded && !isEditing && (
+                                        <button
+                                            type="button"
+                                            onClick={() => setIsEditing(true)}
+                                            className="inline-flex items-center justify-center gap-1.5 sm:gap-2 px-4 py-2.5 rounded-lg bg-[#002114] text-white hover:bg-[#143823] shadow-border transition-[transform,background-color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96] text-xs font-semibold flex-1 sm:flex-initial whitespace-nowrap"
+                                        >
+                                            <Pencil className="w-4 h-4 shrink-0 text-[#82F5C1]" />
+                                            <span>Edit Absen</span>
+                                        </button>
+                                    )}
+
+                                    {canModifyForm && (
+                                        <button
+                                            type="button"
+                                            onClick={handleMarkAllHadir}
+                                            className="inline-flex items-center justify-center gap-1.5 sm:gap-2 ps-3 pe-3.5 py-2.5 rounded-lg bg-[#F5F8FF] text-[#111C2D] hover:bg-white shadow-border border border-[#C5CEE3] transition-[transform,background-color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96] text-xs font-semibold flex-1 sm:flex-initial whitespace-nowrap"
+                                        >
+                                            <CheckCheck className="w-4 h-4 shrink-0 text-[#006C4A]" />
+                                            <span>Tandai Semua Hadir</span>
+                                        </button>
+                                    )}
+
+                                    {canAttend && isAlreadyRecorded && isEditing && (
+                                        <button
+                                            type="button"
+                                            onClick={handleCancelEdit}
+                                            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-lg border border-[#C5CEE3] bg-white text-[#111C2D] hover:bg-[#F5F8FF] text-xs font-semibold flex-1 sm:flex-initial whitespace-nowrap"
+                                        >
+                                            <X className="w-4 h-4 shrink-0" />
+                                            <span>Batal Edit</span>
+                                        </button>
+                                    )}
+
                                     {!sesi.guru_pengganti_id && (
                                         <button
                                             type="button"
@@ -347,10 +553,43 @@ export default function Index({ sesi, sesiBerjalan = [], siswas = [], absenMap =
                                 </div>
                             </div>
                         </div>
-                    )}
 
-                    {/* Metric Pills */}
-                    {sesi && (
+                        {/* Banner Informasi Mode */}
+                        {!canAttend && (
+                            <div className="rounded-2xl border border-[#C5CEE3] bg-[#E8EEFF] px-4 py-3.5 flex items-start gap-3">
+                                <Lock className="w-5 h-5 text-[#263147] shrink-0 mt-0.5" />
+                                <div className="text-xs sm:text-sm text-[#111C2D]">
+                                    <p className="font-bold">Jadwal kelas belum dimulai (mulai pukul {sesiMeta.mulai || '—'} WIB).</p>
+                                    <p className="text-[#3F463F] mt-0.5">
+                                        Anda dapat melihat rekap daftar siswa kelas ini, namun pengisian absensi baru dibuka saat jam pelajaran dimulai.
+                                    </p>
+                                </div>
+                            </div>
+                        )}
+
+                        {canAttend && isAlreadyRecorded && !isEditing && (
+                            <div className="rounded-2xl border border-[#006C4A]/30 bg-[#82F5C1]/25 px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                <div className="flex items-start gap-2.5 text-xs sm:text-sm text-[#002114]">
+                                    <CheckCircle2 className="w-5 h-5 text-[#006C4A] shrink-0 mt-0.5" />
+                                    <div>
+                                        <p className="font-bold">Presensi kelas ini sudah dicatat.</p>
+                                        <p className="text-[#143823] text-xs mt-0.5">
+                                            Jika ada kesalahan input status siswa atau catatan, tekan tombol <strong>Edit Absen</strong> untuk memperbarui data.
+                                        </p>
+                                    </div>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setIsEditing(true)}
+                                    className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#002114] text-white text-xs font-semibold hover:bg-[#143823] shrink-0 self-start sm:self-auto"
+                                >
+                                    <Pencil className="w-3.5 h-3.5 text-[#82F5C1]" />
+                                    Edit Absen
+                                </button>
+                            </div>
+                        )}
+
+                        {/* Metric Pills — hanya muncul setelah kelas diklik */}
                         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
                             <MetricPill Icon={Users} label="Total Siswa" value={counts.total} colorClass="bg-[#CFD9F0] text-[#111C2D]" />
                             <MetricPill Icon={UserCheck} label="Hadir" value={counts.H} colorClass="bg-[#82F5C1]/50 text-[#002114]" />
@@ -360,10 +599,8 @@ export default function Index({ sesi, sesiBerjalan = [], siswas = [], absenMap =
                                 <MetricPill Icon={AlertTriangle} label="Alfa" value={counts.A} colorClass="bg-[#C41E1E]/15 text-[#C41E1E]" />
                             </div>
                         </div>
-                    )}
 
-                    {/* Attendance Table */}
-                    {sesi && (
+                        {/* Daftar Siswa Card */}
                         <div className="rounded-[24px] bg-[#E8EEFF] shadow-border border border-[#C5CEE3] overflow-hidden flex flex-col">
                             {/* Table Controls */}
                             <div className="p-4 sm:p-6 bg-[#E8EEFF] flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 border-b border-[#C5CEE3]">
@@ -391,6 +628,7 @@ export default function Index({ sesi, sesiBerjalan = [], siswas = [], absenMap =
                                         ].map(({ key, label }) => (
                                             <button
                                                 key={key}
+                                                type="button"
                                                 onClick={() => setFilterStatus(key)}
                                                 className={`shrink-0 px-3 py-1.5 rounded-lg text-[11px] font-bold transition-[transform,background-color,color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96] ${
                                                     filterStatus === key
@@ -404,28 +642,119 @@ export default function Index({ sesi, sesiBerjalan = [], siswas = [], absenMap =
                                     </div>
                                 </div>
 
-                                {/* Save Button */}
-                                <button
-                                    onClick={handleSave}
-                                    disabled={saving}
-                                    className="inline-flex items-center justify-center gap-2 ps-3.5 pe-4 py-2.5 rounded-lg bg-[#002114] text-white font-semibold text-sm shadow-border hover:bg-[#143823] transition-[transform,background-color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96] disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
-                                >
-                                    {saving ? (
-                                        <>
-                                            <RefreshCw className="w-4 h-4 motion-safe:animate-spin" />
-                                            Menyimpan...
-                                        </>
-                                    ) : (
-                                        <>
-                                            <Save className="w-4 h-4 text-[#82F5C1]" />
-                                            Simpan Presensi
-                                        </>
-                                    )}
-                                </button>
+                                {/* Save Button (hanya saat bisa absen & mode input/edit aktif) */}
+                                {canModifyForm && (
+                                    <button
+                                        type="button"
+                                        onClick={handleSave}
+                                        disabled={saving}
+                                        className="inline-flex items-center justify-center gap-2 ps-3.5 pe-4 py-2.5 rounded-lg bg-[#002114] text-white font-semibold text-sm shadow-border hover:bg-[#143823] transition-[transform,background-color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96] disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
+                                    >
+                                        {saving ? (
+                                            <>
+                                                <RefreshCw className="w-4 h-4 motion-safe:animate-spin" />
+                                                Menyimpan...
+                                            </>
+                                        ) : (
+                                            <>
+                                                <Save className="w-4 h-4 text-[#82F5C1]" />
+                                                {isAlreadyRecorded ? 'Simpan Perubahan' : 'Simpan Presensi'}
+                                            </>
+                                        )}
+                                    </button>
+                                )}
                             </div>
 
-                            {/* Table */}
-                            <div className="overflow-x-auto w-full bg-[#F5F8FF]">
+                            {/* Mobile Card List (< md) */}
+                            <div className="md:hidden bg-[#F5F8FF] divide-y divide-[#C5CEE3]/70">
+                                {filteredSiswas.length === 0 ? (
+                                    <div className="py-10 px-4 text-center text-[#3F463F] text-sm">
+                                        <SearchX className="w-9 h-9 text-[#C5CEE3] mx-auto mb-2" />
+                                        Tidak ada siswa ditemukan.
+                                    </div>
+                                ) : (
+                                    filteredSiswas.map((siswa, idx) => {
+                                        const att = attendance[siswa.id] ?? { status: null, catatan: '' };
+                                        const colorClass = AVATAR_COLORS[idx % AVATAR_COLORS.length];
+                                        const existing = absenMap[siswa.id];
+                                        const statusMeta = att.status ? STATUS_CONFIG[att.status] : null;
+
+                                        return (
+                                            <div key={siswa.id} className="p-4 space-y-3">
+                                                <div className="flex items-center justify-between gap-3">
+                                                    <div className="flex items-center gap-3 min-w-0">
+                                                        <div className={`w-9 h-9 rounded-full font-bold text-xs flex items-center justify-center shrink-0 ${colorClass}`}>
+                                                            {initials(siswa.nama)}
+                                                        </div>
+                                                        <div className="min-w-0">
+                                                            <p className="font-bold text-sm text-[#111C2D] truncate">
+                                                                {idx + 1}. {siswa.nama}
+                                                            </p>
+                                                            <p className="text-xs text-[#3F463F] font-mono tabular-nums">
+                                                                NIS: {siswa.nis}
+                                                            </p>
+                                                        </div>
+                                                    </div>
+
+                                                    {!canModifyForm && (
+                                                        <span className={`px-2.5 py-1 rounded-lg text-xs font-bold shrink-0 ${
+                                                            statusMeta ? statusMeta.badgeClass : 'bg-[#CFD9F0] text-[#3F463F]'
+                                                        }`}>
+                                                            {statusMeta ? statusMeta.fullLabel : 'Belum Absen'}
+                                                        </span>
+                                                    )}
+                                                </div>
+
+                                                {canModifyForm && (
+                                                    <div className="grid grid-cols-4 gap-1.5 bg-[#E8EEFF] border border-[#C5CEE3] p-1 rounded-xl">
+                                                        {Object.entries(STATUS_CONFIG).map(([code, cfg]) => (
+                                                            <button
+                                                                key={code}
+                                                                type="button"
+                                                                onClick={() => handleStatusChange(siswa.id, code)}
+                                                                className={`min-h-[38px] py-1.5 rounded-lg text-xs font-bold transition-[transform,background-color,color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96] ${
+                                                                    att.status === code
+                                                                        ? cfg.activeClass
+                                                                        : 'text-[#3F463F] hover:text-[#111C2D]'
+                                                                }`}
+                                                            >
+                                                                {cfg.fullLabel}
+                                                            </button>
+                                                        ))}
+                                                    </div>
+                                                )}
+
+                                                {(canModifyForm || att.catatan) && (
+                                                    <div>
+                                                        {canModifyForm ? (
+                                                            <input
+                                                                type="text"
+                                                                value={att.catatan}
+                                                                onChange={(e) => handleCatatanChange(siswa.id, e.target.value)}
+                                                                placeholder="Tambah catatan..."
+                                                                className="w-full px-3 py-2 text-xs bg-white rounded-lg border border-[#C5CEE3] focus:border-[#006C4A] focus:outline-none text-[#111C2D]"
+                                                            />
+                                                        ) : (
+                                                            <p className="text-xs text-[#3F463F] bg-white/80 rounded-lg px-3 py-2 border border-[#C5CEE3]/60">
+                                                                Catatan: {att.catatan}
+                                                            </p>
+                                                        )}
+                                                    </div>
+                                                )}
+
+                                                {(existing?.konfirmasi_token || att.status === 'H') && (
+                                                    <div>
+                                                        <TokenStatusBadges existing={existing} attStatus={att.status} />
+                                                    </div>
+                                                )}
+                                            </div>
+                                        );
+                                    })
+                                )}
+                            </div>
+
+                            {/* Desktop Table (>= md) */}
+                            <div className="hidden md:block overflow-x-auto w-full bg-[#F5F8FF]">
                                 <table className="w-full text-left border-collapse min-w-[800px]">
                                     <thead>
                                         <tr className="bg-[#E8EEFF]/70 border-b border-[#C5CEE3]">
@@ -450,7 +779,7 @@ export default function Index({ sesi, sesiBerjalan = [], siswas = [], absenMap =
                                                 const att = attendance[siswa.id] ?? { status: null, catatan: '' };
                                                 const colorClass = AVATAR_COLORS[idx % AVATAR_COLORS.length];
                                                 const existing = absenMap[siswa.id];
-                                                const hasToken = existing?.konfirmasi_token && ['A', 'S', 'I'].includes(existing?.status);
+                                                const statusMeta = att.status ? STATUS_CONFIG[att.status] : null;
 
                                                 return (
                                                     <tr
@@ -468,74 +797,51 @@ export default function Index({ sesi, sesiBerjalan = [], siswas = [], absenMap =
                                                             </div>
                                                         </td>
                                                         <td className="py-3.5 px-3 sm:px-4">
-                                                            <div className="flex items-center justify-center gap-1.5 bg-[#E8EEFF] border border-[#C5CEE3] p-1 rounded-xl max-w-[220px] mx-auto">
-                                                                {Object.entries(STATUS_CONFIG).map(([code, cfg]) => (
-                                                                    <button
-                                                                        key={code}
-                                                                        onClick={() => handleStatusChange(siswa.id, code)}
-                                                                        title={cfg.title}
-                                                                        className={`min-h-[36px] flex-1 py-1.5 rounded-lg text-[11px] font-bold transition-[transform,background-color,color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96] ${
-                                                                            att.status === code
-                                                                                ? cfg.activeClass
-                                                                                : 'text-[#3F463F] hover:text-[#111C2D]'
-                                                                        }`}
-                                                                    >
-                                                                        {cfg.label}
-                                                                    </button>
-                                                                ))}
-                                                            </div>
-                                                        </td>
-                                                        <td className="py-3.5 px-3 sm:px-4">
-                                                            {hasToken ? (
-                                                                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#E8EEFF] border border-[#C5CEE3] text-[#111C2D] text-[11px] font-semibold">
-                                                                    <KeyRound className="w-3.5 h-3.5 text-[#006C4A] shrink-0" />
-                                                                    <span className="font-mono">{existing.konfirmasi_token.slice(0, 8)}...</span>
-                                                                    <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
-                                                                        existing.status_konfirmasi === 'terkonfirmasi'
-                                                                            ? 'bg-[#82F5C1] text-[#002114]'
-                                                                            : 'bg-amber-100 text-amber-800'
-                                                                    }`}>
-                                                                        {existing.status_konfirmasi}
-                                                                    </span>
-                                                                    <a
-                                                                        href={`/konfirmasi/${existing.konfirmasi_token}`}
-                                                                        target="_blank"
-                                                                        rel="noreferrer"
-                                                                        className="ml-1 inline-flex items-center gap-0.5 text-[#006C4A] hover:text-[#143823] font-bold underline transition-colors"
-                                                                        title="Buka link publik konfirmasi orang tua"
-                                                                    >
-                                                                        <span>Buka Link</span>
-                                                                        <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-                                                                    </a>
-                                                                    {existing.bukti_path && (
-                                                                        <a
-                                                                            href={route('bukti-absen.show', { path: existing.bukti_path.replace(/^bukti_absen\//, '') })}
-                                                                            target="_blank"
-                                                                            rel="noreferrer"
-                                                                            className="ml-1 inline-flex items-center gap-0.5 text-[#263147] hover:text-[#006C4A] font-bold underline transition-colors"
-                                                                            title="Lihat berkas bukti yang diunggah orang tua"
+                                                            {canModifyForm ? (
+                                                                <div className="flex items-center justify-center gap-1.5 bg-[#E8EEFF] border border-[#C5CEE3] p-1 rounded-xl max-w-[220px] mx-auto">
+                                                                    {Object.entries(STATUS_CONFIG).map(([code, cfg]) => (
+                                                                        <button
+                                                                            key={code}
+                                                                            type="button"
+                                                                            onClick={() => handleStatusChange(siswa.id, code)}
+                                                                            title={cfg.title}
+                                                                            className={`min-h-[36px] flex-1 py-1.5 rounded-lg text-[11px] font-bold transition-[transform,background-color,color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96] ${
+                                                                                att.status === code
+                                                                                    ? cfg.activeClass
+                                                                                    : 'text-[#3F463F] hover:text-[#111C2D]'
+                                                                            }`}
                                                                         >
-                                                                            <span>Lihat Bukti</span>
-                                                                        </a>
-                                                                    )}
-                                                                </div>
-                                                            ) : att.status === 'H' ? (
-                                                                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#82F5C1]/35 text-[#002114] text-[11px] font-semibold">
-                                                                    <Check className="w-3.5 h-3.5 shrink-0" />
-                                                                    Tervalidasi
+                                                                            {cfg.label}
+                                                                        </button>
+                                                                    ))}
                                                                 </div>
                                                             ) : (
-                                                                <span className="text-[#3F463F]/40 text-[12px]">—</span>
+                                                                <div className="flex justify-center">
+                                                                    <span className={`px-3 py-1 rounded-lg text-xs font-bold ${
+                                                                        statusMeta ? statusMeta.badgeClass : 'bg-[#CFD9F0] text-[#3F463F]'
+                                                                    }`}>
+                                                                        {statusMeta ? statusMeta.fullLabel : 'Belum Dicatat'}
+                                                                    </span>
+                                                                </div>
                                                             )}
                                                         </td>
                                                         <td className="py-3.5 px-3 sm:px-4">
-                                                            <input
-                                                                type="text"
-                                                                value={att.catatan}
-                                                                onChange={(e) => handleCatatanChange(siswa.id, e.target.value)}
-                                                                placeholder="Tambah catatan..."
-                                                                className="w-full px-2.5 py-1 text-sm bg-transparent border-b border-transparent focus:border-[#006C4A] focus:outline-none placeholder:text-[#3F463F]/40 transition-colors text-[#111C2D]"
-                                                            />
+                                                            <TokenStatusBadges existing={existing} attStatus={att.status} />
+                                                        </td>
+                                                        <td className="py-3.5 px-3 sm:px-4">
+                                                            {canModifyForm ? (
+                                                                <input
+                                                                    type="text"
+                                                                    value={att.catatan}
+                                                                    onChange={(e) => handleCatatanChange(siswa.id, e.target.value)}
+                                                                    placeholder="Tambah catatan..."
+                                                                    className="w-full px-2.5 py-1 text-sm bg-transparent border-b border-transparent focus:border-[#006C4A] focus:outline-none placeholder:text-[#3F463F]/40 transition-colors text-[#111C2D]"
+                                                                />
+                                                            ) : (
+                                                                <span className="text-sm text-[#3F463F]">
+                                                                    {att.catatan || '—'}
+                                                                </span>
+                                                            )}
                                                         </td>
                                                     </tr>
                                                 );
@@ -545,10 +851,8 @@ export default function Index({ sesi, sesiBerjalan = [], siswas = [], absenMap =
                                 </table>
                             </div>
                         </div>
-                    )}
 
-                    {/* Jurnal KBM */}
-                    {sesi && (
+                        {/* Jurnal KBM */}
                         <div className="bg-[#E8EEFF] rounded-[24px] p-4 sm:p-6 shadow-border border border-[#C5CEE3]">
                             <div className="flex items-center gap-2 mb-3">
                                 <BookOpenText className="w-5 h-5 text-[#006C4A] shrink-0" />
@@ -557,14 +861,23 @@ export default function Index({ sesi, sesiBerjalan = [], siswas = [], absenMap =
                             <textarea
                                 value={jurnalKbm}
                                 onChange={(e) => setJurnalKbm(e.target.value)}
+                                readOnly={!canModifyForm}
                                 rows={4}
-                                placeholder="Tulis catatan materi, kegiatan, atau kendala selama KBM berlangsung..."
-                                className="w-full px-4 py-3 bg-[#F5F8FF] rounded-lg text-sm text-[#111C2D] placeholder:text-[#3F463F]/50 focus:outline-none focus:bg-white focus:border-[#006C4A] focus:ring-1 focus:ring-[#006C4A] border border-[#C5CEE3] resize-none transition-[border-color,background-color] duration-150"
+                                placeholder={
+                                    canModifyForm
+                                        ? 'Tulis catatan materi, kegiatan, atau kendala selama KBM berlangsung...'
+                                        : 'Belum ada catatan jurnal KBM.'
+                                }
+                                className={`w-full px-4 py-3 rounded-lg text-sm text-[#111C2D] placeholder:text-[#3F463F]/50 border border-[#C5CEE3] resize-none transition-[border-color,background-color] duration-150 ${
+                                    canModifyForm
+                                        ? 'bg-[#F5F8FF] focus:outline-none focus:bg-white focus:border-[#006C4A] focus:ring-1 focus:ring-[#006C4A]'
+                                        : 'bg-white/60 text-[#3F463F] cursor-default focus:outline-none'
+                                }`}
                             />
                         </div>
-                    )}
+                    </>
+                )}
             </div>
         </AuthenticatedLayout>
     );
 }
-

@@ -22,7 +22,7 @@ class AbsenSesiController extends Controller
         $user = $request->user();
         $today = Carbon::now(config('absensi.timezone', 'Asia/Jakarta'))->toDateString();
 
-        $sesiList = Sesi::with(['kelas', 'mapel', 'jamPelajaran'])
+        $sesiList = Sesi::with(['kelas', 'mapel', 'jamPelajaran', 'guru', 'guruPengganti'])
             ->whereDate('tanggal', $today)
             ->where(function ($q) use ($user) {
                 $q->where('guru_id', $user->id)
@@ -30,15 +30,13 @@ class AbsenSesiController extends Controller
             })
             ->get();
 
-        $firstBlock = static::mergeContiguousSessions($sesiList)->first();
-
-        if ($firstBlock) {
-            return redirect()->route('guru.absen-sesi.show', $firstBlock['id']);
-        }
+        $sesiBerjalan = static::enrichSessionBlocks(
+            static::mergeContiguousSessions($sesiList)
+        );
 
         return Inertia::render('Guru/AbsenSiswa/Index', [
             'sesi' => null,
-            'sesiBerjalan' => [],
+            'sesiBerjalan' => $sesiBerjalan->values(),
             'siswas' => [],
             'absenMap' => [],
             'auth' => ['user' => $user],
@@ -63,7 +61,9 @@ class AbsenSesiController extends Controller
             })
             ->get();
 
-        $sesiBerjalan = static::mergeContiguousSessions($rawSesiBerjalan);
+        $sesiBerjalan = static::enrichSessionBlocks(
+            static::mergeContiguousSessions($rawSesiBerjalan)
+        );
 
         $activeBlock = $sesiBerjalan->first(
             fn (array $block) => in_array((int) $sesi->id, $block['sesi_ids'] ?? [], true)
@@ -77,6 +77,10 @@ class AbsenSesiController extends Controller
             $sesiPayload['jam_ke_selesai'] = $activeBlock['jam_ke_selesai'];
             $sesiPayload['jumlah_jam'] = $activeBlock['jumlah_jam'];
             $sesiPayload['sesi_ids'] = $activeBlock['sesi_ids'];
+            $sesiPayload['sudah_diabsen'] = $activeBlock['sudah_diabsen'];
+            $sesiPayload['status_waktu'] = $activeBlock['status_waktu'];
+            $sesiPayload['bisa_absen'] = $activeBlock['bisa_absen'];
+            $sesiPayload['status_absen'] = $activeBlock['status_absen'];
             if (empty($sesiPayload['alasan']) && !empty($activeBlock['alasan'])) {
                 $sesiPayload['alasan'] = $activeBlock['alasan'];
             }
@@ -86,6 +90,16 @@ class AbsenSesiController extends Controller
             $sesiPayload['jam_ke_selesai'] = $jamKe;
             $sesiPayload['jumlah_jam'] = 1;
             $sesiPayload['sesi_ids'] = [(int) $sesi->id];
+            $timing = static::resolveBlockTiming(
+                $sesi->tanggal?->toDateString(),
+                $sesi->jamPelajaran?->toArray()
+            );
+            $sesiPayload['status_waktu'] = $timing['status_waktu'];
+            $sesiPayload['bisa_absen'] = $timing['bisa_absen'];
+            $sesiPayload['sudah_diabsen'] = AbsenSiswa::where('sesi_id', $sesi->id)->exists();
+            $sesiPayload['status_absen'] = $sesiPayload['sudah_diabsen']
+                ? 'sudah_diabsen'
+                : ($timing['bisa_absen'] ? 'bisa_mulai' : 'belum_jamnya');
         }
 
         $siswas = $sesi->kelas
@@ -207,10 +221,118 @@ class AbsenSesiController extends Controller
         return collect($blocks)->values();
     }
 
+    /**
+     * Attach attendance status (`sudah_diabsen`, `status_waktu`, `bisa_absen`, `status_absen`) to merged blocks.
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    public static function enrichSessionBlocks(Collection $blocks): Collection
+    {
+        if ($blocks->isEmpty()) {
+            return $blocks;
+        }
+
+        $allSesiIds = $blocks
+            ->flatMap(fn (array $block) => $block['sesi_ids'] ?? [$block['id']])
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+
+        $recordedLookup = array_flip(
+            AbsenSiswa::whereIn('sesi_id', $allSesiIds)
+                ->distinct()
+                ->pluck('sesi_id')
+                ->map(fn ($id) => (int) $id)
+                ->all()
+        );
+
+        $tz = config('absensi.timezone', 'Asia/Jakarta');
+        $now = Carbon::now($tz);
+
+        return $blocks->map(function (array $block) use ($recordedLookup, $tz, $now) {
+            $sesiIds = $block['sesi_ids'] ?? [$block['id']];
+            $sudahDiabsen = false;
+            foreach ($sesiIds as $sid) {
+                if (isset($recordedLookup[(int) $sid])) {
+                    $sudahDiabsen = true;
+                    break;
+                }
+            }
+
+            $timing = static::resolveBlockTiming(
+                $block['tanggal'] ?? null,
+                $block['jam_pelajaran'] ?? null,
+                $tz,
+                $now
+            );
+
+            $statusAbsen = $sudahDiabsen
+                ? 'sudah_diabsen'
+                : ($timing['bisa_absen'] ? 'bisa_mulai' : 'belum_jamnya');
+
+            $block['sudah_diabsen'] = $sudahDiabsen;
+            $block['status_waktu'] = $timing['status_waktu'];
+            $block['bisa_absen'] = $timing['bisa_absen'];
+            $block['status_absen'] = $statusAbsen;
+
+            return $block;
+        })->values();
+    }
+
+    /**
+     * Determine whether a teaching block has started, is ongoing, or has ended.
+     *
+     * @return array{status_waktu: string, bisa_absen: bool}
+     */
+    public static function resolveBlockTiming(
+        ?string $tanggal,
+        ?array $jam,
+        ?string $tz = null,
+        ?Carbon $now = null
+    ): array {
+        $tz = $tz ?? config('absensi.timezone', 'Asia/Jakarta');
+        $now = $now ?? Carbon::now($tz);
+
+        $mulai = $jam['mulai'] ?? ($jam['waktu_mulai'] ?? null);
+        $selesai = $jam['selesai'] ?? ($jam['waktu_selesai'] ?? null);
+
+        if (!$tanggal || !$mulai) {
+            return ['status_waktu' => 'sedang_berlangsung', 'bisa_absen' => true];
+        }
+
+        $startAt = Carbon::parse("{$tanggal} {$mulai}", $tz);
+        $endAt = $selesai
+            ? Carbon::parse("{$tanggal} {$selesai}", $tz)
+            : $startAt->copy()->addMinutes(45);
+
+        if ($now->lt($startAt)) {
+            return ['status_waktu' => 'belum_mulai', 'bisa_absen' => false];
+        }
+
+        if ($now->lte($endAt)) {
+            return ['status_waktu' => 'sedang_berlangsung', 'bisa_absen' => true];
+        }
+
+        return ['status_waktu' => 'selesai', 'bisa_absen' => true];
+    }
+
     public function store(Request $request, Sesi $sesi)
     {
         $user = $request->user();
         $this->authorize($user, $sesi);
+
+        $sesi->loadMissing('jamPelajaran');
+        $timing = static::resolveBlockTiming(
+            $sesi->tanggal?->toDateString(),
+            $sesi->jamPelajaran?->toArray()
+        );
+
+        if (!$timing['bisa_absen']) {
+            return back()->withErrors([
+                'sesi' => 'Presensi belum dapat disimpan karena jadwal kelas ini belum dimulai.',
+            ]);
+        }
 
         $validated = $request->validate([
             'absen' => ['required', 'array'],

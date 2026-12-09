@@ -33,6 +33,8 @@ class AbsenSesiTest extends TestCase
     {
         parent::setUp();
 
+        Carbon::setTestNow(Carbon::today(config('absensi.timezone', 'Asia/Jakarta'))->setTime(8, 0));
+
         $ta = TahunAjaran::create([
             'nama'           => '2026/2027',
             'semester'       => 'Ganjil',
@@ -71,6 +73,12 @@ class AbsenSesiTest extends TestCase
 
         $this->siswa1 = Siswa::create(['nis' => '001', 'nama' => 'Andi', 'kelas_id' => $this->kelas->id, 'aktif' => true]);
         $this->siswa2 = Siswa::create(['nis' => '002', 'nama' => 'Budi', 'kelas_id' => $this->kelas->id, 'aktif' => true]);
+    }
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+        parent::tearDown();
     }
 
     public function test_guru_can_view_absen_sesi_show_page(): void
@@ -289,18 +297,26 @@ class AbsenSesiTest extends TestCase
             ])->assertRedirect();
 
             $indexResponse = $this->actingAs($guruBaru)->get(route('guru.absen-sesi.index'));
-            $indexResponse->assertRedirect();
-
-            $showResponse = $this->actingAs($guruBaru)->get($indexResponse->headers->get('Location'));
-            $showResponse->assertStatus(200);
-            $showResponse->assertInertia(fn (Assert $page) => $page
+            $indexResponse->assertStatus(200);
+            $indexResponse->assertInertia(fn (Assert $page) => $page
                 ->component('Guru/AbsenSiswa/Index')
+                ->where('sesi', null)
+                ->has('siswas', 0)
                 ->has('sesiBerjalan', 1)
                 ->where('sesiBerjalan.0.jumlah_jam', 4)
                 ->where('sesiBerjalan.0.jam_ke_mulai', 1)
                 ->where('sesiBerjalan.0.jam_ke_selesai', 4)
                 ->where('sesiBerjalan.0.jam_pelajaran.mulai', '12:05:00')
                 ->where('sesiBerjalan.0.jam_pelajaran.selesai', '14:05:00')
+                ->where('sesiBerjalan.0.status_absen', 'bisa_mulai')
+            );
+
+            $firstBlockId = $indexResponse->viewData('page')['props']['sesiBerjalan'][0]['id'];
+            $showResponse = $this->actingAs($guruBaru)->get(route('guru.absen-sesi.show', $firstBlockId));
+            $showResponse->assertStatus(200);
+            $showResponse->assertInertia(fn (Assert $page) => $page
+                ->component('Guru/AbsenSiswa/Index')
+                ->has('sesiBerjalan', 1)
                 ->where('sesi.jumlah_jam', 4)
                 ->where('sesi.jam_ke_mulai', 1)
                 ->where('sesi.jam_ke_selesai', 4)
@@ -356,6 +372,152 @@ class AbsenSesiTest extends TestCase
                 ->where("absenMap.{$this->siswa1->id}.status", 'H')
                 ->where("absenMap.{$this->siswa2->id}.status", 'S')
             );
+    }
+
+    public function test_index_shows_all_classes_with_status_flags_without_loading_students(): void
+    {
+        $tz = config('absensi.timezone', 'Asia/Jakarta');
+        $today = Carbon::now($tz)->toDateString();
+        $ta = TahunAjaran::where('aktif', true)->firstOrFail();
+
+        $kelasB = Kelas::create(['nama' => 'VIII-B', 'tingkat' => 8, 'tahun_ajaran_id' => $ta->id]);
+        $kelasC = Kelas::create(['nama' => 'VIII-C', 'tingkat' => 8, 'tahun_ajaran_id' => $ta->id]);
+
+        $jamOngoing = JamPelajaran::create([
+            'jam_ke' => 2,
+            'mulai' => '07:45:00',
+            'selesai' => '08:30:00',
+            'kelompok_hari' => 'senin-kamis',
+        ]);
+        $jamFuture = JamPelajaran::create([
+            'jam_ke' => 5,
+            'mulai' => '10:30:00',
+            'selesai' => '11:15:00',
+            'kelompok_hari' => 'senin-kamis',
+        ]);
+
+        // Sesi 1 (07:00) sudah diabsen
+        AbsenSiswa::create([
+            'sesi_id' => $this->sesi->id,
+            'siswa_id' => $this->siswa1->id,
+            'status' => 'H',
+            'dicatat_oleh' => $this->guru->id,
+            'waktu' => now(),
+        ]);
+
+        // Sesi 2 (07:45-08:30) sedang berlangsung dan belum diabsen
+        Sesi::create([
+            'tanggal' => $today,
+            'kelas_id' => $kelasB->id,
+            'jam_pelajaran_id' => $jamOngoing->id,
+            'mapel_id' => $this->sesi->mapel_id,
+            'guru_id' => $this->guru->id,
+            'status' => 'terjadwal',
+        ]);
+
+        // Sesi 3 (10:30-11:15) belum jamnya
+        Sesi::create([
+            'tanggal' => $today,
+            'kelas_id' => $kelasC->id,
+            'jam_pelajaran_id' => $jamFuture->id,
+            'mapel_id' => $this->sesi->mapel_id,
+            'guru_id' => $this->guru->id,
+            'status' => 'terjadwal',
+        ]);
+
+        $this->actingAs($this->guru)
+            ->get(route('guru.absen-sesi.index'))
+            ->assertStatus(200)
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Guru/AbsenSiswa/Index')
+                ->where('sesi', null)
+                ->has('siswas', 0)
+                ->has('sesiBerjalan', 3)
+                ->where('sesiBerjalan.0.status_absen', 'sudah_diabsen')
+                ->where('sesiBerjalan.0.sudah_diabsen', true)
+                ->where('sesiBerjalan.1.status_absen', 'bisa_mulai')
+                ->where('sesiBerjalan.1.bisa_absen', true)
+                ->where('sesiBerjalan.2.status_absen', 'belum_jamnya')
+                ->where('sesiBerjalan.2.bisa_absen', false)
+            );
+    }
+
+    public function test_guru_can_view_upcoming_class_recap_but_cannot_store_before_start_time(): void
+    {
+        $tz = config('absensi.timezone', 'Asia/Jakarta');
+        $today = Carbon::now($tz)->toDateString();
+
+        $jamFuture = JamPelajaran::create([
+            'jam_ke' => 6,
+            'mulai' => '11:15:00',
+            'selesai' => '12:00:00',
+            'kelompok_hari' => 'senin-kamis',
+        ]);
+
+        $sesiFuture = Sesi::create([
+            'tanggal' => $today,
+            'kelas_id' => $this->kelas->id,
+            'jam_pelajaran_id' => $jamFuture->id,
+            'mapel_id' => $this->sesi->mapel_id,
+            'guru_id' => $this->guru->id,
+            'status' => 'terjadwal',
+        ]);
+
+        $this->actingAs($this->guru)
+            ->get(route('guru.absen-sesi.show', $sesiFuture))
+            ->assertStatus(200)
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Guru/AbsenSiswa/Index')
+                ->where('sesi.bisa_absen', false)
+                ->where('sesi.status_absen', 'belum_jamnya')
+                ->has('siswas', 2)
+            );
+
+        $this->actingAs($this->guru)
+            ->post(route('guru.absen-sesi.store', $sesiFuture), [
+                'absen' => [
+                    ['siswa_id' => $this->siswa1->id, 'status' => 'H', 'catatan' => ''],
+                ],
+            ])
+            ->assertSessionHasErrors('sesi');
+
+        $this->assertDatabaseMissing('absen_siswa', ['sesi_id' => $sesiFuture->id]);
+    }
+
+    public function test_guru_can_edit_saved_absen(): void
+    {
+        $this->actingAs($this->guru)->post(route('guru.absen-sesi.store', $this->sesi), [
+            'absen' => [
+                ['siswa_id' => $this->siswa1->id, 'status' => 'H', 'catatan' => ''],
+                ['siswa_id' => $this->siswa2->id, 'status' => 'A', 'catatan' => 'Belum masuk'],
+            ],
+            'jurnal_kbm' => 'Catatan awal',
+        ])->assertRedirect();
+
+        $this->actingAs($this->guru)->post(route('guru.absen-sesi.store', $this->sesi), [
+            'absen' => [
+                ['siswa_id' => $this->siswa1->id, 'status' => 'S', 'catatan' => 'Izin ke UKS'],
+                ['siswa_id' => $this->siswa2->id, 'status' => 'H', 'catatan' => 'Ternyata hadir terlambat'],
+            ],
+            'jurnal_kbm' => 'Catatan revisi',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('absen_siswa', [
+            'sesi_id' => $this->sesi->id,
+            'siswa_id' => $this->siswa1->id,
+            'status' => 'S',
+            'catatan' => 'Izin ke UKS',
+        ]);
+        $this->assertDatabaseHas('absen_siswa', [
+            'sesi_id' => $this->sesi->id,
+            'siswa_id' => $this->siswa2->id,
+            'status' => 'H',
+            'catatan' => 'Ternyata hadir terlambat',
+        ]);
+        $this->assertDatabaseHas('sesi', [
+            'id' => $this->sesi->id,
+            'alasan' => 'Catatan revisi',
+        ]);
     }
 }
 

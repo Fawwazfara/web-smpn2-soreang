@@ -360,18 +360,26 @@ class NotifikasiWaTest extends TestCase
 
     public function test_absen_sesi_controller_triggers_notification_event_for_absent_students(): void
     {
-        Event::fake([AbsenSiswaRecorded::class]);
+        $tz = config('absensi.timezone', 'Asia/Jakarta');
+        \Carbon\Carbon::setTestNow(\Carbon\Carbon::today($tz)->setTime(8, 0));
+        $this->sesi->update(['tanggal' => \Carbon\Carbon::now($tz)->toDateString()]);
 
-        $this->actingAs($this->guru)->post(route('guru.absen-sesi.store', $this->sesi), [
-            'absen' => [
-                ['siswa_id' => $this->siswa->id, 'status' => 'A', 'catatan' => 'Tanpa kabar'],
-            ],
-        ]);
+        try {
+            Event::fake([AbsenSiswaRecorded::class]);
 
-        Event::assertDispatched(AbsenSiswaRecorded::class, function ($event) {
-            return $event->absenSiswa->siswa_id === $this->siswa->id &&
-                $event->absenSiswa->status === 'A';
-        });
+            $this->actingAs($this->guru)->post(route('guru.absen-sesi.store', $this->sesi), [
+                'absen' => [
+                    ['siswa_id' => $this->siswa->id, 'status' => 'A', 'catatan' => 'Tanpa kabar'],
+                ],
+            ]);
+
+            Event::assertDispatched(AbsenSiswaRecorded::class, function ($event) {
+                return $event->absenSiswa->siswa_id === $this->siswa->id &&
+                    $event->absenSiswa->status === 'A';
+            });
+        } finally {
+            \Carbon\Carbon::setTestNow();
+        }
     }
 
     public function test_absen_siswa_recorded_event_dispatches_notification_job(): void

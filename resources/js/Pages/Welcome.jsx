@@ -510,7 +510,7 @@ export default function Welcome({ auth, berita = [], heroMedia = [], galeriMedia
                                     key={g.id}
                                     className="bg-[#E8EEFF] border border-[#C5CEE3] rounded-[24px] overflow-hidden flex flex-col"
                                 >
-                                    <div className="aspect-[4/3] bg-[#CFD9F0] overflow-hidden">
+                                    <div className="aspect-[3/4] bg-[#CFD9F0] overflow-hidden">
                                         <img
                                             src={g.foto_path || placeholderUrl}
                                             alt={g.nama}
