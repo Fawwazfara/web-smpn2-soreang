@@ -11,6 +11,9 @@ export default function Dashboard({
     sesiHariIni = [],
     jadwalMingguan = {},
     hariIniIso = 1,
+    waliKelasList = [],
+    jadwalPiketSaya = [],
+    isTugasPiketHariIni = false,
     tahunAjaranAktif = null,
     absenHariIni = null,
     aturanJam = {},
@@ -619,6 +622,28 @@ export default function Dashboard({
                             <p className="mt-1 text-xs text-[#E8EEFF]/80">
                                 {jenisLabel} | NIP: {user.username} | Unit Penugasan: Wilayah Soreang
                             </p>
+                            {(waliKelasList.length > 0 || jadwalPiketSaya.length > 0) && (
+                                <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                                    {waliKelasList.map((wk) => (
+                                        <span
+                                            key={wk.id}
+                                            className="inline-flex items-center gap-1.5 rounded-full bg-[#82F5C1] px-3 py-0.5 text-[11px] font-bold text-[#002114]"
+                                        >
+                                            <Users className="w-3.5 h-3.5 shrink-0" />
+                                            Wali Kelas {wk.nama}
+                                        </span>
+                                    ))}
+                                    {jadwalPiketSaya.map((p) => (
+                                        <span
+                                            key={p.id}
+                                            className="inline-flex items-center gap-1.5 rounded-full border border-[#82F5C1]/40 bg-[#002114]/70 px-3 py-0.5 text-[11px] font-bold text-[#82F5C1]"
+                                        >
+                                            <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                                            Jadwal Piket: {p.hari_label} ({p.sesi_label})
+                                        </span>
+                                    ))}
+                                </div>
+                            )}
                         </div>
 
                         {/* Live Clock Box */}
@@ -684,6 +709,38 @@ export default function Dashboard({
                         </div>
                     </div>
                 </div>
+
+                {/* Banner Tugas Piket Hari Ini (jika guru terjadwal piket hari ini) */}
+                {isTugasPiketHariIni && (
+                    <div className="rounded-[24px] border border-[#006C4A] bg-[#E8EEFF] p-4 sm:p-5 shadow-border flex flex-col sm:flex-row sm:items-center justify-between gap-4 print:hidden">
+                        <div className="flex items-start gap-3">
+                            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#143823] text-[#82F5C1]">
+                                <ShieldCheck className="w-5 h-5" />
+                            </div>
+                            <div>
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#82F5C1] px-2.5 py-0.5 text-[10px] font-extrabold uppercase text-[#002114]">
+                                        <span className="h-1.5 w-1.5 rounded-full bg-[#006C4A] motion-safe:animate-ping" />
+                                        Tugas Piket Hari Ini
+                                    </span>
+                                    <h2 className="text-sm sm:text-base font-extrabold text-[#111C2D]">
+                                        Anda Terjadwal Sebagai Guru Piket
+                                    </h2>
+                                </div>
+                                <p className="text-xs text-[#3F463F] mt-1">
+                                    Buka Panel Guru Piket untuk menerima kode pengganti dari guru yang berhalangan dan mengabsen kelas pengganti.
+                                </p>
+                            </div>
+                        </div>
+                        <Link
+                            href={route('piket.dashboard')}
+                            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#002114] hover:bg-[#143823] text-white px-4 py-2.5 text-xs font-bold shadow-border transition shrink-0"
+                        >
+                            <KeyRound className="w-4 h-4 text-[#82F5C1]" />
+                            <span>Buka Panel Guru Piket</span>
+                        </Link>
+                    </div>
+                )}
 
                 {/* 2. Jadwal Mengajar Hari Ini (Terpadu dengan KBM Aktif) */}
                 <div className="rounded-[24px] border border-[#C5CEE3] bg-[#E8EEFF] p-5 sm:p-6 shadow-border print:hidden">
@@ -863,7 +920,7 @@ export default function Dashboard({
                             Akses cepat modul utama presensi dan jadwal mengajar Anda.
                         </p>
                     </div>
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className={`grid grid-cols-1 ${jadwalPiketSaya.length > 0 ? 'md:grid-cols-2 lg:grid-cols-4' : 'md:grid-cols-3'} gap-4`}>
                         <Link
                             href={route('absen-harian.index')}
                             className="group rounded-2xl border border-[#C5CEE3] bg-[#F5F8FF] p-4 hover:border-[#006C4A] hover:bg-white transition flex items-center gap-3.5"
@@ -914,6 +971,25 @@ export default function Dashboard({
                                 </div>
                             </div>
                         </Link>
+
+                        {jadwalPiketSaya.length > 0 && (
+                            <Link
+                                href={route('piket.dashboard')}
+                                className="group rounded-2xl border border-[#006C4A]/40 bg-[#F5F8FF] p-4 hover:border-[#006C4A] hover:bg-white transition flex items-center gap-3.5"
+                            >
+                                <div className="w-11 h-11 rounded-xl bg-[#143823] text-[#82F5C1] flex items-center justify-center shrink-0">
+                                    <ShieldCheck className="w-5 h-5" />
+                                </div>
+                                <div className="min-w-0">
+                                    <div className="text-sm font-bold text-[#111C2D] group-hover:text-[#006C4A] transition-colors">
+                                        Panel Guru Piket
+                                    </div>
+                                    <div className="text-xs text-[#3F463F]">
+                                        Klaim kode &amp; bantu absen kelas
+                                    </div>
+                                </div>
+                            </Link>
+                        )}
                     </div>
                 </div>
             </div>

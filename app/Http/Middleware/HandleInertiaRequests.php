@@ -2,7 +2,9 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\GuruPiket;
 use App\Models\TahunAjaran;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Middleware;
@@ -42,6 +44,31 @@ class HandleInertiaRequests extends Middleware
                         ? route('profile.photo.show', $request->user()->id).'?v='.md5((string) $request->user()->foto_profil)
                         : null,
                 ] : null,
+                'piket_duty' => function () use ($request) {
+                    $user = $request->user();
+                    if (! $user || $user->role !== 'guru' || ! Schema::hasTable('guru_piket') || ! Schema::hasTable('tahun_ajaran')) {
+                        return ['has_schedule' => false, 'is_today' => false];
+                    }
+
+                    $taAktifId = TahunAjaran::where('aktif', true)->value('id');
+                    if (! $taAktifId) {
+                        return ['has_schedule' => false, 'is_today' => false];
+                    }
+
+                    $hariList = GuruPiket::query()
+                        ->where('user_id', $user->id)
+                        ->where('tahun_ajaran_id', $taAktifId)
+                        ->pluck('hari')
+                        ->map(fn ($h) => (int) $h)
+                        ->all();
+
+                    $todayIso = (int) Carbon::now(config('absensi.timezone', 'Asia/Jakarta'))->dayOfWeekIso;
+
+                    return [
+                        'has_schedule' => count($hariList) > 0,
+                        'is_today' => in_array($todayIso, $hariList, true),
+                    ];
+                },
             ],
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),

@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\GuruPiket;
 use App\Models\KodePengganti;
 use App\Models\Sesi;
+use App\Models\TahunAjaran;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -80,7 +82,20 @@ class KodePenggantiController extends Controller
     {
         $user = $request->user();
 
-        if ($user->role !== 'guru_piket' && $user->role !== 'admin') {
+        $isGuruPiketBertugas = false;
+        if ($user->role === 'guru') {
+            $tz = config('absensi.timezone', 'Asia/Jakarta');
+            $todayIso = (int) Carbon::now($tz)->dayOfWeekIso;
+            $taAktifId = TahunAjaran::where('aktif', true)->value('id');
+
+            $isGuruPiketBertugas = GuruPiket::query()
+                ->where('user_id', $user->id)
+                ->where('hari', $todayIso)
+                ->when($taAktifId, fn ($q) => $q->where('tahun_ajaran_id', $taAktifId))
+                ->exists();
+        }
+
+        if ($user->role !== 'guru_piket' && $user->role !== 'admin' && ! $isGuruPiketBertugas) {
             abort(403, 'Hanya petugas guru piket yang berhak mengklaim kode pengganti.');
         }
 
@@ -145,6 +160,10 @@ class KodePenggantiController extends Controller
             RateLimiter::hit($throttleKey, self::DECAY_SECONDS);
 
             return back()->withErrors(['kode' => 'Sesi terkait kode ini tidak ditemukan.']);
+        }
+
+        if ($sesi->guru_id === $user->id) {
+            return back()->withErrors(['kode' => 'Anda tidak dapat mengklaim kode pengganti untuk sesi mengajar milik Anda sendiri.']);
         }
 
         if ($request->filled('sesi_id') && (int) $kodeRecord->sesi_id !== (int) $request->input('sesi_id')) {

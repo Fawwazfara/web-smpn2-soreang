@@ -2,8 +2,10 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Models\JadwalSlot;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class StoreGuruPiketRequest extends FormRequest
 {
@@ -25,7 +27,6 @@ class StoreGuruPiketRequest extends FormRequest
     public function rules(): array
     {
         $tahunAjaranId = $this->input('tahun_ajaran_id');
-        $sesi = $this->input('sesi', 'pagi');
 
         return [
             'tahun_ajaran_id' => ['required', 'exists:tahun_ajaran,id'],
@@ -34,17 +35,47 @@ class StoreGuruPiketRequest extends FormRequest
             'user_id' => [
                 'required',
                 Rule::exists('users', 'id')->where(function ($query) {
-                    $query->where('role', 'guru_piket')
+                    $query->whereIn('role', ['guru', 'guru_piket'])
                         ->where('aktif', true)
                         ->whereNotNull('no_wa')
                         ->where('no_wa', '!=', '');
                 }),
-                Rule::unique('guru_piket', 'user_id')->where(function ($query) use ($tahunAjaranId, $sesi) {
-                    return $query->where('hari', $this->input('hari'))
-                        ->where('tahun_ajaran_id', $tahunAjaranId)
-                        ->where('sesi', $sesi);
+                Rule::unique('guru_piket', 'user_id')->where(function ($query) use ($tahunAjaranId) {
+                    return $query->where('tahun_ajaran_id', $tahunAjaranId);
                 }),
             ],
+        ];
+    }
+
+    public function after(): array
+    {
+        return [
+            function (Validator $validator) {
+                if ($validator->errors()->isNotEmpty()) {
+                    return;
+                }
+
+                $tahunAjaranId = $this->input('tahun_ajaran_id');
+                $hari = (int) $this->input('hari');
+                $sesi = (string) $this->input('sesi', 'pagi');
+                $userId = (int) $this->input('user_id');
+
+                $hasTeachingConflict = JadwalSlot::query()
+                    ->where('guru_id', $userId)
+                    ->where('hari', $hari)
+                    ->whereHas('versi', fn ($v) => $v->where('status', 'aktif'))
+                    ->whereHas('jamPelajaran', fn ($j) => $j->where('sesi', $sesi))
+                    ->when($tahunAjaranId, fn ($q) => $q->whereHas('kelas', fn ($k) => $k->where('tahun_ajaran_id', $tahunAjaranId)))
+                    ->exists();
+
+                if ($hasTeachingConflict) {
+                    $shiftLabel = $sesi === 'siang' ? 'Siang' : 'Pagi';
+                    $validator->errors()->add(
+                        'user_id',
+                        "Guru ini masih memiliki jadwal mengajar pada hari dan shift {$shiftLabel} tersebut. Pilih guru atau waktu piket lain."
+                    );
+                }
+            },
         ];
     }
 
@@ -60,8 +91,8 @@ class StoreGuruPiketRequest extends FormRequest
             'hari.between' => 'Hari piket harus di antara Senin (1) sampai Jumat (5).',
             'sesi.in' => 'Shift piket harus Pagi atau Siang.',
             'user_id.required' => 'Guru piket wajib dipilih.',
-            'user_id.exists' => 'Guru yang dipilih harus aktif, ber-role guru piket, dan memiliki nomor WhatsApp.',
-            'user_id.unique' => 'Guru ini sudah ditugaskan piket pada hari dan shift tersebut.',
+            'user_id.exists' => 'Guru yang dipilih harus aktif (role Guru atau Guru Piket) dan memiliki nomor WhatsApp.',
+            'user_id.unique' => 'Guru ini sudah memiliki jadwal piket minggu ini (maksimal 1 kali piket per minggu).',
         ];
     }
 }

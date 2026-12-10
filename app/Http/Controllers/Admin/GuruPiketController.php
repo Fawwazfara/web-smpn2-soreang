@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreGuruPiketRequest;
 use App\Models\GuruPiket;
+use App\Models\JadwalSlot;
 use App\Models\TahunAjaran;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -34,6 +35,7 @@ class GuruPiketController extends Controller
             ->get(['id', 'nama', 'semester', 'aktif']);
 
         $jadwalPiket = [];
+        $jadwalMengajarMap = [];
         if ($selectedTahunAjaran) {
             $jadwalPiket = GuruPiket::query()
                 ->with(['user:id,nama,username,no_wa,role,aktif'])
@@ -42,16 +44,40 @@ class GuruPiketController extends Controller
                 ->orderBy('sesi')
                 ->orderBy('id')
                 ->get();
+
+            $slotsAktif = JadwalSlot::query()
+                ->whereHas('versi', fn ($v) => $v->where('status', 'aktif'))
+                ->whereHas('kelas', fn ($k) => $k->where('tahun_ajaran_id', $selectedTahunAjaran->id))
+                ->whereNotNull('guru_id')
+                ->with('jamPelajaran:id,sesi')
+                ->get(['id', 'guru_id', 'hari', 'jam_pelajaran_id']);
+
+            foreach ($slotsAktif as $slot) {
+                $sesiSlot = $slot->jamPelajaran?->sesi ?? 'pagi';
+                $key = "{$slot->hari}_{$sesiSlot}";
+                $jadwalMengajarMap[$slot->guru_id] ??= [];
+                if (! in_array($key, $jadwalMengajarMap[$slot->guru_id], true)) {
+                    $jadwalMengajarMap[$slot->guru_id][] = $key;
+                }
+            }
         }
 
-        // Available teachers with role 'guru_piket', aktif=true, and valid no_wa
+        // Available teachers (role 'guru' or 'guru_piket'), aktif=true, and valid no_wa
         $daftarGuruPiket = User::query()
-            ->where('role', 'guru_piket')
+            ->whereIn('role', ['guru', 'guru_piket'])
             ->where('aktif', true)
             ->whereNotNull('no_wa')
             ->where('no_wa', '!=', '')
             ->orderBy('nama')
             ->get(['id', 'nama', 'username', 'no_wa', 'role', 'aktif']);
+
+        $guruBelumAdaWaCount = User::query()
+            ->whereIn('role', ['guru', 'guru_piket'])
+            ->where('aktif', true)
+            ->where(function ($q) {
+                $q->whereNull('no_wa')->orWhere('no_wa', '');
+            })
+            ->count();
 
         return Inertia::render('Admin/GuruPiket/Index', [
             'tahunAjaranAktif' => $tahunAjaranAktif,
@@ -59,6 +85,8 @@ class GuruPiketController extends Controller
             'semuaTahunAjaran' => $semuaTahunAjaran,
             'jadwalPiket' => $jadwalPiket,
             'daftarGuruPiket' => $daftarGuruPiket,
+            'jadwalMengajarMap' => $jadwalMengajarMap,
+            'guruBelumAdaWaCount' => $guruBelumAdaWaCount,
         ]);
     }
 

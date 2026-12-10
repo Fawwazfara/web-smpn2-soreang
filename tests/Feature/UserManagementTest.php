@@ -156,6 +156,27 @@ class UserManagementTest extends TestCase
         ]);
     }
 
+    public function test_admin_can_save_optional_no_wa_for_regular_guru(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)->post('/users', [
+            'username' => 'guru_wa_01',
+            'nama' => 'Fawwaz Pengajar',
+            'role' => 'guru',
+            'no_wa' => '628111222333',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+        ])->assertRedirect(route('users.index'));
+
+        $this->assertDatabaseHas('users', [
+            'username' => 'guru_wa_01',
+            'role' => 'guru',
+            'jenis_pegawai' => 'guru',
+            'no_wa' => '628111222333',
+        ]);
+    }
+
     public function test_admin_can_not_create_admin(): void
     {
         $admin = User::factory()->admin()->create();

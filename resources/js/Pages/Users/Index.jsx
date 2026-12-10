@@ -90,7 +90,7 @@ export default function Index({ users = [], filters = {}, counts = {} }) {
         setData((prev) => ({
             ...prev,
             role: newRole,
-            no_wa: newRole === 'guru_piket' ? prev.no_wa : '',
+            no_wa: ['guru', 'guru_piket'].includes(newRole) ? prev.no_wa : '',
         }));
     };
 
@@ -782,12 +782,16 @@ export default function Index({ users = [], filters = {}, counts = {} }) {
                             </div>
                         )}
 
-                        {/* Conditional: Nomor WhatsApp (Wajib untuk Role Guru Piket) */}
-                        {data.role === 'guru_piket' && (
+                        {/* Conditional: Nomor WhatsApp (Wajib untuk Guru Piket, Opsional untuk Guru) */}
+                        {(data.role === 'guru_piket' || data.role === 'guru') && (
                             <div className="rounded-xl border border-[#FDE2B8] bg-[#FFF9F0] p-3.5">
                                 <InputLabel
                                     htmlFor="modal-no_wa"
-                                    value="Nomor WhatsApp Aktif (Wajib untuk Guru Piket) *"
+                                    value={
+                                        data.role === 'guru_piket'
+                                            ? 'Nomor WhatsApp Aktif (Wajib untuk Guru Piket) *'
+                                            : 'Nomor WhatsApp Aktif (Opsional — wajib jika ditugaskan Piket)'
+                                    }
                                 />
                                 <TextInput
                                     id="modal-no_wa"
@@ -796,10 +800,10 @@ export default function Index({ users = [], filters = {}, counts = {} }) {
                                     onChange={(e) => setData('no_wa', e.target.value)}
                                     placeholder="Contoh: 6281234567890"
                                     className="mt-1.5 block w-full rounded-xl border-[#E5D5B5] bg-white text-xs focus:border-[#B45309] focus:ring-[#B45309]"
-                                    required
+                                    required={data.role === 'guru_piket'}
                                 />
                                 <p className="mt-1.5 text-[11px] text-[#B45309]">
-                                    Gunakan awalan kode negara (628...). Nomor ini terhubung langsung ke tombol Hubungi WA di dashboard guru.
+                                    Gunakan awalan kode negara (628...). Nomor ini terhubung ke tombol Hubungi WA jika guru bertugas piket.
                                 </p>
                                 <InputError message={errors.no_wa} className="mt-1" />
                             </div>

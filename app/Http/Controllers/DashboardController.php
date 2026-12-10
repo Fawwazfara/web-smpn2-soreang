@@ -353,141 +353,20 @@ class DashboardController extends Controller
             ]);
         }
 
-        $todayDate = Carbon::today()->toDateString();
-        $todayIso = Carbon::now()->dayOfWeekIso;
-        $isHolidayToday = HariLibur::whereDate('tanggal', $todayDate)->exists();
-
-        if ($todayIso >= 1 && $todayIso <= 5 && ! $isHolidayToday) {
-            $activeSlotsToday = JadwalSlot::query()
-                ->where('hari', $todayIso)
-                ->whereNotNull('guru_id')
-                ->when($tahunAjaranAktif, function ($q) use ($tahunAjaranAktif) {
-                    $q->whereHas('kelas', fn ($k) => $k->where('tahun_ajaran_id', $tahunAjaranAktif->id));
-                })
-                ->whereHas('versi', fn ($v) => $v->where('status', 'aktif'))
-                ->get();
-
-            foreach ($activeSlotsToday as $slot) {
-                Sesi::firstOrCreate(
-                    [
-                        'tanggal' => $todayDate,
-                        'kelas_id' => $slot->kelas_id,
-                        'jam_pelajaran_id' => $slot->jam_pelajaran_id,
-                    ],
-                    [
-                        'mapel_id' => $slot->mapel_id,
-                        'guru_id' => $slot->guru_id,
-                        'slot_id' => $slot->id,
-                        'status' => 'terjadwal',
-                    ]
-                );
-            }
-        }
+        $todayDate = $now->toDateString();
+        $todayIso = (int) $now->dayOfWeekIso;
+        $this->ensureTodaySessions($tahunAjaranAktif, $todayDate, $todayIso);
 
         if ($user->role === 'guru_piket') {
-            $sesiHariIni = Sesi::query()
-                ->whereDate('tanggal', $todayDate)
-                ->when($tahunAjaranAktif, function ($q) use ($tahunAjaranAktif) {
-                    $q->whereHas('kelas', fn ($k) => $k->where('tahun_ajaran_id', $tahunAjaranAktif->id));
-                })
-                ->with([
-                    'kelas:id,nama,tingkat',
-                    'jamPelajaran:id,jam_ke,mulai,selesai',
-                    'mapel:id,kode,nama',
-                    'guru:id,nama,username',
-                    'guruPengganti:id,nama,username',
-                    'kodePengganti',
-                ])
-                ->get();
-
-            $existingSlotIds = $sesiHariIni->pluck('slot_id')->filter()->all();
-            $existingClassJamPairs = $sesiHariIni->map(fn ($s) => $s->kelas_id.'_'.$s->jam_pelajaran_id)->all();
-
-            $slotsHariIni = JadwalSlot::query()
-                ->where('hari', $todayIso)
-                ->when($tahunAjaranAktif, function ($q) use ($tahunAjaranAktif) {
-                    $q->whereHas('kelas', fn ($k) => $k->where('tahun_ajaran_id', $tahunAjaranAktif->id));
-                })
-                ->whereHas('versi', fn ($v) => $v->where('status', 'aktif'))
-                ->with([
-                    'kelas:id,nama,tingkat',
-                    'jamPelajaran:id,jam_ke,mulai,selesai',
-                    'mapel:id,kode,nama',
-                    'guru:id,nama,username',
-                ])
-                ->get();
-
-            $listSesiMapped = $sesiHariIni->map(function ($s) use ($user) {
-                $isClaimedByCurrent = $s->guru_pengganti_id === $user->id;
-                $isLocked = ! $isClaimedByCurrent;
-
-                return [
-                    'id' => $s->id,
-                    'source' => 'sesi',
-                    'tanggal' => $s->tanggal->toDateString(),
-                    'kelas' => $s->kelas,
-                    'jam_pelajaran' => $s->jamPelajaran,
-                    'mapel' => $s->mapel,
-                    'guru' => $s->guru,
-                    'guru_pengganti' => $s->guruPengganti,
-                    'status_kunci' => $isLocked ? 'terkunci' : 'terbuka',
-                    'status' => $s->status,
-                    'alasan' => $s->alasan,
-                ];
-            });
-
-            foreach ($slotsHariIni as $slot) {
-                $pair = $slot->kelas_id.'_'.$slot->jam_pelajaran_id;
-                if (in_array($slot->id, $existingSlotIds, true) || in_array($pair, $existingClassJamPairs, true)) {
-                    continue;
-                }
-
-                $listSesiMapped->push([
-                    'id' => null,
-                    'slot_id' => $slot->id,
-                    'source' => 'slot',
-                    'tanggal' => $todayDate,
-                    'kelas' => $slot->kelas,
-                    'jam_pelajaran' => $slot->jamPelajaran,
-                    'mapel' => $slot->mapel,
-                    'guru' => $slot->guru,
-                    'guru_pengganti' => null,
-                    'status_kunci' => 'terkunci',
-                    'status' => 'terjadwal',
-                    'alasan' => null,
-                ]);
-            }
-
-            $listSesiSorted = $listSesiMapped->sortBy([
-                fn ($a, $b) => ($a['jam_pelajaran']->jam_ke ?? 0) <=> ($b['jam_pelajaran']->jam_ke ?? 0),
-                fn ($a, $b) => ($a['kelas']->nama ?? '') <=> ($b['kelas']->nama ?? ''),
-            ])->values();
-
-            $jadwalPiketSaya = GuruPiket::query()
-                ->where('user_id', $user->id)
-                ->when($tahunAjaranAktif, fn ($q) => $q->where('tahun_ajaran_id', $tahunAjaranAktif->id))
-                ->orderBy('hari')
-                ->pluck('hari')
-                ->map(fn ($h) => (int) $h)
-                ->unique()
-                ->values()
-                ->all();
-
-            return Inertia::render('Piket/Dashboard', [
-                'stats' => [
-                    'total_kelas' => $kelasAktifList->count() ?: Kelas::count(),
-                    'total_sesi' => $listSesiSorted->count(),
-                    'total_terkunci' => $listSesiSorted->where('status_kunci', 'terkunci')->count(),
-                    'total_terbuka' => $listSesiSorted->where('status_kunci', 'terbuka')->count(),
-                    'tahun_ajaran_aktif' => $tahunAjaranAktif,
-                ],
-                'kelasList' => $kelasAktifList,
-                'sesiHariIni' => $listSesiSorted,
-                'absenHariIni' => $absenHariIniFormatted,
-                'aturanJam' => $aturanJam,
-                'jadwalPiketSaya' => $jadwalPiketSaya,
-                'isTugasPiketHariIni' => in_array($todayIso, $jadwalPiketSaya, true),
-            ]);
+            return $this->renderPiketDashboard(
+                $user,
+                $tahunAjaranAktif,
+                $kelasAktifList,
+                $todayDate,
+                $todayIso,
+                $absenHariIniFormatted,
+                $aturanJam
+            );
         }
 
         $sesiMengajarRaw = Sesi::query()
@@ -513,7 +392,7 @@ class DashboardController extends Controller
                 ->where('tahun_ajaran_id', $tahunAjaranAktif->id)
                 ->where('hari', $now->dayOfWeekIso)
                 ->whereHas('user', function ($q) {
-                    $q->where('role', 'guru_piket')
+                    $q->whereIn('role', ['guru', 'guru_piket'])
                         ->where('aktif', true)
                         ->whereNotNull('no_wa')
                         ->where('no_wa', '!=', '');
@@ -586,11 +465,39 @@ class DashboardController extends Controller
             );
         }
 
+        $waliKelasList = Kelas::query()
+            ->where('wali_kelas_id', $user->id)
+            ->when($tahunAjaranAktif, fn ($q) => $q->where('tahun_ajaran_id', $tahunAjaranAktif->id))
+            ->orderBy('nama')
+            ->get(['id', 'nama', 'tingkat']);
+
+        $hariLabelMap = [1 => 'Senin', 2 => 'Selasa', 3 => 'Rabu', 4 => 'Kamis', 5 => 'Jumat'];
+        $jadwalPiketSaya = $tahunAjaranAktif
+            ? GuruPiket::query()
+                ->where('user_id', $user->id)
+                ->where('tahun_ajaran_id', $tahunAjaranAktif->id)
+                ->orderBy('hari')
+                ->get(['id', 'hari', 'sesi'])
+                ->map(fn (GuruPiket $gp) => [
+                    'id' => $gp->id,
+                    'hari' => (int) $gp->hari,
+                    'hari_label' => $hariLabelMap[(int) $gp->hari] ?? "Hari {$gp->hari}",
+                    'sesi' => $gp->sesi ?? 'pagi',
+                    'sesi_label' => ($gp->sesi ?? 'pagi') === 'siang' ? 'Sesi Siang' : 'Sesi Pagi',
+                ])
+                ->values()
+            : collect();
+
+        $isTugasPiketHariIni = $jadwalPiketSaya->contains(fn ($p) => $p['hari'] === (int) $now->dayOfWeekIso);
+
         return Inertia::render('Guru/Dashboard', [
             'sesiHariIni' => $sesiMengajarHariIni,
             'jadwalMingguan' => $jadwalMingguan,
             'hariIniIso' => (int) $now->dayOfWeekIso,
             'piketHariIni' => $piketHariIni,
+            'waliKelasList' => $waliKelasList,
+            'jadwalPiketSaya' => $jadwalPiketSaya,
+            'isTugasPiketHariIni' => $isTugasPiketHariIni,
             'tahunAjaranAktif' => $tahunAjaranAktif,
             'absenHariIni' => $absenHariIniFormatted,
             'aturanJam' => $aturanJam,
@@ -598,6 +505,205 @@ class DashboardController extends Controller
             'ringkasanBulanIni' => $this->buildRingkasanBulanIni($user->id, $now, $tz),
             'faceProfile' => AbsenHarianController::buildFaceProfile($user, $tz),
             'flashStatus' => session('status'),
+        ]);
+    }
+
+    /**
+     * Render the Guru Piket panel for dedicated piket accounts or teachers with picket duty.
+     */
+    public function piketDashboard(Request $request): Response
+    {
+        JadwalController::ensureTodaySessionsGenerated();
+
+        $user = $request->user();
+        $tz = config('absensi.timezone', 'Asia/Jakarta');
+        $now = Carbon::now($tz);
+        $todayStr = $now->toDateString();
+
+        $tahunAjaranAktif = TahunAjaran::where('aktif', true)->first(['id', 'nama', 'semester', 'tanggal_mulai', 'tanggal_selesai']);
+
+        if ($user->role === 'guru') {
+            $hasDuty = $tahunAjaranAktif
+                && GuruPiket::where('user_id', $user->id)->where('tahun_ajaran_id', $tahunAjaranAktif->id)->exists();
+
+            if (! $hasDuty) {
+                abort(403, 'Anda belum memiliki penugasan jadwal guru piket pada tahun ajaran aktif.');
+            }
+        }
+
+        $kelasAktifList = Kelas::query()
+            ->with('waliKelas:id,nama')
+            ->withCount('siswa')
+            ->when($tahunAjaranAktif, fn ($q) => $q->where('tahun_ajaran_id', $tahunAjaranAktif->id))
+            ->orderBy('nama')
+            ->get();
+
+        $absenSayaModel = AbsenHarian::query()
+            ->where('user_id', $user->id)
+            ->whereDate('tanggal', $todayStr)
+            ->first();
+
+        $absenHariIniFormatted = $absenSayaModel ? $this->formatPersonalAbsen($absenSayaModel, $tz) : null;
+        $aturanJam = config('absensi');
+
+        $todayDate = $now->toDateString();
+        $todayIso = (int) $now->dayOfWeekIso;
+        $this->ensureTodaySessions($tahunAjaranAktif, $todayDate, $todayIso);
+
+        return $this->renderPiketDashboard(
+            $user,
+            $tahunAjaranAktif,
+            $kelasAktifList,
+            $todayDate,
+            $todayIso,
+            $absenHariIniFormatted,
+            $aturanJam
+        );
+    }
+
+    protected function ensureTodaySessions(?TahunAjaran $tahunAjaranAktif, string $todayDate, int $todayIso): void
+    {
+        $isHolidayToday = HariLibur::whereDate('tanggal', $todayDate)->exists();
+
+        if ($todayIso >= 1 && $todayIso <= 5 && ! $isHolidayToday) {
+            $activeSlotsToday = JadwalSlot::query()
+                ->where('hari', $todayIso)
+                ->whereNotNull('guru_id')
+                ->when($tahunAjaranAktif, function ($q) use ($tahunAjaranAktif) {
+                    $q->whereHas('kelas', fn ($k) => $k->where('tahun_ajaran_id', $tahunAjaranAktif->id));
+                })
+                ->whereHas('versi', fn ($v) => $v->where('status', 'aktif'))
+                ->get();
+
+            foreach ($activeSlotsToday as $slot) {
+                Sesi::firstOrCreate(
+                    [
+                        'tanggal' => $todayDate,
+                        'kelas_id' => $slot->kelas_id,
+                        'jam_pelajaran_id' => $slot->jam_pelajaran_id,
+                    ],
+                    [
+                        'mapel_id' => $slot->mapel_id,
+                        'guru_id' => $slot->guru_id,
+                        'slot_id' => $slot->id,
+                        'status' => 'terjadwal',
+                    ]
+                );
+            }
+        }
+    }
+
+    protected function renderPiketDashboard(
+        User $user,
+        ?TahunAjaran $tahunAjaranAktif,
+        $kelasAktifList,
+        string $todayDate,
+        int $todayIso,
+        ?array $absenHariIniFormatted,
+        array $aturanJam
+    ): Response {
+        $sesiHariIni = Sesi::query()
+            ->whereDate('tanggal', $todayDate)
+            ->when($tahunAjaranAktif, function ($q) use ($tahunAjaranAktif) {
+                $q->whereHas('kelas', fn ($k) => $k->where('tahun_ajaran_id', $tahunAjaranAktif->id));
+            })
+            ->with([
+                'kelas:id,nama,tingkat',
+                'jamPelajaran:id,jam_ke,mulai,selesai',
+                'mapel:id,kode,nama',
+                'guru:id,nama,username',
+                'guruPengganti:id,nama,username',
+                'kodePengganti',
+            ])
+            ->get();
+
+        $existingSlotIds = $sesiHariIni->pluck('slot_id')->filter()->all();
+        $existingClassJamPairs = $sesiHariIni->map(fn ($s) => $s->kelas_id.'_'.$s->jam_pelajaran_id)->all();
+
+        $slotsHariIni = JadwalSlot::query()
+            ->where('hari', $todayIso)
+            ->when($tahunAjaranAktif, function ($q) use ($tahunAjaranAktif) {
+                $q->whereHas('kelas', fn ($k) => $k->where('tahun_ajaran_id', $tahunAjaranAktif->id));
+            })
+            ->whereHas('versi', fn ($v) => $v->where('status', 'aktif'))
+            ->with([
+                'kelas:id,nama,tingkat',
+                'jamPelajaran:id,jam_ke,mulai,selesai',
+                'mapel:id,kode,nama',
+                'guru:id,nama,username',
+            ])
+            ->get();
+
+        $listSesiMapped = $sesiHariIni->map(function ($s) use ($user) {
+            $isClaimedByCurrent = $s->guru_pengganti_id === $user->id;
+            $isLocked = ! $isClaimedByCurrent;
+
+            return [
+                'id' => $s->id,
+                'source' => 'sesi',
+                'tanggal' => $s->tanggal->toDateString(),
+                'kelas' => $s->kelas,
+                'jam_pelajaran' => $s->jamPelajaran,
+                'mapel' => $s->mapel,
+                'guru' => $s->guru,
+                'guru_pengganti' => $s->guruPengganti,
+                'status_kunci' => $isLocked ? 'terkunci' : 'terbuka',
+                'status' => $s->status,
+                'alasan' => $s->alasan,
+            ];
+        });
+
+        foreach ($slotsHariIni as $slot) {
+            $pair = $slot->kelas_id.'_'.$slot->jam_pelajaran_id;
+            if (in_array($slot->id, $existingSlotIds, true) || in_array($pair, $existingClassJamPairs, true)) {
+                continue;
+            }
+
+            $listSesiMapped->push([
+                'id' => null,
+                'slot_id' => $slot->id,
+                'source' => 'slot',
+                'tanggal' => $todayDate,
+                'kelas' => $slot->kelas,
+                'jam_pelajaran' => $slot->jamPelajaran,
+                'mapel' => $slot->mapel,
+                'guru' => $slot->guru,
+                'guru_pengganti' => null,
+                'status_kunci' => 'terkunci',
+                'status' => 'terjadwal',
+                'alasan' => null,
+            ]);
+        }
+
+        $listSesiSorted = $listSesiMapped->sortBy([
+            fn ($a, $b) => ($a['jam_pelajaran']->jam_ke ?? 0) <=> ($b['jam_pelajaran']->jam_ke ?? 0),
+            fn ($a, $b) => ($a['kelas']->nama ?? '') <=> ($b['kelas']->nama ?? ''),
+        ])->values();
+
+        $jadwalPiketSaya = GuruPiket::query()
+            ->where('user_id', $user->id)
+            ->when($tahunAjaranAktif, fn ($q) => $q->where('tahun_ajaran_id', $tahunAjaranAktif->id))
+            ->orderBy('hari')
+            ->pluck('hari')
+            ->map(fn ($h) => (int) $h)
+            ->unique()
+            ->values()
+            ->all();
+
+        return Inertia::render('Piket/Dashboard', [
+            'stats' => [
+                'total_kelas' => $kelasAktifList->count() ?: Kelas::count(),
+                'total_sesi' => $listSesiSorted->count(),
+                'total_terkunci' => $listSesiSorted->where('status_kunci', 'terkunci')->count(),
+                'total_terbuka' => $listSesiSorted->where('status_kunci', 'terbuka')->count(),
+                'tahun_ajaran_aktif' => $tahunAjaranAktif,
+            ],
+            'kelasList' => $kelasAktifList,
+            'sesiHariIni' => $listSesiSorted,
+            'absenHariIni' => $absenHariIniFormatted,
+            'aturanJam' => $aturanJam,
+            'jadwalPiketSaya' => $jadwalPiketSaya,
+            'isTugasPiketHariIni' => in_array($todayIso, $jadwalPiketSaya, true),
         ]);
     }
 

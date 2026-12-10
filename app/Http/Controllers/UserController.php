@@ -72,7 +72,9 @@ class UserController extends Controller
             'tendik' => 'tenaga_kependidikan',
             default => null,
         };
-        $data['no_wa'] = $data['role'] === 'guru_piket' ? $data['no_wa'] : null;
+        $data['no_wa'] = in_array($data['role'], ['guru', 'guru_piket'], true)
+            ? (filled($data['no_wa'] ?? null) ? $data['no_wa'] : null)
+            : null;
 
         $createdUser = User::create($data);
 
@@ -101,7 +103,9 @@ class UserController extends Controller
             'tendik' => 'tenaga_kependidikan',
             default => null,
         };
-        $data['no_wa'] = $data['role'] === 'guru_piket' ? $data['no_wa'] : null;
+        $data['no_wa'] = in_array($data['role'], ['guru', 'guru_piket'], true)
+            ? (filled($data['no_wa'] ?? null) ? $data['no_wa'] : null)
+            : null;
 
         $user->update($data);
 

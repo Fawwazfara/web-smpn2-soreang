@@ -101,6 +101,7 @@ Route::middleware('auth')->group(function () {
 
 Route::middleware(['auth', 'role:guru,guru_piket'])->group(function () {
     Route::get('/guru/jadwal', [JadwalSayaController::class, 'index'])->name('guru.jadwal.index');
+    Route::get('/piket/dashboard', [DashboardController::class, 'piketDashboard'])->name('piket.dashboard');
 });
 
 Route::middleware(['auth', 'role:guru,guru_piket,tendik'])->group(function () {

@@ -677,6 +677,40 @@ export default function Index({ sesi, sesiBerjalan = [], siswas = [], absenMap =
                                         ))}
                                     </div>
                                 </div>
+
+                                {canModifyForm && (
+                                    <div className="flex items-center gap-2 shrink-0">
+                                        {isAlreadyRecorded && (
+                                            <button
+                                                type="button"
+                                                onClick={handleCancelEdit}
+                                                disabled={saving}
+                                                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-lg border border-[#C5CEE3] bg-white text-[#111C2D] hover:bg-[#F5F8FF] text-xs font-semibold transition-colors disabled:opacity-50"
+                                            >
+                                                <X className="w-4 h-4 shrink-0" />
+                                                <span>Batal</span>
+                                            </button>
+                                        )}
+                                        <button
+                                            type="button"
+                                            onClick={handleSave}
+                                            disabled={saving}
+                                            className="inline-flex items-center justify-center gap-2 ps-3.5 pe-4 py-2.5 rounded-lg bg-[#002114] text-white font-semibold text-sm shadow-border hover:bg-[#143823] transition-[transform,background-color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96] disabled:opacity-50 disabled:cursor-not-allowed flex-1 sm:flex-initial"
+                                        >
+                                            {saving ? (
+                                                <>
+                                                    <RefreshCw className="w-4 h-4 motion-safe:animate-spin" />
+                                                    <span>Menyimpan...</span>
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <Save className="w-4 h-4 text-[#82F5C1]" />
+                                                    <span>{isAlreadyRecorded ? 'Simpan Perubahan' : 'Simpan Presensi'}</span>
+                                                </>
+                                            )}
+                                        </button>
+                                    </div>
+                                )}
                             </div>
 
                             {/* Mobile Compact List (< md): 1 baris Nama + H S I A */}

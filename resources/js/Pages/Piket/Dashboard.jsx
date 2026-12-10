@@ -164,6 +164,14 @@ export default function Dashboard({
                                 <span className="text-[#CFD9F0]">
                                     Jadwal Tugas: {jadwalPiketSaya.length > 0 ? jadwalPiketSaya.map((h) => HARI_NAMES[h] || `Hari ${h}`).join(', ') : 'Belum dijadwalkan Admin'}
                                 </span>
+                                {user.role === 'guru' && (
+                                    <Link
+                                        href={route('dashboard')}
+                                        className="inline-flex items-center gap-1 rounded-full bg-white/15 hover:bg-white/25 px-3 py-0.5 font-bold text-white transition"
+                                    >
+                                        ← Kembali ke Dashboard Guru
+                                    </Link>
+                                )}
                             </div>
                         </div>
 

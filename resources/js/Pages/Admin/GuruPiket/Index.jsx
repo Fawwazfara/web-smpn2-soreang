@@ -22,6 +22,8 @@ export default function Index({
     semuaTahunAjaran,
     jadwalPiket = [],
     daftarGuruPiket = [],
+    jadwalMengajarMap = {},
+    guruBelumAdaWaCount = 0,
 }) {
     const { flash } = usePage().props;
     const [selectedDayTab, setSelectedDayTab] = useState(1);
@@ -94,14 +96,9 @@ export default function Index({
 
     const activeDayPikets = getPiketByHari(selectedDayTab);
 
-    // List of teachers already assigned to selected day & shift in modal
-    const assignedUserIdsForModalSlot = jadwalPiket
-        .filter(
-            (item) =>
-                Number(item.hari) === Number(data.hari) &&
-                (item.sesi || 'pagi') === (data.sesi || 'pagi')
-        )
-        .map((item) => item.user_id);
+    // Teachers already assigned in this weekly schedule (max 1 picket duty per week)
+    const assignedUserIdsWeekly = jadwalPiket.map((item) => item.user_id);
+    const currentSlotKey = `${data.hari}_${data.sesi || 'pagi'}`;
 
     return (
         <AuthenticatedLayout>
@@ -465,29 +462,42 @@ export default function Index({
 
                     {/* Pilih Guru Piket */}
                     <div>
-                        <InputLabel htmlFor="modal_user_id" value="Pilih Guru Piket" className="text-xs font-semibold text-[#111C2D]" />
+                        <InputLabel htmlFor="modal_user_id" value="Pilih Guru / Petugas Piket" className="text-xs font-semibold text-[#111C2D]" />
                         <select
                             id="modal_user_id"
                             value={data.user_id}
                             onChange={(e) => setData('user_id', e.target.value)}
                             className="mt-1 w-full text-xs bg-[#E8EEFF] border border-[#C5CEE3] rounded-[8px] px-3 py-2 text-[#111C2D] focus:ring-[#006C4A] focus:border-[#006C4A]"
                         >
-                            <option value="">-- Pilih Guru Ber-role guru_piket --</option>
+                            <option value="">-- Pilih Guru Aktif --</option>
                             {daftarGuruPiket.map((guru) => {
-                                const isAlreadyAssigned = assignedUserIdsForModalSlot.includes(guru.id);
+                                const alreadyPiketThisWeek = assignedUserIdsWeekly.includes(guru.id);
+                                const teachingSlots = jadwalMengajarMap[guru.id] || [];
+                                const hasTeachingConflict = teachingSlots.includes(currentSlotKey);
+                                const isDisabled = alreadyPiketThisWeek || hasTeachingConflict;
+                                const suffix = alreadyPiketThisWeek
+                                    ? ' [Sudah dapat jadwal piket minggu ini]'
+                                    : hasTeachingConflict
+                                      ? ' [Ada jadwal mengajar di shift ini]'
+                                      : '';
                                 return (
                                     <option
                                         key={guru.id}
                                         value={guru.id}
-                                        disabled={isAlreadyAssigned}
+                                        disabled={isDisabled}
                                     >
-                                        {guru.nama} ({guru.username}) - WA: {guru.no_wa} {isAlreadyAssigned ? '[Sudah ditugaskan pada shift ini]' : ''}
+                                        {guru.nama} ({guru.username}) - WA: {guru.no_wa}{suffix}
                                     </option>
                                 );
                             })}
                         </select>
                         <p className="text-[11px] text-[#3F463F] mt-1">
-                            Hanya menampilkan user ber-role <code>guru_piket</code> yang aktif dan memiliki nomor WhatsApp.
+                            Menampilkan guru aktif yang memiliki nomor WhatsApp (maks. 1x piket/minggu &amp; tidak bentrok jam mengajar).
+                            {guruBelumAdaWaCount > 0 && (
+                                <span className="block text-[#B45309] mt-0.5">
+                                    Catatan: {guruBelumAdaWaCount} guru aktif belum tampil karena nomor WhatsApp belum diisi di menu Data Guru &amp; Staff.
+                                </span>
+                            )}
                         </p>
                         <InputError message={errors.user_id} className="mt-1" />
                     </div>

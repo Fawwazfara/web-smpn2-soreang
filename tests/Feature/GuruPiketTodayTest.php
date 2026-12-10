@@ -3,6 +3,11 @@
 namespace Tests\Feature;
 
 use App\Models\GuruPiket;
+use App\Models\JamPelajaran;
+use App\Models\Kelas;
+use App\Models\KodePengganti;
+use App\Models\Mapel;
+use App\Models\Sesi;
 use App\Models\TahunAjaran;
 use App\Models\User;
 use Carbon\Carbon;
@@ -141,6 +146,92 @@ class GuruPiketTodayTest extends TestCase
             ->component('Guru/Dashboard')
             ->has('piketHariIni', 0)
         );
+    }
+
+    public function test_multitasking_guru_can_be_wali_kelas_piket_today_and_claim_replacement_code(): void
+    {
+        $todayIso = Carbon::now()->dayOfWeekIso;
+        $todayDate = Carbon::now()->toDateString();
+
+        $guruMultitasking = User::factory()->create([
+            'nama' => 'Fawwaz Multitasking',
+            'role' => 'guru',
+            'aktif' => true,
+            'no_wa' => '081233344455',
+        ]);
+
+        $kelasWali = Kelas::create([
+            'nama' => 'VIII-A',
+            'tingkat' => 8,
+            'tahun_ajaran_id' => $this->tahunAjaran->id,
+            'wali_kelas_id' => $guruMultitasking->id,
+        ]);
+
+        GuruPiket::create([
+            'tahun_ajaran_id' => $this->tahunAjaran->id,
+            'hari' => $todayIso,
+            'sesi' => 'siang',
+            'user_id' => $guruMultitasking->id,
+        ]);
+
+        // Guru biasa tanpa tugas piket ditolak di /piket/dashboard
+        $this->actingAs($this->guru)
+            ->get(route('piket.dashboard'))
+            ->assertForbidden();
+
+        // Guru multitasking melihat waliKelasList, jadwalPiketSaya, isTugasPiketHariIni di Guru/Dashboard
+        $this->actingAs($guruMultitasking)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('Guru/Dashboard')
+                ->where('waliKelasList.0.id', $kelasWali->id)
+                ->where('isTugasPiketHariIni', true)
+                ->has('jadwalPiketSaya', 1)
+            );
+
+        // Guru multitasking bisa membuka /piket/dashboard
+        $this->actingAs($guruMultitasking)
+            ->get(route('piket.dashboard'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('Piket/Dashboard')
+                ->where('isTugasPiketHariIni', true)
+            );
+
+        // Guru multitasking bisa klaim kode pengganti milik guru lain hari ini
+        $mapel = Mapel::create(['kode' => 'IPS', 'nama' => 'IPS', 'kelompok_kurikulum' => 'A']);
+        $jam = JamPelajaran::create([
+            'jam_ke' => 1,
+            'mulai' => '07:30:00',
+            'selesai' => '08:15:00',
+            'kelompok_hari' => 'senin-kamis',
+        ]);
+        $sesiGuruLain = Sesi::create([
+            'tanggal' => $todayDate,
+            'kelas_id' => $kelasWali->id,
+            'jam_pelajaran_id' => $jam->id,
+            'mapel_id' => $mapel->id,
+            'guru_id' => $this->guru->id,
+            'status' => 'terjadwal',
+        ]);
+        KodePengganti::create([
+            'sesi_id' => $sesiGuruLain->id,
+            'kode' => '456789',
+            'dibuat_oleh' => $this->guru->id,
+            'berlaku_sampai' => Carbon::now()->addHours(2),
+            'status' => 'aktif',
+        ]);
+
+        $this->actingAs($guruMultitasking)
+            ->post(route('piket.klaim-kode'), ['kode' => '456789'])
+            ->assertRedirect(route('guru.absen-sesi.show', $sesiGuruLain->id));
+
+        $this->assertDatabaseHas('sesi', [
+            'id' => $sesiGuruLain->id,
+            'guru_pengganti_id' => $guruMultitasking->id,
+            'status' => 'digantikan',
+        ]);
     }
 }
 

@@ -270,7 +270,29 @@ export default function AuthenticatedLayout({ header, children }) {
         }
     };
 
-    const navGroups = getSidebarNavByRole(user.role);
+    const baseNavGroups = getSidebarNavByRole(user.role);
+    const navGroups = useMemo(() => {
+        if (user.role !== 'guru' || !auth?.piket_duty?.has_schedule) {
+            return baseNavGroups;
+        }
+        return baseNavGroups.map((group, idx) =>
+            idx === 0
+                ? {
+                      ...group,
+                      items: [
+                          ...group.items,
+                          {
+                              label: 'Panel Guru Piket',
+                              route: 'piket.dashboard',
+                              icon: 'lock',
+                              activePattern: 'piket.dashboard',
+                              liveDot: Boolean(auth?.piket_duty?.is_today),
+                          },
+                      ],
+                  }
+                : group
+        );
+    }, [baseNavGroups, user.role, auth?.piket_duty?.has_schedule, auth?.piket_duty?.is_today]);
 
     const isRouteActive = (item) => {
         if (!item.route) return false;
