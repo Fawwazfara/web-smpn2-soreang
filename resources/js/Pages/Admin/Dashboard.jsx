@@ -253,7 +253,7 @@ export default function Dashboard({
                                 {totalWajibAbsen}
                             </div>
                             <p className="mt-1 text-xs text-[#3F463F]">
-                                {stats.total_guru_pengajar ?? 0} Guru | {stats.total_tendik ?? 0} Tendik | {stats.total_guru_piket ?? 0} Piket
+                                {stats.total_guru_pengajar ?? 0} Guru | {stats.total_tendik ?? 0} Tendik
                             </p>
                         </div>
                     </Link>

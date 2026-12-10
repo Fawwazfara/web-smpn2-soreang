@@ -60,7 +60,8 @@ class KepsekMonitoringTest extends TestCase
         $this->guruPiket = User::factory()->create([
             'nama' => 'Guru Piket Hari Ini, S.Pd.',
             'username' => '198801012012012003',
-            'role' => 'guru_piket',
+            'role' => 'guru',
+            'jenis_pegawai' => 'guru',
             'no_wa' => '081298765432',
             'aktif' => true,
         ]);

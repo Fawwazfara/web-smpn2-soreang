@@ -99,11 +99,10 @@ export default function Dashboard({
     const totalGuru = stats.total_guru ?? 0;
     const totalGuruPengajar = stats.total_guru_pengajar ?? Math.max(0, totalGuru - (stats.total_tendik ?? 0));
     const tendik = stats.total_tendik ?? 0;
-    const totalPiket = stats.total_guru_piket ?? 0;
     const totalSiswa = stats.total_siswa ?? 0;
     const totalKelas = stats.total_kelas ?? kelasList.length;
 
-    const totalWajibAbsen = stats.total_wajib_absen ?? (totalGuru + totalPiket);
+    const totalWajibAbsen = stats.total_wajib_absen ?? (totalGuru + tendik);
     const hadirHariIni = stats.hadir_hari_ini ?? 0;
     const tepatWaktuHariIni = stats.tepat_waktu_hari_ini ?? 0;
     const terlambatHariIni = stats.terlambat_hari_ini ?? 0;
@@ -168,9 +167,6 @@ export default function Dashboard({
                     return false;
                 }
                 if (presensiRoleFilter === 'tendik' && item.role !== 'tendik') {
-                    return false;
-                }
-                if (presensiRoleFilter === 'guru_piket' && item.role !== 'guru_piket') {
                     return false;
                 }
             }
@@ -850,7 +846,6 @@ export default function Dashboard({
                                         { key: 'all', label: 'Semua Pegawai' },
                                         { key: 'guru_pengajar', label: 'Guru Pengajar' },
                                         { key: 'tendik', label: 'Tenaga Kependidikan' },
-                                        { key: 'guru_piket', label: 'Guru Piket' },
                                     ].map((r) => (
                                         <button
                                             key={r.key}
@@ -958,7 +953,7 @@ export default function Dashboard({
                                                         {/* Jabatan */}
                                                         <td className="px-4 py-3.5">
                                                             <span className="inline-flex rounded-lg bg-slate-100 px-2 py-1 text-[10.5px] font-semibold text-slate-700">
-                                                                {item.jabatan_label || (item.role === 'guru_piket' ? 'Guru Piket' : (item.role === 'tendik' ? 'Tendik' : 'Guru Pengajar'))}
+                                                                {item.jabatan_label || (item.role === 'tendik' ? 'Tendik' : 'Guru Pengajar')}
                                                             </span>
                                                         </td>
 

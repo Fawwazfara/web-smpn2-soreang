@@ -114,7 +114,7 @@ class JadwalSayaController extends Controller
                 ->where('hari', $hariIniIso)
                 ->whereHas('user', function ($q) {
                     $q->where('aktif', true)
-                        ->whereIn('role', ['guru', 'guru_piket']);
+                        ->where('role', 'guru');
                 })
                 ->with(['user:id,nama,username,no_wa,role,aktif'])
                 ->orderBy('sesi')

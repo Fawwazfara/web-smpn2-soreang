@@ -77,17 +77,6 @@ export const SIDEBAR_NAV = {
             ],
         },
     ],
-    guru_piket: [
-        {
-            title: null,
-            items: [
-                { label: 'Dashboard Piket', route: 'dashboard', icon: 'layout-split' },
-                { label: 'Presensi Mandiri', route: 'absen-harian.index', icon: 'portrait-badge' },
-                { label: 'Presensi Siswa / KBM', route: 'guru.absen-sesi.index', icon: 'checklist' },
-                { label: 'Jadwal Mengajar Pribadi', route: 'guru.jadwal.index', icon: 'calendar-grid' },
-            ],
-        },
-    ],
     kepsek: [
         {
             title: 'MONITORING EKSEKUTIF',

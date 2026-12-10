@@ -18,7 +18,7 @@ class StoreAbsenHarianRequest extends FormRequest
     {
         $user = $this->user();
 
-        return $user !== null && in_array($user->role, ['guru', 'guru_piket', 'tendik'], true);
+        return $user !== null && in_array($user->role, ['guru', 'tendik'], true);
     }
 
     /**

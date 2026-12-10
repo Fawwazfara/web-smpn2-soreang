@@ -42,6 +42,7 @@ class UserManagementTest extends TestCase
             'username' => '198001012005011001',
             'nama' => 'Budi Santoso',
             'email' => 'budi@example.com',
+            'no_wa' => '6281122334455',
             'role' => 'guru',
             'jenis_pegawai' => 'guru',
             'password' => 'password123',
@@ -52,6 +53,7 @@ class UserManagementTest extends TestCase
 
         $this->assertDatabaseHas('users', [
             'username' => '198001012005011001',
+            'no_wa' => '6281122334455',
             'role' => 'guru',
             'jenis_pegawai' => 'guru',
             'wajib_ganti_password' => true,
@@ -81,7 +83,7 @@ class UserManagementTest extends TestCase
         ]);
     }
 
-    public function test_admin_can_create_guru_piket_with_no_wa(): void
+    public function test_create_guru_piket_role_is_rejected(): void
     {
         $admin = User::factory()->admin()->create();
 
@@ -94,42 +96,35 @@ class UserManagementTest extends TestCase
             'password_confirmation' => 'password123',
         ]);
 
-        $response->assertRedirect(route('users.index'));
-
-        $this->assertDatabaseHas('users', [
-            'username' => 'piket01',
-            'role' => 'guru_piket',
-            'no_wa' => '6281234567890',
-            'jenis_pegawai' => null,
-            'wajib_ganti_password' => true,
-        ]);
+        $response->assertSessionHasErrors('role');
+        $this->assertDatabaseMissing('users', ['username' => 'piket01']);
     }
 
-    public function test_create_guru_piket_requires_no_wa(): void
+    public function test_create_guru_requires_no_wa(): void
     {
         $admin = User::factory()->admin()->create();
 
         $response = $this->actingAs($admin)->post('/users', [
-            'username' => 'piket_tanpa_wa',
-            'nama' => 'Piket Tanpa WA',
-            'role' => 'guru_piket',
+            'username' => 'guru_tanpa_wa',
+            'nama' => 'Guru Tanpa WA',
+            'role' => 'guru',
             'password' => 'password123',
             'password_confirmation' => 'password123',
         ]);
 
         $response->assertSessionHasErrors('no_wa');
-        $this->assertDatabaseMissing('users', ['username' => 'piket_tanpa_wa']);
+        $this->assertDatabaseMissing('users', ['username' => 'guru_tanpa_wa']);
     }
 
-    public function test_update_to_guru_piket_requires_no_wa(): void
+    public function test_update_guru_requires_no_wa(): void
     {
         $admin = User::factory()->admin()->create();
-        $guru = User::factory()->create(['role' => 'guru', 'jenis_pegawai' => 'guru', 'no_wa' => null]);
+        $guru = User::factory()->create(['role' => 'guru', 'jenis_pegawai' => 'guru', 'no_wa' => '628123456789']);
 
         $response = $this->actingAs($admin)->patch("/users/{$guru->id}", [
             'username' => $guru->username,
             'nama' => $guru->nama,
-            'role' => 'guru_piket',
+            'role' => 'guru',
             'no_wa' => '',
             'aktif' => true,
         ]);
@@ -156,7 +151,7 @@ class UserManagementTest extends TestCase
         ]);
     }
 
-    public function test_admin_can_save_optional_no_wa_for_regular_guru(): void
+    public function test_admin_can_save_no_wa_for_guru(): void
     {
         $admin = User::factory()->admin()->create();
 
@@ -201,6 +196,7 @@ class UserManagementTest extends TestCase
         $response = $this->actingAs($admin)->post('/users', [
             'username' => 'duplikat',
             'nama' => 'Budi',
+            'no_wa' => '628111222333',
             'role' => 'guru',
             'jenis_pegawai' => 'guru',
             'password' => 'password123',
@@ -213,22 +209,22 @@ class UserManagementTest extends TestCase
     public function test_admin_can_update_user(): void
     {
         $admin = User::factory()->admin()->create();
-        $guru = User::factory()->create(['role' => 'guru']);
+        $guru = User::factory()->create(['role' => 'guru', 'no_wa' => '628111222333']);
 
         $this->actingAs($admin)->patch("/users/{$guru->id}", [
             'username' => $guru->username,
             'nama' => 'Nama Diubah',
-            'role' => 'guru_piket',
-            'no_wa' => '6281234567890',
+            'role' => 'tendik',
+            'no_wa' => '',
             'aktif' => false,
         ])->assertRedirect(route('users.index'));
 
         $guru->refresh();
 
         $this->assertSame('Nama Diubah', $guru->nama);
-        $this->assertSame('guru_piket', $guru->role);
-        $this->assertSame('6281234567890', $guru->no_wa);
-        $this->assertNull($guru->jenis_pegawai);
+        $this->assertSame('tendik', $guru->role);
+        $this->assertNull($guru->no_wa);
+        $this->assertSame('tenaga_kependidikan', $guru->jenis_pegawai);
         $this->assertFalse($guru->aktif);
     }
 

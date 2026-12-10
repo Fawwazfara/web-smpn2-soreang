@@ -56,7 +56,7 @@ class GuruPiketTodayTest extends TestCase
         // Guru Piket bertugas hari ini
         $piketToday = User::factory()->create([
             'nama' => 'Guru Piket Hari Ini',
-            'role' => 'guru_piket',
+            'role' => 'guru',
             'aktif' => true,
             'no_wa' => '081234567890',
         ]);
@@ -69,7 +69,7 @@ class GuruPiketTodayTest extends TestCase
         // Guru Piket bertugas di hari lain
         $piketOtherDay = User::factory()->create([
             'nama' => 'Guru Piket Hari Lain',
-            'role' => 'guru_piket',
+            'role' => 'guru',
             'aktif' => true,
             'no_wa' => '081987654321',
         ]);
@@ -89,7 +89,7 @@ class GuruPiketTodayTest extends TestCase
         ]);
         $piketOldTa = User::factory()->create([
             'nama' => 'Guru Piket TA Lama',
-            'role' => 'guru_piket',
+            'role' => 'guru',
             'aktif' => true,
             'no_wa' => '081222333444',
         ]);
@@ -117,7 +117,7 @@ class GuruPiketTodayTest extends TestCase
 
         // Inactive piket
         $inactivePiket = User::factory()->create([
-            'role' => 'guru_piket',
+            'role' => 'guru',
             'aktif' => false,
             'no_wa' => '081234567891',
         ]);
@@ -129,7 +129,7 @@ class GuruPiketTodayTest extends TestCase
 
         // Missing no_wa
         $noWaPiket = User::factory()->create([
-            'role' => 'guru_piket',
+            'role' => 'guru',
             'aktif' => true,
             'no_wa' => null,
         ]);

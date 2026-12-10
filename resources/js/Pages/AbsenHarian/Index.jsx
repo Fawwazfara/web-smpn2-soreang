@@ -403,18 +403,14 @@ export default function Index({
     };
 
     const pageTitleRole =
-        user.role === 'guru_piket'
-            ? 'Presensi Mandiri Guru Piket'
-            : user.role === 'tendik'
-              ? 'Presensi Mandiri Tenaga Kependidikan'
-              : 'Presensi Mandiri Guru';
+        user.role === 'tendik'
+            ? 'Presensi Mandiri Tenaga Kependidikan'
+            : 'Presensi Mandiri Guru';
 
     const breadcrumbParent =
-        user.role === 'guru_piket'
-            ? 'DASHBOARD PIKET'
-            : user.role === 'tendik'
-              ? 'DASHBOARD TENDIK'
-              : 'DASHBOARD GURU';
+        user.role === 'tendik'
+            ? 'DASHBOARD TENDIK'
+            : 'DASHBOARD GURU';
 
     const withinRadius = geoState.distance <= (sekolah.radius_meter || 50);
     const firstServerError = Object.values(errors || {}).find(Boolean) || null;

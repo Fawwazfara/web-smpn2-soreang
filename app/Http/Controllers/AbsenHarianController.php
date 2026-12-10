@@ -90,8 +90,7 @@ class AbsenHarianController extends Controller
             ->when($tahunAjaranAktif, fn ($q) => $q->where('tahun_ajaran_id', $tahunAjaranAktif->id))
             ->get();
 
-        $sedangTugasPiket = $user->role === 'guru_piket'
-            || $jadwalPiketHariIni->contains(fn (GuruPiket $gp) => $gp->user_id === $user->id);
+        $sedangTugasPiket = $jadwalPiketHariIni->contains(fn (GuruPiket $gp) => $gp->user_id === $user->id);
 
         $rekanPiket = $jadwalPiketHariIni
             ->filter(fn (GuruPiket $gp) => $gp->user_id !== $user->id && $gp->user !== null)
@@ -335,7 +334,7 @@ class AbsenHarianController extends Controller
         $search = trim((string) $request->input('search', ''));
 
         $pegawaiWajib = User::query()
-            ->whereIn('role', ['guru', 'guru_piket', 'tendik'])
+            ->whereIn('role', ['guru', 'tendik'])
             ->where('aktif', true)
             ->orderBy('nama')
             ->get(['id', 'nama', 'username', 'role', 'jenis_pegawai', 'no_wa']);
@@ -349,17 +348,9 @@ class AbsenHarianController extends Controller
         $allRows = $pegawaiWajib->map(function (User $pegawai) use ($absenMap, $tz) {
             /** @var AbsenHarian|null $absen */
             $absen = $absenMap->get($pegawai->id);
-            $kategoriKey = match ($pegawai->role) {
-                'guru_piket' => 'guru_piket',
-                'tendik' => 'tendik',
-                default => 'guru',
-            };
+            $kategoriKey = $pegawai->role === 'tendik' ? 'tendik' : 'guru';
 
-            $jabatanLabel = match ($kategoriKey) {
-                'guru_piket' => 'Guru Piket',
-                'tendik' => 'Tenaga Kependidikan',
-                default => 'Guru Pengajar',
-            };
+            $jabatanLabel = $kategoriKey === 'tendik' ? 'Tenaga Kependidikan' : 'Guru Pengajar';
 
             $formatted = $absen ? $this->formatAbsenRecord($absen, $tz) : null;
 

@@ -54,14 +54,29 @@ class RoleDashboardTest extends TestCase
         );
     }
 
-    public function test_guru_piket_is_directed_to_piket_dashboard(): void
+    public function test_guru_with_piket_duty_can_open_piket_dashboard(): void
     {
-        $piket = User::factory()->create([
-            'role' => 'guru_piket',
+        $ta = \App\Models\TahunAjaran::create([
+            'nama' => '2026/2027',
+            'semester' => 'Ganjil',
+            'tanggal_mulai' => '2026-07-01',
+            'tanggal_selesai' => '2026-12-31',
+            'aktif' => true,
+        ]);
+
+        $guruPiket = User::factory()->create([
+            'role' => 'guru',
+            'jenis_pegawai' => 'guru',
             'no_wa' => '6281234567890',
         ]);
 
-        $response = $this->actingAs($piket)->get('/dashboard');
+        \App\Models\GuruPiket::create([
+            'tahun_ajaran_id' => $ta->id,
+            'hari' => 1,
+            'user_id' => $guruPiket->id,
+        ]);
+
+        $response = $this->actingAs($guruPiket)->get(route('piket.dashboard'));
 
         $response->assertOk();
         $response->assertInertia(fn (Assert $page) => $page
@@ -116,9 +131,8 @@ class RoleDashboardTest extends TestCase
     {
         $roleMatrix = [
             ['role' => 'admin', 'component' => 'Admin/Dashboard', 'extra' => []],
-            ['role' => 'guru', 'component' => 'Guru/Dashboard', 'extra' => ['jenis_pegawai' => 'guru']],
+            ['role' => 'guru', 'component' => 'Guru/Dashboard', 'extra' => ['jenis_pegawai' => 'guru', 'no_wa' => '6281234567890']],
             ['role' => 'tendik', 'component' => 'Tendik/Dashboard', 'extra' => ['jenis_pegawai' => 'tenaga_kependidikan']],
-            ['role' => 'guru_piket', 'component' => 'Piket/Dashboard', 'extra' => ['no_wa' => '6281234567890']],
             ['role' => 'kepsek', 'component' => 'Kepsek/Dashboard', 'extra' => []],
         ];
 
@@ -148,16 +162,16 @@ class RoleDashboardTest extends TestCase
 
     public function test_role_middleware_allows_matching_roles_and_blocks_others(): void
     {
-        Route::middleware(['web', 'auth', 'role:guru,guru_piket'])
+        Route::middleware(['web', 'auth', 'role:guru,tendik'])
             ->get('/_test-role-middleware', fn () => response('ok'));
 
         $guru = User::factory()->create(['role' => 'guru', 'jenis_pegawai' => 'guru']);
-        $piket = User::factory()->create(['role' => 'guru_piket', 'no_wa' => '6281234567890']);
+        $tendik = User::factory()->create(['role' => 'tendik', 'jenis_pegawai' => 'tenaga_kependidikan']);
         $kepsek = User::factory()->create(['role' => 'kepsek']);
         $admin = User::factory()->admin()->create();
 
         $this->actingAs($guru)->get('/_test-role-middleware')->assertOk();
-        $this->actingAs($piket)->get('/_test-role-middleware')->assertOk();
+        $this->actingAs($tendik)->get('/_test-role-middleware')->assertOk();
         $this->actingAs($kepsek)->get('/_test-role-middleware')->assertForbidden();
         $this->actingAs($admin)->get('/_test-role-middleware')->assertForbidden();
     }

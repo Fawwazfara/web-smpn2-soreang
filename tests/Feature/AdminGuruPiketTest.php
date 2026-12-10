@@ -40,9 +40,9 @@ class AdminGuruPiketTest extends TestCase
             'aktif' => true,
         ]);
 
-        // Setup User dengan role guru_piket valid
+        // Setup User guru dengan no_wa valid
         $this->guruPiket = User::factory()->create([
-            'role' => 'guru_piket',
+            'role' => 'guru',
             'aktif' => true,
             'no_wa' => '081234567890',
         ]);
@@ -242,7 +242,7 @@ class AdminGuruPiketTest extends TestCase
     public function test_cannot_assign_inactive_guru_piket(): void
     {
         $inactiveGuru = User::factory()->create([
-            'role' => 'guru_piket',
+            'role' => 'guru',
             'aktif' => false,
             'no_wa' => '081234567888',
         ]);
@@ -262,7 +262,7 @@ class AdminGuruPiketTest extends TestCase
     public function test_cannot_assign_guru_piket_without_no_wa(): void
     {
         $noWaGuru = User::factory()->create([
-            'role' => 'guru_piket',
+            'role' => 'guru',
             'aktif' => true,
             'no_wa' => null,
         ]);
@@ -316,7 +316,7 @@ class AdminGuruPiketTest extends TestCase
     public function test_admin_can_assign_pagi_and_siang_piket_on_same_day(): void
     {
         $guruSiang = User::factory()->create([
-            'role' => 'guru_piket',
+            'role' => 'guru',
             'aktif' => true,
             'no_wa' => '081299988877',
         ]);

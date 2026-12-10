@@ -95,7 +95,7 @@ class KodePenggantiController extends Controller
                 ->exists();
         }
 
-        if ($user->role !== 'guru_piket' && $user->role !== 'admin' && ! $isGuruPiketBertugas) {
+        if ($user->role !== 'admin' && ! $isGuruPiketBertugas) {
             abort(403, 'Hanya petugas guru piket yang berhak mengklaim kode pengganti.');
         }
 

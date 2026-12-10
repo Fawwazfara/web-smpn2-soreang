@@ -176,7 +176,6 @@ export default function Rekap({
                                 { key: 'all', label: 'Semua Pegawai' },
                                 { key: 'guru', label: 'Guru Pengajar' },
                                 { key: 'tendik', label: 'Tenaga Kependidikan' },
-                                { key: 'guru_piket', label: 'Guru Piket' },
                             ].map((tab) => (
                                 <button
                                     key={tab.key}

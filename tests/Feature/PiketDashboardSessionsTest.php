@@ -36,11 +36,17 @@ class PiketDashboardSessionsTest extends TestCase
             'aktif' => true,
         ]);
 
-        // 2. User Guru Piket & Guru Pengampu
+        // 2. User Guru Piket (role guru dengan jadwal piket hari ini) & Guru Pengampu
         $this->guruPiket = User::factory()->create([
-            'role' => 'guru_piket',
+            'role' => 'guru',
             'aktif' => true,
             'no_wa' => '081234567890',
+        ]);
+
+        \App\Models\GuruPiket::create([
+            'tahun_ajaran_id' => $this->tahunAjaran->id,
+            'hari' => Carbon::today()->dayOfWeekIso,
+            'user_id' => $this->guruPiket->id,
         ]);
 
         $this->guruPengampu = User::factory()->create([
@@ -84,7 +90,7 @@ class PiketDashboardSessionsTest extends TestCase
             'status' => 'terjadwal',
         ]);
 
-        $response = $this->actingAs($this->guruPiket)->get(route('dashboard'));
+        $response = $this->actingAs($this->guruPiket)->get(route('piket.dashboard'));
 
         $response->assertStatus(200);
         $response->assertInertia(fn ($page) => $page
@@ -115,7 +121,7 @@ class PiketDashboardSessionsTest extends TestCase
             'status' => 'digantikan',
         ]);
 
-        $response = $this->actingAs($this->guruPiket)->get(route('dashboard'));
+        $response = $this->actingAs($this->guruPiket)->get(route('piket.dashboard'));
 
         $response->assertStatus(200);
         $response->assertInertia(fn ($page) => $page
@@ -141,7 +147,7 @@ class PiketDashboardSessionsTest extends TestCase
             'status' => 'selesai',
         ]);
 
-        $response = $this->actingAs($this->guruPiket)->get(route('dashboard'));
+        $response = $this->actingAs($this->guruPiket)->get(route('piket.dashboard'));
 
         $response->assertStatus(200);
         $response->assertInertia(fn ($page) => $page

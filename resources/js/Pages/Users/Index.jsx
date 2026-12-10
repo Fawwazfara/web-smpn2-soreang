@@ -17,10 +17,6 @@ const roleMeta = {
         label: 'Tendik',
         badge: 'bg-[#E0F2FE] text-[#0369A1] border-[#BAE6FD]',
     },
-    guru_piket: {
-        label: 'Guru Piket',
-        badge: 'bg-[#FEF3E2] text-[#B45309] border-[#FDE2B8]',
-    },
     kepsek: {
         label: 'Kepala Sekolah',
         badge: 'bg-[#EBF1FF] text-[#1E40AF] border-[#D4E1FF]',
@@ -90,7 +86,7 @@ export default function Index({ users = [], filters = {}, counts = {} }) {
         setData((prev) => ({
             ...prev,
             role: newRole,
-            no_wa: ['guru', 'guru_piket'].includes(newRole) ? prev.no_wa : '',
+            no_wa: newRole === 'guru' ? prev.no_wa : '',
         }));
     };
 
@@ -205,7 +201,6 @@ export default function Index({ users = [], filters = {}, counts = {} }) {
                                 { value: '', label: 'Semua' },
                                 { value: 'guru', label: 'Guru' },
                                 { value: 'tendik', label: 'Tenaga Kependidikan (Tendik)' },
-                                { value: 'guru_piket', label: 'Guru Piket' },
                                 { value: 'kepsek', label: 'Kepala Sekolah' },
                             ].map((opt) => (
                                 <button
@@ -306,8 +301,8 @@ export default function Index({ users = [], filters = {}, counts = {} }) {
                     </form>
                 </div>
 
-                {/* 6 KPI Summary Cards */}
-                <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-4">
+                {/* 5 KPI Summary Cards */}
+                <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-4">
                     {/* 1. Total Akun */}
                     <div className="rounded-2xl border border-[#E5ECE9] bg-white p-4 sm:p-5 shadow-2xs flex flex-col justify-between">
                         <div>
@@ -383,33 +378,7 @@ export default function Index({ users = [], filters = {}, counts = {} }) {
                         </div>
                     </div>
 
-                    {/* 3. Guru Piket */}
-                    <div className="rounded-2xl border border-[#E5ECE9] bg-white p-4 sm:p-5 shadow-2xs flex flex-col justify-between">
-                        <div>
-                            <div className="flex items-start justify-between">
-                                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                                    GURU PIKET
-                                </span>
-                                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#FEF3E2] text-[#B45309]">
-                                    <KeyRound className="w-4 h-4 shrink-0" />
-                                </span>
-                            </div>
-                            <div className="mt-2 flex items-baseline gap-1">
-                                <span className="text-2xl sm:text-3xl font-extrabold text-slate-900">
-                                    {counts.guru_piket ?? 0}
-                                </span>
-                                <span className="text-[11px] font-semibold text-slate-400">Petugas</span>
-                            </div>
-                            <p className="mt-1 text-[10.5px] text-slate-500">
-                                Wajib nomor WhatsApp aktif
-                            </p>
-                        </div>
-                        <div className="mt-3 text-[10px] font-semibold text-[#B45309]">
-                            Pembuka sesi pengganti
-                        </div>
-                    </div>
-
-                    {/* 4. Kepala Sekolah */}
+                    {/* 3. Kepala Sekolah */}
                     <div className="rounded-2xl border border-[#E5ECE9] bg-white p-4 sm:p-5 shadow-2xs flex flex-col justify-between">
                         <div>
                             <div className="flex items-start justify-between">
@@ -565,9 +534,7 @@ export default function Index({ users = [], filters = {}, counts = {} }) {
                                                                 ? 'Tenaga Kependidikan'
                                                                 : user.role === 'guru'
                                                                   ? 'Guru Pengajar'
-                                                                  : user.role === 'guru_piket'
-                                                                    ? 'Petugas Piket'
-                                                                    : 'Monitoring Eksekutif'}
+                                                                  : 'Monitoring Eksekutif'}
                                                         </span>
                                                     </div>
                                                 </td>
@@ -663,22 +630,17 @@ export default function Index({ users = [], filters = {}, counts = {} }) {
                         {/* Visual 4-Card Role Selector */}
                         <div>
                             <InputLabel htmlFor="modal-role" value="Pilih Role Akun *" />
-                            <div className="mt-1.5 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                            <div className="mt-1.5 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                                 {[
                                     {
                                         key: 'guru',
                                         title: 'Guru',
-                                        desc: 'Mengajar & absen kelas',
+                                        desc: 'Mengajar, absen & piket',
                                     },
                                     {
                                         key: 'tendik',
                                         title: 'Tendik',
                                         desc: 'Absen & kegiatan harian',
-                                    },
-                                    {
-                                        key: 'guru_piket',
-                                        title: 'Guru Piket',
-                                        desc: 'Buka sesi pengganti',
                                     },
                                     {
                                         key: 'kepsek',
@@ -716,7 +678,6 @@ export default function Index({ users = [], filters = {}, counts = {} }) {
                             >
                                 <option value="guru">Guru</option>
                                 <option value="tendik">Tendik</option>
-                                <option value="guru_piket">Guru Piket</option>
                                 <option value="kepsek">Kepala Sekolah</option>
                             </select>
                             <InputError message={errors.role} className="mt-1" />
@@ -782,16 +743,12 @@ export default function Index({ users = [], filters = {}, counts = {} }) {
                             </div>
                         )}
 
-                        {/* Conditional: Nomor WhatsApp (Wajib untuk Guru Piket, Opsional untuk Guru) */}
-                        {(data.role === 'guru_piket' || data.role === 'guru') && (
+                        {/* Conditional: Nomor WhatsApp (Wajib untuk Guru) */}
+                        {data.role === 'guru' && (
                             <div className="rounded-xl border border-[#FDE2B8] bg-[#FFF9F0] p-3.5">
                                 <InputLabel
                                     htmlFor="modal-no_wa"
-                                    value={
-                                        data.role === 'guru_piket'
-                                            ? 'Nomor WhatsApp Aktif (Wajib untuk Guru Piket) *'
-                                            : 'Nomor WhatsApp Aktif (Opsional — wajib jika ditugaskan Piket)'
-                                    }
+                                    value="Nomor WhatsApp Aktif (Wajib untuk Guru) *"
                                 />
                                 <TextInput
                                     id="modal-no_wa"
@@ -800,7 +757,7 @@ export default function Index({ users = [], filters = {}, counts = {} }) {
                                     onChange={(e) => setData('no_wa', e.target.value)}
                                     placeholder="Contoh: 6281234567890"
                                     className="mt-1.5 block w-full rounded-xl border-[#E5D5B5] bg-white text-xs focus:border-[#B45309] focus:ring-[#B45309]"
-                                    required={data.role === 'guru_piket'}
+                                    required
                                 />
                                 <p className="mt-1.5 text-[11px] text-[#B45309]">
                                     Gunakan awalan kode negara (628...). Nomor ini terhubung ke tombol Hubungi WA jika guru bertugas piket.

@@ -49,9 +49,15 @@ class KodePenggantiTest extends TestCase
         ]);
 
         $this->guruPiket = User::factory()->create([
-            'role' => 'guru_piket',
+            'role' => 'guru',
             'aktif' => true,
             'no_wa' => '081234567890',
+        ]);
+
+        \App\Models\GuruPiket::create([
+            'tahun_ajaran_id' => $this->tahunAjaran->id,
+            'hari' => Carbon::today()->dayOfWeekIso,
+            'user_id' => $this->guruPiket->id,
         ]);
 
         $this->kelas = Kelas::create([
@@ -178,8 +184,14 @@ class KodePenggantiTest extends TestCase
         ]);
 
         $anotherPiket = User::factory()->create([
-            'role' => 'guru_piket',
+            'role' => 'guru',
             'aktif' => true,
+            'no_wa' => '081299998888',
+        ]);
+        \App\Models\GuruPiket::create([
+            'tahun_ajaran_id' => $this->tahunAjaran->id,
+            'hari' => Carbon::today()->dayOfWeekIso,
+            'user_id' => $anotherPiket->id,
         ]);
 
         $response = $this->actingAs($anotherPiket)->post(route('piket.klaim-kode'), [

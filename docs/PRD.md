@@ -15,7 +15,7 @@ Sistem pencatatan kehadiran guru dan siswa secara digital di SMPN Soreang untuk 
 
 ## 2. Aktor & Role
 
-Ada **5 role**: `admin`, `guru`, `tendik`, `guru_piket`, dan `kepsek`. Role `tendik` telah dipisah dari `guru` (`jenis_pegawai` tetap dipertahankan sebagai `guru` / `tenaga_kependidikan` untuk kompatibilitas).
+Ada **4 role**: `admin`, `guru`, `tendik`, dan `kepsek`. Role `tendik` telah dipisah dari `guru` (`jenis_pegawai` tetap dipertahankan sebagai `guru` / `tenaga_kependidikan` untuk kompatibilitas), sedangkan tugas piket diberikan ke akun `guru` secara terjadwal lewat tabel `guru_piket`.
 
 ### A. Admin / Tata Usaha (TU)
 
@@ -28,7 +28,7 @@ Ada **5 role**: `admin`, `guru`, `tendik`, `guru_piket`, dan `kepsek`. Role `ten
    - Monitoring seperlunya saja; **monitoring menyeluruh dialihkan ke role Kepsek**.
    - Rekapitulasi absensi siswa per kelas.
 7. **Landing Page CMS:** input informasi/pengumuman sekolah (judul, deskripsi, gambar).
-8. **Manajemen Akun Pengguna:** membuat & mengelola akun `guru`, `guru_piket`, dan `kepsek` (buat, ubah, hapus). Admin **tidak** membuat akun `admin` baru; admin pertama dibuat via seeder.
+8. **Manajemen Akun Pengguna:** membuat & mengelola akun `guru`, `tendik`, dan `kepsek` (buat, ubah, hapus). Admin **tidak** membuat akun `admin` baru; admin pertama dibuat via seeder.
 
 ### B. Guru
 
@@ -43,11 +43,11 @@ Ada **5 role**: `admin`, `guru`, `tendik`, `guru_piket`, dan `kepsek`. Role `ten
 5. **Lihat Jadwal:** jadwal mengajar harian dan mingguan (mapel, kelas, jam ke-).
 6. **Bila tidak bisa hadir:** berkoordinasi manual ke guru piket (lihat Bagian 3), lalu generate kode unik bila disetujui.
 
-### C. Guru Piket
+### C. Penugasan Guru Piket
 
-1. **Role tersendiri:** `guru_piket`. Jadwal piket diatur admin (hari tertentu, tidak semua hari; jumlah orang diatur admin).
+1. **Penugasan terikat pada akun `guru`:** tidak ada role `guru_piket` terpisah. Jadwal piket diatur admin kepada guru aktif (hari & shift tertentu, tanpa bentrok jam mengajar; jumlah orang diatur admin).
 2. **Dashboard Piket:** semua kelas tampil sebagai kotak/section dengan status **terkunci (locked)**.
-3. **Membuka absen sesi:** untuk mengabsen suatu sesi kelas, guru piket **wajib memasukkan kode unik** dari guru yang digantikan.
+3. **Membuka absen sesi:** untuk mengabsen suatu sesi kelas, guru yang bertugas piket **wajib memasukkan kode unik** dari guru yang digantikan.
    - Kode hanya berlaku untuk **sesi itu saja** (kelas + jam pelajaran + tanggal); tidak bisa dipakai membuka sesi/kelas lain.
    - Kode punya **masa kadaluarsa**.
    - Sebelum kode valid diinput, status sesi **terkunci**; setelah kode valid, status sesi terbuka dan guru piket dapat mengabsen sebagai **guru pengganti**.
@@ -77,7 +77,7 @@ Ada **5 role**: `admin`, `guru`, `tendik`, `guru_piket`, dan `kepsek`. Role `ten
 Tidak ada trigger otomatis. Alur:
 
 1. Guru tiba-tiba tidak bisa hadir (mis. rapat mendadak).
-2. Guru melihat **daftar guru piket hari tersebut** di halaman guru, lalu klik tombol **"Hubungi"** → langsung membuka chat WhatsApp guru piket lewat `https://wa.me/<no_wa>` (tanpa perlu mencari kontak manual / keluar aplikasi web lebih dulu). Nomor WA diambil dari akun guru piket, jadi **`no_wa` wajib diisi saat admin membuat akun `guru_piket`**.
+2. Guru melihat **daftar guru piket hari tersebut** di halaman guru, lalu klik tombol **"Hubungi"** → langsung membuka chat WhatsApp guru piket lewat `https://wa.me/<no_wa>` (tanpa perlu mencari kontak manual / keluar aplikasi web lebih dulu). Nomor WA diambil dari akun guru, jadi **`no_wa` wajib diisi saat admin membuat akun `guru`**.
 3. Bila guru piket bersedia, guru **generate kode unik 6 digit numerik** untuk sesi yang ditinggalkan. Kode berlaku **sejak dibuat sampai jam pelajaran sesi itu selesai**, sekali pakai, dan hanya **guru pemilik sesi** yang boleh generate.
 4. Guru mengirim kode unik ke guru piket.
 5. Guru piket memasukkan kode → sesi terkait **terbuka** → guru piket mengabsen kelas sebagai guru pengganti.
@@ -113,7 +113,7 @@ Catatan: rapat mendadak dihitung **tetap hadir** untuk absen harian; yang dialih
 
 ## 6. Kebijakan Absen Harian
 
-- Semua pegawai (`guru`, `tendik`, `guru_piket`) wajib absen harian kamera live.
+- Semua pegawai (`guru`, `tendik`) wajib absen harian kamera live.
 - **Jam kerja resmi:** masuk pukul **07:30 WIB** (pintu presensi dibuka mulai **06:00 WIB**, toleransi keterlambatan sampai **08:30 WIB**; absen di atas **08:30 WIB** tetap diterima dengan status **Terlambat**).
 - **Jam pulang resmi:** pukul **15:30 WIB** (target 8 jam kerja) tanpa batas waktu tutup malam; absen pulang sebelum **15:30 WIB** tetap diterima dan diberi keterangan **PSW (Pulang Sebelum Waktunya)**.
 - **Tenaga kependidikan (`tendik`)** dapat mencatat **lebih dari 1 kegiatan harian** beserta bukti foto/lampiran di modul logbook kegiatan tendik dan mencetak laporan harian/mingguan/bulanan dengan TTD Kepala Sekolah.
@@ -151,8 +151,8 @@ Perubahan hasil notulensi:
 
 Aturan berikut sudah final. AI/developer **tidak boleh** menambah, mengurangi, atau mengubah perilakunya.
 
-1. **Role = 5:** `admin`, `guru`, `tendik`, `guru_piket`, `kepsek`.
-2. **Yang absen harian:** `guru`, `tendik`, dan `guru_piket`. **`admin` dan `kepsek` tidak absen.**
+1. **Role = 4:** `admin`, `guru`, `tendik`, `kepsek`.
+2. **Yang absen harian:** `guru` dan `tendik`. **`admin` dan `kepsek` tidak absen.**
 3. **Absen guru/pegawai = live camera.** Endpoint hanya menerima hasil capture kamera. **Dilarang** sediakan opsi upload dari galeri.
 4. **Absen siswa:** guru mencatat per sesi kelas dengan status **H, S, I, A**.
 5. **Guru piket:** jadwal hanya pada hari tertentu; di dashboard, semua kelas tampil **terkunci**.
@@ -165,11 +165,11 @@ Aturan berikut sudah final. AI/developer **tidak boleh** menambah, mengurangi, a
 12. **Database:** perubahan skema **hanya** lewat migrasi baru; jangan edit migrasi lama; jangan drop tanpa approval PM. Acuan skema: `mermaid.mmd`.
 13. **Login:** satu halaman login memakai **NIP/NUPTK** (`username`) + password; redirect sesuai role.
 14. **Tanpa registrasi publik.** Akun tidak dibuat sendiri; **akun dibuat admin**. Admin pertama dibuat via **seeder**.
-15. **Hak buat akun:** admin boleh membuat akun `guru`, `guru_piket`, dan `kepsek`; admin **tidak boleh** membuat akun `admin` baru; kepsek (read-only) **tidak boleh** membuat akun apa pun.
+15. **Hak buat akun:** admin boleh membuat akun `guru`, `tendik`, dan `kepsek`; admin **tidak boleh** membuat akun `admin` baru; kepsek (read-only) **tidak boleh** membuat akun apa pun.
 16. **`jenis_pegawai`** (`guru` / `tenaga_kependidikan`) diisi otomatis mengikuti role (`guru` -> `guru`, `tendik` -> `tenaga_kependidikan`, role lain `null`).
 17. **Kode unik penggantian:** **6 digit numerik**, dibuat hanya oleh **guru pemilik sesi**, berlaku **sejak dibuat sampai jam pelajaran sesi tersebut selesai**, dan **sekali pakai**.
 18. **Blast WA dikirim real-time** saat guru menandai **A/S/I**, dengan **dedupe 1x per murid per hari**. Perubahan status setelah blast tidak memicu blast ulang; untuk S/I token/link konfirmasi diperbarui.
-19. **Kontak guru piket:** akun `guru_piket` **wajib punya `no_wa`**; tombol **"Hubungi"** di halaman guru membuka chat `wa.me`. Tidak ada tipe notifikasi WA `pengganti`.
+19. **Kontak guru piket:** semua akun `guru` **wajib punya `no_wa`**; tombol **"Hubungi"** di halaman guru membuka chat `wa.me`. Tidak ada tipe notifikasi WA `pengganti`.
 20. **Password:** `wajib_ganti_password = true` saat akun dibuat atau direset admin. **Lupa password diselesaikan lewat link reset via email**.
 21. **Hapus akun = nonaktifkan** (`aktif = false`), bukan hapus permanen.
 22. **fonnte masa development:** paket gratis **1.000 pesan/bulan**.

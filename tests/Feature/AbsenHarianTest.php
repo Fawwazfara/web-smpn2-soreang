@@ -63,15 +63,14 @@ class AbsenHarianTest extends TestCase
         $this->actingAs($kepsek)->post(route('absen-harian.store'), $payload)->assertForbidden();
     }
 
-    public function test_guru_tenaga_kependidikan_and_guru_piket_can_submit_live_camera_attendance(): void
+    public function test_guru_and_tenaga_kependidikan_can_submit_live_camera_attendance(): void
     {
         Storage::fake('public');
         Carbon::setTestNow(Carbon::create(2026, 10, 30, 6, 48, 16, 'Asia/Jakarta'));
 
         $pegawaiList = [
-            User::factory()->create(['role' => 'guru', 'jenis_pegawai' => 'guru']),
+            User::factory()->create(['role' => 'guru', 'jenis_pegawai' => 'guru', 'no_wa' => '6281234567890']),
             User::factory()->create(['role' => 'tendik', 'jenis_pegawai' => 'tenaga_kependidikan']),
-            User::factory()->create(['role' => 'guru_piket', 'no_wa' => '6281234567890']),
         ];
 
         foreach ($pegawaiList as $pegawai) {
@@ -283,9 +282,22 @@ class AbsenHarianTest extends TestCase
 
         $admin = User::factory()->admin()->create();
         $kepsek = User::factory()->create(['role' => 'kepsek']);
-        $guruHadir = User::factory()->create(['role' => 'guru', 'jenis_pegawai' => 'guru']);
+        $guruHadir = User::factory()->create(['role' => 'guru', 'jenis_pegawai' => 'guru', 'no_wa' => '628111111111']);
         $tendikBelum = User::factory()->create(['role' => 'tendik', 'jenis_pegawai' => 'tenaga_kependidikan']);
-        $piket = User::factory()->create(['role' => 'guru_piket', 'no_wa' => '6281234567890']);
+        $piket = User::factory()->create(['role' => 'guru', 'jenis_pegawai' => 'guru', 'no_wa' => '6281234567890']);
+
+        $ta = \App\Models\TahunAjaran::create([
+            'nama' => '2026/2027',
+            'semester' => 'Ganjil',
+            'tanggal_mulai' => '2026-07-15',
+            'tanggal_selesai' => '2026-12-20',
+            'aktif' => true,
+        ]);
+        \App\Models\GuruPiket::create([
+            'tahun_ajaran_id' => $ta->id,
+            'hari' => Carbon::now('Asia/Jakarta')->dayOfWeekIso,
+            'user_id' => $piket->id,
+        ]);
 
         $this->actingAs($guruHadir)->post(route('absen-harian.store'), [
             'foto_capture' => $this->validLiveCaptureDataUri(),
@@ -353,7 +365,7 @@ class AbsenHarianTest extends TestCase
             );
 
         $this->actingAs($piket)
-            ->get(route('dashboard'))
+            ->get(route('piket.dashboard'))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Piket/Dashboard')

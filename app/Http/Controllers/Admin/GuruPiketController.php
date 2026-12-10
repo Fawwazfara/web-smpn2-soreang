@@ -62,9 +62,8 @@ class GuruPiketController extends Controller
             }
         }
 
-        // Available teachers (role 'guru' or 'guru_piket'), aktif=true, and valid no_wa
         $daftarGuruPiket = User::query()
-            ->whereIn('role', ['guru', 'guru_piket'])
+            ->where('role', 'guru')
             ->where('aktif', true)
             ->whereNotNull('no_wa')
             ->where('no_wa', '!=', '')
@@ -72,7 +71,7 @@ class GuruPiketController extends Controller
             ->get(['id', 'nama', 'username', 'no_wa', 'role', 'aktif']);
 
         $guruBelumAdaWaCount = User::query()
-            ->whereIn('role', ['guru', 'guru_piket'])
+            ->where('role', 'guru')
             ->where('aktif', true)
             ->where(function ($q) {
                 $q->whereNull('no_wa')->orWhere('no_wa', '');

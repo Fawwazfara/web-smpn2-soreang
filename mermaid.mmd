@@ -1,16 +1,16 @@
 %% ERD Sistem Absensi & Manajemen Kehadiran - SMPN Soreang
 %% Versi perbaikan. Catatan penting:
-%% - Role: admin, guru, tendik, guru_piket, kepsek (read-only). Role guru dan tendik terpisah;
+%% - Role: admin, guru, tendik, kepsek (read-only). Role guru dan tendik terpisah;
 %%   kolom jenis_pegawai (guru / tenaga_kependidikan) diisi otomatis untuk kompatibilitas.
 %%   Satu orang boleh punya 2 akun (mis. akun guru + akun admin). Kepsek read-only: monitoring menyeluruh, tidak input.
-%% - Absen harian (guru, tendik, guru_piket — kecuali admin & kepsek) TERPISAH dari absen sesi kelas.
+%% - Absen harian (guru, tendik — kecuali admin & kepsek) TERPISAH dari absen sesi kelas.
 %% - Kegiatan harian Tendik disimpan di TENDIK_KEGIATAN (boleh > 1 kegiatan per hari per user, lengkap dengan keterangan & lampiran).
 %% - "Live camera": DB hanya menyimpan path foto + metadata (waktu jepret, ip, user_agent, sumber).
 %%   Penegakan "tidak boleh upload" dilakukan di backend: endpoint HANYA menerima hasil capture
 %%   dari kamera (getUserMedia/canvas), tidak ada input file/galeri, lalu ditolak bila terindikasi upload.
 %% - Penggantian absen: guru tidak bisa hadir -> koordinasi WA ke guru piket -> guru generate KODE_PENGGANTI
 %%   (per sesi, 6 digit numerik, berlaku sejak dibuat sampai jam pelajaran sesi selesai). Guru piket input kode
-%%   untuk membuka (unlock) sesi tersebut saja. Guru piket WAJIB punya no_wa agar tombol "Hubungi" membuka wa.me.
+%%   untuk membuka (unlock) sesi tersebut saja. Semua guru WAJIB punya no_wa agar tombol "Hubungi" membuka wa.me.
 %% - Konfirmasi bukti S/I: link token di ABSEN_SISWA, berlaku 1 minggu, sekali pakai; status absen tetap.
 %% - Blast WA real-time saat status A/S/I ditandai, dedupe 1x per murid per hari (log di NOTIFIKASI_WA).
 %% - Unique: ABSEN_GURU(sesi_id, guru_id), ABSEN_SISWA(sesi_id, siswa_id), ABSEN_HARIAN(user_id, tanggal),
@@ -23,10 +23,10 @@ erDiagram
         string username UK "NIP / NUPTK / kode lain"
         string nama
         string email UK "opsional, untuk reset password"
-        string no_wa "nomor WhatsApp, wajib untuk guru_piket"
+        string no_wa "nomor WhatsApp, wajib untuk guru"
         string foto_profil "path foto profil user, boleh kosong"
         string password "hash"
-        string role "admin, guru, tendik, guru_piket, atau kepsek"
+        string role "admin, guru, tendik, atau kepsek"
         string jenis_pegawai "guru (role guru), tenaga_kependidikan (role tendik), atau null"
         boolean wajib_ganti_password
         boolean aktif

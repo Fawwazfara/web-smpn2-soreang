@@ -190,7 +190,7 @@ class GuruJadwalTest extends TestCase
 
             $guruPiket = User::factory()->create([
                 'nama' => 'Pak Ahmad Piket',
-                'role' => 'guru_piket',
+                'role' => 'guru',
                 'no_wa' => '0812-3456-7890',
                 'aktif' => true,
             ]);

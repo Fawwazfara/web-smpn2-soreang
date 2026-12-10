@@ -99,12 +99,12 @@ Route::middleware('auth')->group(function () {
     Route::get('/tendik/kegiatan/{kegiatan}/lampiran', [TendikKegiatanController::class, 'lampiran'])->name('tendik.kegiatan.lampiran');
 });
 
-Route::middleware(['auth', 'role:guru,guru_piket'])->group(function () {
+Route::middleware(['auth', 'role:guru'])->group(function () {
     Route::get('/guru/jadwal', [JadwalSayaController::class, 'index'])->name('guru.jadwal.index');
     Route::get('/piket/dashboard', [DashboardController::class, 'piketDashboard'])->name('piket.dashboard');
 });
 
-Route::middleware(['auth', 'role:guru,guru_piket,tendik'])->group(function () {
+Route::middleware(['auth', 'role:guru,tendik'])->group(function () {
     Route::get('/absen-harian', [AbsenHarianController::class, 'index'])->name('absen-harian.index');
     Route::post('/absen-harian', [AbsenHarianController::class, 'store'])->name('absen-harian.store');
     Route::post('/absen-harian/pulang', [AbsenHarianController::class, 'pulang'])->name('absen-harian.pulang');
@@ -122,7 +122,7 @@ Route::middleware(['auth', 'role:tendik,admin,kepsek'])->group(function () {
     Route::get('/tendik/rekap', [RekapTendikController::class, 'index'])->name('tendik.rekap.index');
 });
 
-Route::middleware(['auth', 'role:guru,guru_piket,admin'])->group(function () {
+Route::middleware(['auth', 'role:guru,admin'])->group(function () {
     // T10 — Absen Siswa per Sesi
     Route::get('/guru/absen-kelas', [AbsenSesiController::class, 'index'])->name('guru.absen-sesi.index');
     Route::get('/guru/sesi/{sesi}/absen', [AbsenSesiController::class, 'show'])->name('guru.absen-sesi.show');

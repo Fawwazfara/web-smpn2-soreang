@@ -30,7 +30,7 @@ class UserController extends Controller
         }
 
         if ($role = $request->input('role')) {
-            if (in_array($role, ['guru', 'tendik', 'guru_piket', 'kepsek'], true)) {
+            if (in_array($role, ['guru', 'tendik', 'kepsek'], true)) {
                 $query->where('role', $role);
             }
         }
@@ -51,7 +51,6 @@ class UserController extends Controller
                 'total' => User::where('role', '!=', 'admin')->count(),
                 'guru' => User::where('role', 'guru')->count(),
                 'tendik' => User::where('role', 'tendik')->count(),
-                'guru_piket' => User::where('role', 'guru_piket')->count(),
                 'kepsek' => User::where('role', 'kepsek')->count(),
                 'nonaktif' => User::where('role', '!=', 'admin')->where('aktif', false)->count(),
             ],
@@ -72,7 +71,7 @@ class UserController extends Controller
             'tendik' => 'tenaga_kependidikan',
             default => null,
         };
-        $data['no_wa'] = in_array($data['role'], ['guru', 'guru_piket'], true)
+        $data['no_wa'] = $data['role'] === 'guru'
             ? (filled($data['no_wa'] ?? null) ? $data['no_wa'] : null)
             : null;
 
@@ -103,7 +102,7 @@ class UserController extends Controller
             'tendik' => 'tenaga_kependidikan',
             default => null,
         };
-        $data['no_wa'] = in_array($data['role'], ['guru', 'guru_piket'], true)
+        $data['no_wa'] = $data['role'] === 'guru'
             ? (filled($data['no_wa'] ?? null) ? $data['no_wa'] : null)
             : null;
 

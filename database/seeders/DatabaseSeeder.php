@@ -51,12 +51,12 @@ class DatabaseSeeder extends Seeder
                 'jenis_pegawai' => 'tenaga_kependidikan',
             ],
             [
-                'username' => 'gurupiket',
-                'nama' => 'Guru Piket',
-                'email' => 'gurupiket@smpn2soreang.sch.id',
+                'username' => 'guru2',
+                'nama' => 'Guru Pengampu & Piket',
+                'email' => 'guru2@smpn2soreang.sch.id',
                 'no_wa' => '6281234567890',
-                'role' => 'guru_piket',
-                'jenis_pegawai' => null,
+                'role' => 'guru',
+                'jenis_pegawai' => 'guru',
             ],
             [
                 'username' => 'kepsek',
@@ -86,7 +86,7 @@ class DatabaseSeeder extends Seeder
 
         $adminUser = User::where('role', 'admin')->first();
         $guruUser = User::where('username', 'guru')->first();
-        $piketUser = User::where('username', 'gurupiket')->first();
+        $piketUser = User::where('username', 'guru2')->first();
 
         $tahunAjaran = TahunAjaran::updateOrCreate(
             ['nama' => '2025/2026', 'semester' => 'Ganjil'],

@@ -52,7 +52,7 @@ class PiketEndToEndTest extends TestCase
 
         $guruPiket = User::factory()->create([
             'nama' => 'Bapak Budi Guru Piket',
-            'role' => 'guru_piket',
+            'role' => 'guru',
             'aktif' => true,
             'no_wa' => '08222222222',
         ]);
@@ -119,8 +119,8 @@ class PiketEndToEndTest extends TestCase
             ->has('sesiHariIni', 1)
         );
 
-        // LANGKAH 3: Di dashboard Guru Piket, sesi kelas masih terkunci (Task P3)
-        $piketInitialResponse = $this->actingAs($guruPiket)->get(route('dashboard'));
+        // LANGKAH 3: Di panel Guru Piket, sesi kelas masih terkunci (Task P3)
+        $piketInitialResponse = $this->actingAs($guruPiket)->get(route('piket.dashboard'));
         $piketInitialResponse->assertStatus(200);
         $piketInitialResponse->assertInertia(fn ($page) => $page
             ->component('Piket/Dashboard')
@@ -161,8 +161,8 @@ class PiketEndToEndTest extends TestCase
             'status' => 'digantikan',
         ]);
 
-        // LANGKAH 6: Verifikasi status ter-unlock di Piket Dashboard & status terupdate di Guru Dashboard (Task P6)
-        $piketUpdatedResponse = $this->actingAs($guruPiket)->get(route('dashboard'));
+        // LANGKAH 6: Verifikasi status ter-unlock di Panel Piket & status terupdate di Guru Dashboard (Task P6)
+        $piketUpdatedResponse = $this->actingAs($guruPiket)->get(route('piket.dashboard'));
         $piketUpdatedResponse->assertInertia(fn ($page) => $page
             ->component('Piket/Dashboard')
             ->where('sesiHariIni.0.id', $sesi->id)

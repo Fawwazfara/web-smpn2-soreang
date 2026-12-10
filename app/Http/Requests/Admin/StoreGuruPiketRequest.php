@@ -35,7 +35,7 @@ class StoreGuruPiketRequest extends FormRequest
             'user_id' => [
                 'required',
                 Rule::exists('users', 'id')->where(function ($query) {
-                    $query->whereIn('role', ['guru', 'guru_piket'])
+                    $query->where('role', 'guru')
                         ->where('aktif', true)
                         ->whereNotNull('no_wa')
                         ->where('no_wa', '!=', '');
