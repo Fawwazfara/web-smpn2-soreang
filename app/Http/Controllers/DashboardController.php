@@ -346,7 +346,6 @@ class DashboardController extends Controller
                 'aturanJam' => $aturanJam,
                 'logPekanIni' => $this->buildLogPekanIni($user->id, $now, $tz),
                 'ringkasanBulanIni' => $this->buildRingkasanBulanIni($user->id, $now, $tz),
-                'faceProfile' => AbsenHarianController::buildFaceProfile($user, $tz),
                 'kegiatanHariIni' => $kegiatanHariIni,
                 'ringkasanKegiatan' => $ringkasanKegiatan,
                 'flashStatus' => session('status'),
@@ -503,7 +502,6 @@ class DashboardController extends Controller
             'aturanJam' => $aturanJam,
             'logPekanIni' => $this->buildLogPekanIni($user->id, $now, $tz),
             'ringkasanBulanIni' => $this->buildRingkasanBulanIni($user->id, $now, $tz),
-            'faceProfile' => AbsenHarianController::buildFaceProfile($user, $tz),
             'flashStatus' => session('status'),
         ]);
     }

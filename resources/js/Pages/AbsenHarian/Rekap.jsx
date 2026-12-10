@@ -32,22 +32,6 @@ export default function Rekap({
     const [status, setStatus] = useState(filters.status || 'all');
     const [search, setSearch] = useState(filters.search || '');
     const [selectedSelfie, setSelectedSelfie] = useState(null);
-    const [resetFaceTarget, setResetFaceTarget] = useState(null);
-    const [resettingFace, setResettingFace] = useState(false);
-
-    const handleConfirmResetFace = () => {
-        if (!resetFaceTarget || isKepsek) return;
-        setResettingFace(true);
-
-        router.delete(route('absen-harian.reset-face', resetFaceTarget.user_id), {
-            data: { tanggal, kategori, status, search },
-            preserveScroll: true,
-            onFinish: () => {
-                setResettingFace(false);
-                setResetFaceTarget(null);
-            },
-        });
-    };
 
     const applyFilters = (next = {}) => {
         const params = {
@@ -351,7 +335,7 @@ export default function Rekap({
                             </span>
                         </div>
                         <p className="mt-1 text-[11px] text-[#E8EEFF]/80 print:text-black">
-                            {ringkasan.sudah_pulang ?? 0} Pulang | {ringkasan.wajah_terdaftar ?? 0} Face ID
+                            {ringkasan.sudah_pulang ?? 0} Pulang tercatat
                         </p>
                     </div>
                 </div>
@@ -412,17 +396,6 @@ export default function Rekap({
                                             </td>
                                             <td className="py-3.5 px-3 text-xs font-semibold text-slate-700 whitespace-nowrap">
                                                 <div>{row.jabatan_label}</div>
-                                                <span
-                                                    className={`mt-1 inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[9.5px] font-bold ${
-                                                        row.face_registered
-                                                            ? 'bg-[#E6F5EE] text-[#0E7452]'
-                                                            : 'bg-slate-100 text-slate-500'
-                                                    }`}
-                                                >
-                                                    {row.face_registered
-                                                        ? '🔒 Face ID Aktif'
-                                                        : 'Belum Daftar Wajah'}
-                                                </span>
                                             </td>
                                             <td className="py-3.5 px-3 font-mono text-xs font-bold text-slate-900 whitespace-nowrap">
                                                 {row.jam_masuk}
@@ -485,19 +458,8 @@ export default function Rekap({
                                                         >
                                                             Konfirmasi WA
                                                         </a>
-                                                    ) : isKepsek || !row.face_registered ? (
+                                                    ) : (
                                                         <span className="text-xs text-slate-300">-</span>
-                                                    ) : null}
-
-                                                    {!isKepsek && row.face_registered && (
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => setResetFaceTarget(row)}
-                                                            className="inline-flex items-center gap-1 rounded-lg border border-[#FAD4D4] bg-[#FFF8F8] px-2.5 py-1.5 text-[10.5px] font-bold text-[#DC2626] hover:bg-[#FEECEC] transition"
-                                                            title="Reset Kunci Biometrik Wajah (Hanya Admin)"
-                                                        >
-                                                            Reset Wajah
-                                                        </button>
                                                     )}
                                                 </div>
                                             </td>
@@ -615,45 +577,6 @@ export default function Rekap({
                                         : 'Terlambat'}
                                 </span>
                             </div>
-                        </div>
-                    </div>
-                )}
-            </Modal>
-
-            {/* Admin-Only Reset Face Biometric Modal */}
-            <Modal
-                show={Boolean(resetFaceTarget) && !isKepsek}
-                onClose={() => !resettingFace && setResetFaceTarget(null)}
-                maxWidth="sm"
-            >
-                {resetFaceTarget && (
-                    <div className="p-5 sm:p-6">
-                        <h3 className="font-serif text-lg font-bold text-slate-900">
-                            Reset Data Biometrik Wajah
-                        </h3>
-                        <p className="mt-2 text-xs text-slate-600 leading-relaxed">
-                            Apakah Anda yakin ingin menghapus kunci Face Recognition untuk{' '}
-                            <strong className="text-slate-900">{resetFaceTarget.nama}</strong> (NIP:{' '}
-                            {resetFaceTarget.username})? Setelah di-reset, pegawai ini dapat mendaftarkan wajah baru melalui kamera live.
-                        </p>
-
-                        <div className="mt-5 flex items-center justify-end gap-2.5">
-                            <button
-                                type="button"
-                                onClick={() => setResetFaceTarget(null)}
-                                disabled={resettingFace}
-                                className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
-                            >
-                                Batal
-                            </button>
-                            <button
-                                type="button"
-                                onClick={handleConfirmResetFace}
-                                disabled={resettingFace}
-                                className="rounded-xl bg-[#DC2626] px-4 py-2 text-xs font-bold text-white hover:bg-[#B91C1C] disabled:opacity-60"
-                            >
-                                {resettingFace ? 'Mereset...' : 'Ya, Reset Wajah'}
-                            </button>
                         </div>
                     </div>
                 )}

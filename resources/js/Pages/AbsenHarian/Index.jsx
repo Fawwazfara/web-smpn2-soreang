@@ -1,5 +1,4 @@
 import Modal from '@/Components/Modal';
-import { useFaceRecognition } from '@/Hooks/useFaceRecognition';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -23,7 +22,6 @@ export default function Index({
     agendaHariIni = [],
     infoPiketHariIni = {},
     pilihanBulan = [],
-    faceProfile = { registered: false, registered_at_label: null, descriptor: null, threshold: 0.55 },
     flashStatus = null,
 }) {
     const { auth, tahunAjaranAktif, errors = {} } = usePage().props;
@@ -65,17 +63,7 @@ export default function Index({
 
     const videoRef = useRef(null);
     const canvasRef = useRef(null);
-    const overlayCanvasRef = useRef(null);
     const streamRef = useRef(null);
-
-    const { modelsReady, modelsLoading, modelError, faceState, latestDescriptorRef, detectDescriptorNow } =
-        useFaceRecognition({
-            videoRef,
-            overlayCanvasRef,
-            active: cameraReady && !capturedPreview,
-            faceProfile,
-            userName: user.nama,
-        });
 
     useEffect(() => {
         const timer = setInterval(() => {
@@ -172,9 +160,7 @@ export default function Index({
     }, []);
 
     const needsCamera = Boolean(
-        !absenHariIni ||
-            (absenHariIni && !absenHariIni.jam_pulang) ||
-            !faceProfile?.registered
+        !absenHariIni || (absenHariIni && !absenHariIni.jam_pulang)
     );
 
     useEffect(() => {
@@ -280,87 +266,6 @@ export default function Index({
         return nowMinutes < pH * 60 + pM;
     }, [aturanJam.jam_pulang, wibClockParts.hh, wibClockParts.mm]);
 
-    const handleEnrollFaceOnly = async () => {
-        setCameraError(null);
-
-        if (!cameraReady || !streamRef.current || !videoRef.current) {
-            const started = await startCamera();
-            if (!started) return;
-            setCameraError(
-                'Kamera live telah aktif. Posisikan wajah menghadap kamera hingga bingkai deteksi muncul, lalu klik kembali.'
-            );
-            return;
-        }
-
-        if (modelError) {
-            setCameraError(modelError);
-            return;
-        }
-
-        if (faceState.status === 'multiple_faces') {
-            setCameraError(
-                'Terdeteksi lebih dari 1 wajah. Pastikan hanya wajah Anda yang berada di depan kamera.'
-            );
-            return;
-        }
-
-        setSubmittingMode('enroll');
-
-        let descriptor = latestDescriptorRef.current;
-        if (!Array.isArray(descriptor) || descriptor.length !== 128) {
-            const onDemand = await detectDescriptorNow({ skipMatchCheck: true });
-            if (onDemand?.ok && Array.isArray(onDemand.descriptor) && onDemand.descriptor.length === 128) {
-                descriptor = onDemand.descriptor;
-            } else if (onDemand?.reason === 'video_not_ready') {
-                setSubmittingMode(null);
-                setCameraError(
-                    'Stream kamera masih menyiapkan gambar. Tunggu 1 detik lalu tekan kembali.'
-                );
-                return;
-            } else if (onDemand?.reason === 'multiple_faces') {
-                setSubmittingMode(null);
-                setCameraError(
-                    'Terdeteksi lebih dari 1 wajah. Pastikan hanya wajah Anda yang berada di depan kamera.'
-                );
-                return;
-            } else if (onDemand?.reason === 'model_error') {
-                setSubmittingMode(null);
-                setCameraError(
-                    'Gagal memuat sensor Face Recognition. Muat ulang halaman lalu coba kembali.'
-                );
-                return;
-            } else {
-                setSubmittingMode(null);
-                setCameraError(
-                    'Wajah belum terdeteksi dengan jelas oleh sensor biometrik. Arahkan wajah lurus ke kamera dengan pencahayaan cukup.'
-                );
-                return;
-            }
-        }
-
-        router.post(
-            route('absen-harian.enroll-face'),
-            {
-                sumber: 'live',
-                face_descriptor: descriptor,
-                redirect_to: 'index',
-            },
-            {
-                preserveScroll: true,
-                onSuccess: () => {
-                    setSubmittingMode(null);
-                    setCameraError(null);
-                },
-                onError: () => {
-                    setSubmittingMode(null);
-                },
-                onFinish: () => {
-                    setSubmittingMode(null);
-                },
-            }
-        );
-    };
-
     const captureAndSubmit = async (mode) => {
         setCameraError(null);
 
@@ -373,58 +278,7 @@ export default function Index({
             return;
         }
 
-        if (modelError) {
-            setCameraError(modelError);
-            return;
-        }
-
-        if (faceState.status === 'mismatch') {
-            setCameraError(
-                'Verifikasi Face Recognition ditolak: Wajah di depan kamera tidak cocok dengan data biometrik pemilik akun ini.'
-            );
-            return;
-        }
-
-        if (faceState.status === 'multiple_faces') {
-            setCameraError(
-                'Terdeteksi lebih dari 1 wajah. Pastikan hanya wajah Anda yang berada di depan kamera.'
-            );
-            return;
-        }
-
         setSubmittingMode(mode);
-
-        let descriptor = latestDescriptorRef.current;
-        if (!Array.isArray(descriptor) || descriptor.length !== 128) {
-            const onDemand = await detectDescriptorNow();
-            if (onDemand?.ok && Array.isArray(onDemand.descriptor) && onDemand.descriptor.length === 128) {
-                descriptor = onDemand.descriptor;
-            } else if (onDemand?.reason === 'mismatch') {
-                setSubmittingMode(null);
-                setCameraError(
-                    'Verifikasi Face Recognition ditolak: Wajah di depan kamera tidak cocok dengan data biometrik pemilik akun ini.'
-                );
-                return;
-            } else if (onDemand?.reason === 'multiple_faces') {
-                setSubmittingMode(null);
-                setCameraError(
-                    'Terdeteksi lebih dari 1 wajah. Pastikan hanya wajah Anda yang berada di depan kamera.'
-                );
-                return;
-            } else if (onDemand?.reason === 'model_error') {
-                setSubmittingMode(null);
-                setCameraError(
-                    'Gagal memuat sensor Face Recognition. Muat ulang halaman lalu coba kembali.'
-                );
-                return;
-            } else {
-                setSubmittingMode(null);
-                setCameraError(
-                    'Wajah belum terdeteksi dengan jelas oleh sensor Face Recognition. Posisikan 1 wajah menghadap kamera.'
-                );
-                return;
-            }
-        }
 
         const video = videoRef.current;
         const canvas = canvasRef.current;
@@ -468,7 +322,6 @@ export default function Index({
             foto_capture: dataUrl,
             waktu_ambil: waktuAmbilIso,
             sumber: 'live',
-            face_descriptor: descriptor,
         };
 
         if (geoState.detected) {
@@ -567,12 +420,10 @@ export default function Index({
     const firstServerError = Object.values(errors || {}).find(Boolean) || null;
     const serverErrorMsg =
         errors.absen ||
-        errors.face_descriptor ||
         errors.foto_capture ||
         errors.waktu_ambil ||
         errors.sumber ||
         firstServerError ||
-        modelError ||
         null;
 
     return (
@@ -588,8 +439,8 @@ export default function Index({
                         </h1>
                         <p className="text-sm text-[#3F463F] mt-1">
                             {user.role === 'tendik'
-                                ? 'Verifikasi kehadiran harian Tenaga Kependidikan menggunakan kamera live dan pengenalan wajah waktu-nyata.'
-                                : 'Verifikasi kehadiran harian tenaga pendidik menggunakan kamera live dan pengenalan wajah waktu-nyata.'}
+                                ? 'Verifikasi kehadiran harian Tenaga Kependidikan menggunakan foto selfie kamera live.'
+                                : 'Verifikasi kehadiran harian tenaga pendidik menggunakan foto selfie kamera live.'}
                         </p>
                     </div>
                     {user.role === 'tendik' && (
@@ -612,7 +463,7 @@ export default function Index({
 
                 {/* 2. Main 2-Column Section: Live Camera Viewfinder (7 cols) + Jadwal & Agenda (5 cols) */}
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                    {/* Left Column: Kamera Verifikasi Wajah */}
+                    {/* Left Column: Kamera Presensi Live */}
                     <div className="lg:col-span-7 relative z-0 rounded-2xl border border-[#E5ECE9] bg-white p-5 sm:p-6 shadow-2xs">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="flex items-center gap-2">
@@ -622,7 +473,7 @@ export default function Index({
                                     }`}
                                 />
                                 <h2 className="text-sm sm:text-[15px] font-extrabold text-[#111C2D]">
-                                    Kamera Verifikasi Wajah
+                                    Kamera Presensi Live
                                 </h2>
                             </div>
 
@@ -659,14 +510,6 @@ export default function Index({
                                 muted
                                 className={`h-full w-full object-cover scale-x-[-1] transition-opacity duration-200 ${
                                     cameraReady && !capturedPreview ? 'opacity-100' : 'opacity-0 pointer-events-none absolute inset-0'
-                                }`}
-                            />
-
-                            {/* Real-Time Face Tracking Bracket Box Overlay */}
-                            <canvas
-                                ref={overlayCanvasRef}
-                                className={`pointer-events-none absolute inset-0 z-10 h-full w-full transition-opacity duration-150 ${
-                                    cameraReady && !capturedPreview ? 'opacity-100' : 'opacity-0'
                                 }`}
                             />
 
@@ -708,67 +551,6 @@ export default function Index({
 
                         </div>
 
-                        {/* Biometric Face Recognition Status Strip */}
-                        <div className="mt-3.5 rounded-xl border border-[#E5ECE9] bg-[#F8FBF9] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
-                            <div className="flex items-center gap-2 min-w-0">
-                                <span
-                                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10.5px] font-extrabold ${
-                                        faceProfile?.registered
-                                            ? 'bg-[#E3F5EC] text-[#0E7452]'
-                                            : 'bg-[#FEF3E2] text-[#B45309]'
-                                    }`}
-                                >
-                                    {faceProfile?.registered
-                                        ? '🔒 Face ID Terdaftar & Terkunci'
-                                        : '◉ Wajah Belum Terdaftar'}
-                                </span>
-                                {faceProfile?.registered_at_label && (
-                                    <span className="hidden sm:inline text-[11px] text-slate-500 truncate">
-                                        ({faceProfile.registered_at_label})
-                                    </span>
-                                )}
-                            </div>
-
-                            {cameraReady && !capturedPreview && (
-                                <span
-                                    className={`text-[11px] font-bold ${
-                                        modelsLoading
-                                            ? 'text-slate-500'
-                                            : faceState.status === 'matched' ||
-                                                faceState.status === 'ready_enroll'
-                                              ? 'text-[#0E7452]'
-                                              : faceState.status === 'mismatch'
-                                                ? 'text-[#DC2626]'
-                                                : faceState.status === 'multiple_faces'
-                                                  ? 'text-[#B45309]'
-                                                  : 'text-slate-600'
-                                    }`}
-                                >
-                                    {modelsLoading
-                                        ? 'Memuat model Face Recognition...'
-                                        : faceState.label}
-                                </span>
-                            )}
-                        </div>
-
-                        {!faceProfile?.registered && (
-                            <div className="mt-3 rounded-xl border border-[#CBE9DA] bg-[#EFF8F4] p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
-                                <p className="text-[11.5px] font-medium text-[#0F382A]">
-                                    Akun Anda belum memiliki kunci biometrik wajah. Arahkan wajah ke kamera live lalu daftarkan sekarang.
-                                </p>
-                                <button
-                                    type="button"
-                                    onClick={handleEnrollFaceOnly}
-                                    disabled={submittingMode !== null}
-                                    className="shrink-0 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#0E7452] px-3.5 py-2 text-xs font-extrabold text-white hover:bg-[#0A5D41] disabled:opacity-60 transition"
-                                >
-                                    {submittingMode === 'enroll'
-                                        ? 'Mendaftarkan Wajah...'
-                                        : 'Daftarkan & Kunci Wajah Saya'}
-                                </button>
-                            </div>
-                        )}
-
                         {/* Feedback Alerts */}
                         {flashStatus && (
                             <div className="mt-3.5 rounded-xl border border-[#CBE9DA] bg-[#E6F5EE] px-4 py-3 text-xs font-bold text-[#0E7452] flex items-center gap-2">
@@ -809,9 +591,7 @@ export default function Index({
                                             <span className="block text-xs sm:text-[13.5px] font-extrabold leading-snug text-white">
                                                 {submittingMode === 'masuk'
                                                     ? 'Menyimpan Foto & Presensi...'
-                                                    : faceProfile?.registered
-                                                      ? 'Potret & Absen Masuk'
-                                                      : 'Potret, Daftar & Absen Masuk'}
+                                                    : 'Potret & Absen Masuk'}
                                             </span>
                                             <span className="block text-[10.5px] font-medium text-[#82F5C1]">
                                                 {cameraReady

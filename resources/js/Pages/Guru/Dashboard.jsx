@@ -1,6 +1,5 @@
 import { CetakJadwalModal, PrintJadwalSection } from '@/Components/GuruSchedulePrint';
 import Modal from '@/Components/Modal';
-import { useFaceRecognition } from '@/Hooks/useFaceRecognition';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { BookOpen, CalendarDays, ClipboardCheck, Clock, KeyRound, MessageCircle, Printer, ShieldCheck, UserCheck, Users } from 'lucide-react';
@@ -19,7 +18,6 @@ export default function Dashboard({
     aturanJam = {},
     logPekanIni = [],
     ringkasanBulanIni = null,
-    faceProfile = { registered: false, registered_at_label: null, descriptor: null, threshold: 0.55 },
     flashStatus = null,
 }) {
     const { auth, flash, errors = {} } = usePage().props;
@@ -51,7 +49,6 @@ export default function Dashboard({
 
     const videoRef = useRef(null);
     const canvasRef = useRef(null);
-    const overlayCanvasRef = useRef(null);
     const streamRef = useRef(null);
     const previousReplacedIds = useRef(new Set());
 
@@ -189,15 +186,6 @@ export default function Dashboard({
         return Number.isNaN(parsed) ? 0 : parsed - Date.now();
     }, [aturanJam.server_now_iso]);
 
-    const { modelsReady, modelsLoading, modelError, faceState, latestDescriptorRef, detectDescriptorNow } =
-        useFaceRecognition({
-            videoRef,
-            overlayCanvasRef,
-            active: cameraActive && !capturedPreview,
-            faceProfile,
-            userName: user.nama,
-        });
-
     const stopCamera = useCallback(() => {
         if (streamRef.current) {
             streamRef.current.getTracks().forEach((track) => track.stop());
@@ -292,74 +280,6 @@ export default function Dashboard({
         }
     }, []);
 
-    const handleEnrollFaceOnly = async () => {
-        setCameraNote(null);
-
-        if (!cameraActive || !streamRef.current || !videoRef.current) {
-            const opened = await startLiveCamera();
-            if (opened) {
-                setCameraNote(
-                    'Kamera aktif. Arahkan wajah hingga bingkai deteksi muncul, lalu klik kembali untuk mendaftarkan wajah.'
-                );
-            }
-            return;
-        }
-
-        if (modelError) {
-            setCameraNote(modelError);
-            return;
-        }
-
-        if (faceState.status === 'multiple_faces') {
-            setCameraNote('Pastikan hanya 1 wajah yang berada di depan kamera.');
-            return;
-        }
-
-        setSubmittingMode('enroll');
-
-        let descriptor = latestDescriptorRef.current;
-        if (!Array.isArray(descriptor) || descriptor.length !== 128) {
-            const onDemand = await detectDescriptorNow({ skipMatchCheck: true });
-            if (onDemand?.ok && Array.isArray(onDemand.descriptor) && onDemand.descriptor.length === 128) {
-                descriptor = onDemand.descriptor;
-            } else if (onDemand?.reason === 'multiple_faces') {
-                setSubmittingMode(null);
-                setCameraNote('Pastikan hanya 1 wajah yang berada di depan kamera.');
-                return;
-            } else if (onDemand?.reason === 'model_error') {
-                setSubmittingMode(null);
-                setCameraNote('Gagal memuat sensor Face Recognition. Muat ulang halaman lalu coba kembali.');
-                return;
-            } else {
-                setSubmittingMode(null);
-                setCameraNote('Wajah belum terdeteksi dengan jelas. Arahkan wajah lurus ke kamera.');
-                return;
-            }
-        }
-
-        router.post(
-            route('absen-harian.enroll-face'),
-            {
-                sumber: 'live',
-                face_descriptor: descriptor,
-                redirect_to: 'dashboard',
-            },
-            {
-                preserveScroll: true,
-                onSuccess: () => {
-                    setSubmittingMode(null);
-                    stopCamera();
-                },
-                onError: () => {
-                    setSubmittingMode(null);
-                },
-                onFinish: () => {
-                    setSubmittingMode(null);
-                },
-            }
-        );
-    };
-
     const handleCaptureAndSubmit = async (mode) => {
         setCameraNote(null);
 
@@ -371,50 +291,7 @@ export default function Dashboard({
             return;
         }
 
-        if (modelError) {
-            setCameraNote(modelError);
-            return;
-        }
-
-        if (faceState.status === 'mismatch') {
-            setCameraNote(
-                'Verifikasi ditolak: Wajah di depan kamera tidak cocok dengan data biometrik pemilik akun ini.'
-            );
-            return;
-        }
-
-        if (faceState.status === 'multiple_faces') {
-            setCameraNote('Pastikan hanya 1 wajah yang berada di depan kamera.');
-            return;
-        }
-
         setSubmittingMode(mode);
-
-        let descriptor = latestDescriptorRef.current;
-        if (!Array.isArray(descriptor) || descriptor.length !== 128) {
-            const onDemand = await detectDescriptorNow();
-            if (onDemand?.ok && Array.isArray(onDemand.descriptor) && onDemand.descriptor.length === 128) {
-                descriptor = onDemand.descriptor;
-            } else if (onDemand?.reason === 'mismatch') {
-                setSubmittingMode(null);
-                setCameraNote(
-                    'Verifikasi ditolak: Wajah di depan kamera tidak cocok dengan data biometrik pemilik akun ini.'
-                );
-                return;
-            } else if (onDemand?.reason === 'multiple_faces') {
-                setSubmittingMode(null);
-                setCameraNote('Pastikan hanya 1 wajah yang berada di depan kamera.');
-                return;
-            } else if (onDemand?.reason === 'model_error') {
-                setSubmittingMode(null);
-                setCameraNote('Gagal memuat sensor Face Recognition. Muat ulang halaman lalu coba kembali.');
-                return;
-            } else {
-                setSubmittingMode(null);
-                setCameraNote('Wajah belum terdeteksi dengan jelas oleh sensor Face Recognition.');
-                return;
-            }
-        }
 
         const video = videoRef.current;
         const canvas = canvasRef.current;
@@ -458,7 +335,6 @@ export default function Dashboard({
             foto_capture: dataUrl,
             waktu_ambil: waktuAmbilIso,
             sumber: 'live',
-            face_descriptor: descriptor,
             redirect_to: 'dashboard',
         };
 
@@ -578,11 +454,9 @@ export default function Dashboard({
 
     const serverError =
         errors.absen ||
-        errors.face_descriptor ||
         errors.foto_capture ||
         errors.waktu_ambil ||
         errors.sumber ||
-        modelError ||
         null;
 
     const pctBulanIni = ringkasanBulanIni?.persentase_kehadiran ?? '100.0';
