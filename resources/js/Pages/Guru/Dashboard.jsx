@@ -499,13 +499,14 @@ export default function Dashboard({
                             {(waliKelasList.length > 0 || jadwalPiketSaya.length > 0) && (
                                 <div className="mt-2.5 flex flex-wrap items-center gap-2">
                                     {waliKelasList.map((wk) => (
-                                        <span
+                                        <Link
                                             key={wk.id}
-                                            className="inline-flex items-center gap-1.5 rounded-full bg-[#82F5C1] px-3 py-0.5 text-[11px] font-bold text-[#002114]"
+                                            href={route('guru.wali-kelas.index', { kelas_id: wk.id })}
+                                            className="inline-flex items-center gap-1.5 rounded-full bg-[#82F5C1] hover:bg-white px-3 py-0.5 text-[11px] font-bold text-[#002114] transition"
                                         >
                                             <Users className="w-3.5 h-3.5 shrink-0" />
-                                            Wali Kelas {wk.nama}
-                                        </span>
+                                            Wali Kelas {wk.nama} →
+                                        </Link>
                                     ))}
                                     {jadwalPiketSaya.map((p) => (
                                         <span
@@ -845,6 +846,25 @@ export default function Dashboard({
                                 </div>
                             </div>
                         </Link>
+
+                        {waliKelasList.length > 0 && (
+                            <Link
+                                href={route('guru.wali-kelas.index')}
+                                className="group rounded-2xl border border-[#006C4A]/40 bg-[#F5F8FF] p-4 hover:border-[#006C4A] hover:bg-white transition flex items-center gap-3.5"
+                            >
+                                <div className="w-11 h-11 rounded-xl bg-[#006C4A] text-[#82F5C1] flex items-center justify-center shrink-0">
+                                    <Users className="w-5 h-5" />
+                                </div>
+                                <div className="min-w-0">
+                                    <div className="text-sm font-bold text-[#111C2D] group-hover:text-[#006C4A] transition-colors">
+                                        Monitoring Wali Kelas
+                                    </div>
+                                    <div className="text-xs text-[#3F463F]">
+                                        Lihat absen kelas {waliKelasList.map((w) => w.nama).join(', ')} per mapel
+                                    </div>
+                                </div>
+                            </Link>
+                        )}
 
                         {jadwalPiketSaya.length > 0 && (
                             <Link

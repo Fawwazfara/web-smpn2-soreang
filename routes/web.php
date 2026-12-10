@@ -3,6 +3,7 @@
 use App\Http\Controllers\AbsenHarianController;
 use App\Http\Controllers\Guru\AbsenSesiController;
 use App\Http\Controllers\Guru\JadwalSayaController;
+use App\Http\Controllers\Guru\WaliKelasController;
 use App\Http\Controllers\Tendik\KegiatanController as TendikKegiatanController;
 use App\Http\Controllers\Tendik\RekapTendikController;
 use App\Http\Controllers\Admin\BeritaController;
@@ -101,6 +102,7 @@ Route::middleware('auth')->group(function () {
 
 Route::middleware(['auth', 'role:guru'])->group(function () {
     Route::get('/guru/jadwal', [JadwalSayaController::class, 'index'])->name('guru.jadwal.index');
+    Route::get('/guru/wali-kelas', [WaliKelasController::class, 'index'])->name('guru.wali-kelas.index');
     Route::get('/piket/dashboard', [DashboardController::class, 'piketDashboard'])->name('piket.dashboard');
 });
 

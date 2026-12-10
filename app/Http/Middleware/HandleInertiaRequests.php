@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\GuruPiket;
+use App\Models\Kelas;
 use App\Models\TahunAjaran;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -67,6 +68,23 @@ class HandleInertiaRequests extends Middleware
                     return [
                         'has_schedule' => count($hariList) > 0,
                         'is_today' => in_array($todayIso, $hariList, true),
+                    ];
+                },
+                'wali_kelas' => function () use ($request) {
+                    $user = $request->user();
+                    if (! $user || $user->role !== 'guru' || ! Schema::hasTable('kelas') || ! Schema::hasTable('tahun_ajaran')) {
+                        return ['is_wali_kelas' => false, 'kelas_count' => 0];
+                    }
+
+                    $taAktifId = TahunAjaran::where('aktif', true)->value('id');
+                    $count = Kelas::query()
+                        ->where('wali_kelas_id', $user->id)
+                        ->when($taAktifId, fn ($q) => $q->where('tahun_ajaran_id', $taAktifId))
+                        ->count();
+
+                    return [
+                        'is_wali_kelas' => $count > 0,
+                        'kelas_count' => $count,
                     ];
                 },
             ],

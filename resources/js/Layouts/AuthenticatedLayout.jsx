@@ -271,27 +271,48 @@ export default function AuthenticatedLayout({ header, children }) {
 
     const baseNavGroups = getSidebarNavByRole(user.role);
     const navGroups = useMemo(() => {
-        if (user.role !== 'guru' || !auth?.piket_duty?.has_schedule) {
+        if (user.role !== 'guru') {
             return baseNavGroups;
         }
+
+        const extraItems = [];
+        if (auth?.wali_kelas?.is_wali_kelas) {
+            extraItems.push({
+                label: 'Monitoring Wali Kelas',
+                route: 'guru.wali-kelas.index',
+                icon: 'users-group',
+                activePattern: 'guru.wali-kelas.*',
+            });
+        }
+        if (auth?.piket_duty?.has_schedule) {
+            extraItems.push({
+                label: 'Panel Guru Piket',
+                route: 'piket.dashboard',
+                icon: 'lock',
+                activePattern: 'piket.dashboard',
+                liveDot: Boolean(auth?.piket_duty?.is_today),
+            });
+        }
+
+        if (extraItems.length === 0) {
+            return baseNavGroups;
+        }
+
         return baseNavGroups.map((group, idx) =>
             idx === 0
                 ? {
                       ...group,
-                      items: [
-                          ...group.items,
-                          {
-                              label: 'Panel Guru Piket',
-                              route: 'piket.dashboard',
-                              icon: 'lock',
-                              activePattern: 'piket.dashboard',
-                              liveDot: Boolean(auth?.piket_duty?.is_today),
-                          },
-                      ],
+                      items: [...group.items, ...extraItems],
                   }
                 : group
         );
-    }, [baseNavGroups, user.role, auth?.piket_duty?.has_schedule, auth?.piket_duty?.is_today]);
+    }, [
+        baseNavGroups,
+        user.role,
+        auth?.piket_duty?.has_schedule,
+        auth?.piket_duty?.is_today,
+        auth?.wali_kelas?.is_wali_kelas,
+    ]);
 
     const isRouteActive = (item) => {
         if (!item.route) return false;
