@@ -552,5 +552,145 @@ class AbsenSesiTest extends TestCase
 
         $this->assertDatabaseMissing('absen_siswa', ['sesi_id' => $this->sesi->id]);
     }
+
+    public function test_guru_cannot_edit_saved_absen_after_session_ended(): void
+    {
+        $tz = config('absensi.timezone', 'Asia/Jakarta');
+
+        // 07:15 — sedang jadwal (07:00-07:45), simpan awal berhasil
+        $this->actingAs($this->guru)->post(route('guru.absen-sesi.store', $this->sesi), [
+            'absen' => [
+                ['siswa_id' => $this->siswa1->id, 'status' => 'H', 'catatan' => ''],
+                ['siswa_id' => $this->siswa2->id, 'status' => 'H', 'catatan' => ''],
+            ],
+        ])->assertRedirect();
+
+        // 07:46 — jadwal selesai, show menjadi read-only dan edit ditolak
+        Carbon::setTestNow(Carbon::today($tz)->setTime(7, 46));
+
+        $this->actingAs($this->guru)
+            ->get(route('guru.absen-sesi.show', $this->sesi))
+            ->assertStatus(200)
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('sesi.sudah_diabsen', true)
+                ->where('sesi.bisa_absen', false)
+                ->where('sesi.status_waktu', 'selesai')
+            );
+
+        $this->actingAs($this->guru)->post(route('guru.absen-sesi.store', $this->sesi), [
+            'absen' => [
+                ['siswa_id' => $this->siswa1->id, 'status' => 'A', 'catatan' => 'Ubah setelah selesai'],
+            ],
+        ])->assertSessionHasErrors('sesi');
+
+        $this->assertDatabaseHas('absen_siswa', [
+            'sesi_id' => $this->sesi->id,
+            'siswa_id' => $this->siswa1->id,
+            'status' => 'H',
+        ]);
+    }
+
+    public function test_piket_shift_mode_locks_regular_classes_and_pins_titipan_with_pin_until_claimed(): void
+    {
+        $tz = config('absensi.timezone', 'Asia/Jakarta');
+        Carbon::setTestNow(Carbon::create(2026, 12, 8, 13, 0, 0, $tz)); // Selasa siang
+
+        $ta = TahunAjaran::where('aktif', true)->firstOrFail();
+        $todayStr = Carbon::now($tz)->toDateString();
+
+        $guruPiket = User::factory()->create(['role' => 'guru', 'aktif' => true, 'no_wa' => '628111111111']);
+        $guruLain2 = User::factory()->create(['role' => 'guru', 'aktif' => true, 'no_wa' => '628222222222']);
+
+        \App\Models\GuruPiket::create([
+            'tahun_ajaran_id' => $ta->id,
+            'hari' => 2,
+            'sesi' => 'siang',
+            'user_id' => $guruPiket->id,
+        ]);
+
+        $jamSiang = JamPelajaran::create([
+            'jam_ke' => 1,
+            'sesi' => 'siang',
+            'hari' => 2,
+            'mulai' => '12:35:00',
+            'selesai' => '14:05:00',
+            'kelompok_hari' => 'senin-kamis',
+        ]);
+
+        $kelasB = Kelas::create(['nama' => 'VIII-B', 'tingkat' => 8, 'tahun_ajaran_id' => $ta->id]);
+        $kelasC = Kelas::create(['nama' => 'VIII-C', 'tingkat' => 8, 'tahun_ajaran_id' => $ta->id]);
+        $mapel = Mapel::create(['kode' => 'IPA', 'nama' => 'IPA', 'kelompok_kurikulum' => 'A']);
+
+        $sesiTitipan = Sesi::create([
+            'tanggal' => $todayStr,
+            'kelas_id' => $kelasB->id,
+            'jam_pelajaran_id' => $jamSiang->id,
+            'mapel_id' => $mapel->id,
+            'guru_id' => $this->guruLain->id,
+            'status' => 'terjadwal',
+        ]);
+
+        $sesiTerkunciLain = Sesi::create([
+            'tanggal' => $todayStr,
+            'kelas_id' => $kelasC->id,
+            'jam_pelajaran_id' => $jamSiang->id,
+            'mapel_id' => $mapel->id,
+            'guru_id' => $guruLain2->id,
+            'status' => 'terjadwal',
+        ]);
+
+        $this->actingAs($this->guruLain)->post(route('sesi.generate-kode', $sesiTitipan->id));
+        $kodeRecord = \App\Models\KodePengganti::where('sesi_id', $sesiTitipan->id)->firstOrFail();
+
+        // Saat shift piket siang aktif: kelas titipan naik di piketMode.titipan_terkunci (tanpa membocorkan kode), kelas lain terkunci
+        $this->actingAs($guruPiket)
+            ->get(route('guru.absen-sesi.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('piketMode.active', true)
+                ->where('piketMode.shift', 'siang')
+                ->has('piketMode.titipan_terkunci', 1)
+                ->where('piketMode.titipan_terkunci.0.id', $sesiTitipan->id)
+                ->where('piketMode.titipan_terkunci.0.has_active_kode', true)
+                ->missing('piketMode.titipan_terkunci.0.active_kode')
+                ->where('piketMode.kelas_terkunci.0.bisa_absen', false)
+            );
+
+        // Sebelum input PIN, guru piket tidak bisa membuka absen kelas titipan maupun kelas lain
+        $this->actingAs($guruPiket)->get(route('guru.absen-sesi.show', $sesiTitipan))->assertForbidden();
+        $this->actingAs($guruPiket)->get(route('guru.absen-sesi.show', $sesiTerkunciLain))->assertForbidden();
+
+        // Input PIN membuka sesi titipan dan langsung mengarahkan ke form absen kelas
+        $this->actingAs($guruPiket)
+            ->post(route('piket.klaim-kode'), [
+                'kode' => $kodeRecord->kode,
+                'sesi_id' => $sesiTitipan->id,
+            ])
+            ->assertRedirect(route('guru.absen-sesi.show', $sesiTitipan->id));
+
+        // Setelah dibuka, sesi pindah ke sesiBerjalan (terbuka untuk diabsen) dan hilang dari titipan_terkunci
+        $this->actingAs($guruPiket)
+            ->get(route('guru.absen-sesi.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('piketMode.active', true)
+                ->has('piketMode.titipan_terkunci', 0)
+                ->has('sesiBerjalan', 1)
+                ->where('sesiBerjalan.0.id', $sesiTitipan->id)
+                ->where('sesiBerjalan.0.guru_pengganti_id', $guruPiket->id)
+                ->where('sesiBerjalan.0.bisa_absen', true)
+            );
+
+        // Di shift pagi (sebelum piket siang), piketMode.active bernilai false
+        Carbon::setTestNow(Carbon::create(2026, 12, 8, 8, 0, 0, $tz));
+        $this->actingAs($guruPiket)
+            ->get(route('guru.absen-sesi.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('piketMode.active', false)
+                ->where('piketMode.shift', 'pagi')
+                ->where('piketMode.has_piket_today', true)
+            );
+    }
 }
 

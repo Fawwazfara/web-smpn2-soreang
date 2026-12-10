@@ -41,10 +41,14 @@ export default function JadwalIndex({
 }) {
     const { auth } = usePage().props;
     const guruUser = auth?.user;
-    const [tabAktif, setTabAktif] = useState('hariIni');
+    const [tabAktif, setTabAktif] = useState('mingguan');
     const [showPrintModal, setShowPrintModal] = useState(false);
     const [printMode, setPrintMode] = useState('hariIni');
     const namaHariIni = NAMA_HARI[hariIniIso] ?? 'Hari Ini';
+    const orderedDays =
+        hariIniIso >= 1 && hariIniIso <= 5
+            ? [hariIniIso, ...[1, 2, 3, 4, 5].filter((d) => d !== hariIniIso)]
+            : [1, 2, 3, 4, 5];
 
     const handleOpenPrintModal = () => {
         setShowPrintModal(true);
@@ -296,28 +300,28 @@ export default function JadwalIndex({
                         </div>
 
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                            {[1, 2, 3, 4, 5].map((hari) => {
+                            {orderedDays.map((hari) => {
                                 const slots = jadwalMingguan[hari] ?? [];
                                 const isToday = hari === hariIniIso;
 
                                 return (
                                     <div
                                         key={hari}
-                                        className={`rounded-[24px] p-5 border flex flex-col justify-between transition-[border-color,box-shadow] duration-150 ease-out ${
+                                        className={`rounded-[24px] p-5 flex flex-col justify-between transition-[border-color,box-shadow] duration-150 ease-out ${
                                             isToday
-                                                ? 'bg-[#F5F8FF] border-[#006C4A] shadow-border-hover ring-2 ring-[#006C4A]/20'
-                                                : 'bg-[#E8EEFF] border-[#C5CEE3] shadow-border'
+                                                ? 'md:col-span-2 lg:col-span-3 bg-white border-2 border-[#143823] shadow-border-hover ring-2 ring-[#006C4A]/25'
+                                                : 'bg-[#E8EEFF] border border-[#C5CEE3] shadow-border'
                                         }`}
                                     >
                                         <div>
                                             <div className="flex items-center justify-between pb-3 mb-3 border-b border-[#C5CEE3]">
-                                                <div className="flex items-center gap-2">
+                                                <div className="flex items-center gap-2 flex-wrap">
                                                     <h3 className="font-extrabold text-base text-[#111C2D]">
                                                         {NAMA_HARI[hari]}
                                                     </h3>
                                                     {isToday && (
-                                                        <span className="px-2 py-0.5 rounded-full bg-[#143823] text-white text-[10px] font-bold">
-                                                            Hari Ini
+                                                        <span className="px-2.5 py-0.5 rounded-full bg-[#143823] text-[#82F5C1] text-[10.5px] font-extrabold uppercase tracking-wide">
+                                                            Hari Ini • Teratas
                                                         </span>
                                                     )}
                                                 </div>

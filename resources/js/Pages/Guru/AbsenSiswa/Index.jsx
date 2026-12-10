@@ -24,6 +24,7 @@ import {
     Save,
     Search,
     SearchX,
+    ShieldCheck,
     UserCheck,
     Users,
     X,
@@ -80,11 +81,11 @@ function getStatusBadge(sesi, mulai, selesai) {
             key: 'sudah_diabsen',
             label: 'Sudah Diabsen',
             subtext: sesi.bisa_absen === false
-                ? 'Jam selesai • Ketuk untuk lihat rekap'
-                : 'Ketuk untuk lihat rekap & edit absen',
+                ? 'Terkunci — Jam selesai • Ketuk lihat rekap'
+                : 'Masih dalam jam jadwal • Ketuk lihat/edit',
             cardClass: 'border-[#006C4A]/40 bg-[#F5F8FF] hover:bg-white',
             badgeClass: 'bg-[#82F5C1] text-[#002114]',
-            Icon: CheckCircle2,
+            Icon: sesi.bisa_absen === false ? Lock : CheckCircle2,
             iconClass: 'text-[#006C4A]',
             pulse: false,
         };
@@ -93,13 +94,13 @@ function getStatusBadge(sesi, mulai, selesai) {
     if (sesi.status_absen === 'terlewat' || sesi.status_waktu === 'selesai') {
         return {
             key: 'terlewat',
-            label: 'Jam Selesai',
+            label: 'Terkunci • Jam Selesai',
             subtext: mulai && selesai
                 ? `Jadwal ${mulai}–${selesai} WIB berakhir • Ketuk lihat siswa`
                 : 'Jam jadwal telah berakhir • Ketuk lihat siswa',
-            cardClass: 'border-[#C5CEE3] bg-[#E8EEFF] hover:bg-[#F5F8FF]',
+            cardClass: 'border-[#C5CEE3] bg-[#E8EEFF] hover:bg-[#F5F8FF] opacity-85',
             badgeClass: 'bg-[#CFD9F0] text-[#3F463F]',
-            Icon: Clock,
+            Icon: Lock,
             iconClass: 'text-[#3F463F]/60',
             pulse: false,
         };
@@ -108,9 +109,9 @@ function getStatusBadge(sesi, mulai, selesai) {
     if (sesi.status_absen === 'belum_jamnya' || sesi.bisa_absen === false) {
         return {
             key: 'belum_jamnya',
-            label: 'Belum Jamnya',
+            label: 'Terkunci • Belum Jamnya',
             subtext: mulai ? `Mulai ${mulai} WIB • Ketuk untuk lihat siswa` : 'Jadwal belum mulai • Ketuk untuk lihat siswa',
-            cardClass: 'border-[#C5CEE3] bg-[#E8EEFF] hover:bg-[#F5F8FF]',
+            cardClass: 'border-[#C5CEE3] bg-[#E8EEFF] hover:bg-[#F5F8FF] opacity-85',
             badgeClass: 'bg-[#CFD9F0] text-[#263147]',
             Icon: Lock,
             iconClass: 'text-[#263147]/70',
@@ -120,9 +121,9 @@ function getStatusBadge(sesi, mulai, selesai) {
 
     return {
         key: 'bisa_mulai',
-        label: 'Bisa Mulai Absen',
+        label: 'Terbuka • Bisa Absen',
         subtext: 'Sedang jam mengajar • Ketuk untuk absen',
-        cardClass: 'border-[#006C4A] bg-white hover:bg-[#F5F8FF] shadow-border-hover',
+        cardClass: 'border-2 border-[#006C4A] bg-white hover:bg-[#F5F8FF] shadow-border-hover',
         badgeClass: 'bg-[#006C4A] text-white',
         Icon: Clock,
         iconClass: 'text-[#006C4A]',
@@ -272,8 +273,131 @@ function TokenStatusBadges({ existing, attStatus }) {
     return <span className="text-[#3F463F]/50 text-xs">—</span>;
 }
 
+function PinLockedTitipanCard({ sesi, pinValue, onPinChange, onUnlock, unlocking, errorText }) {
+    const { waktu, jamLabel, kelas, mapel, ruang } = formatSessionMeta(sesi);
+
+    return (
+        <form
+            onSubmit={onUnlock}
+            className="rounded-[24px] border-2 border-[#143823] bg-white p-4 sm:p-5 shadow-border-hover flex flex-col justify-between gap-4"
+        >
+            <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-extrabold text-lg leading-tight text-[#111C2D]">
+                            Kelas {kelas}
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#143823] text-[#82F5C1] text-[11px] font-bold">
+                            <Lock className="w-3 h-3 shrink-0" />
+                            Titipan • Terkunci PIN
+                        </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                        <span className="px-2 py-0.5 rounded bg-[#006C4A] text-white text-[11px] font-bold">
+                            {mapel}
+                        </span>
+                        <span className="text-[#C5CEE3]">|</span>
+                        <span className="text-xs text-[#3F463F]">{ruang}</span>
+                    </div>
+                    {sesi.guru?.nama && (
+                        <p className="text-[11px] font-semibold text-[#3F463F] mt-1.5">
+                            Guru pengampu: <strong className="text-[#111C2D]">{sesi.guru.nama}</strong>
+                        </p>
+                    )}
+                    <div className="mt-2 flex items-center gap-2 flex-wrap text-xs font-bold tabular-nums text-[#111C2D]">
+                        <span>{waktu} WIB</span>
+                        {jamLabel && (
+                            <span className="px-2 py-0.5 rounded-md bg-[#E8EEFF] border border-[#C5CEE3] text-[#143823] text-[10.5px] font-bold">
+                                {jamLabel}
+                            </span>
+                        )}
+                    </div>
+                </div>
+                <KeyRound className="w-5 h-5 text-[#143823] shrink-0 mt-0.5" />
+            </div>
+
+            <div className="pt-3 border-t border-[#C5CEE3] space-y-2">
+                <div className="flex items-center gap-2">
+                    <input
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={6}
+                        value={pinValue}
+                        onChange={(e) => onPinChange(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                        placeholder="Masukkan 6 digit PIN..."
+                        className="flex-1 min-w-0 px-3 py-2 rounded-lg border border-[#C5CEE3] bg-[#F5F8FF] font-mono text-sm font-bold tracking-widest text-[#111C2D] placeholder:font-sans placeholder:tracking-normal placeholder:font-normal focus:outline-none focus:bg-white focus:border-[#006C4A] focus:ring-1 focus:ring-[#006C4A]"
+                    />
+                    <button
+                        type="submit"
+                        disabled={unlocking || pinValue.length !== 6}
+                        className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#002114] hover:bg-[#143823] text-white text-xs font-bold transition disabled:opacity-50 shrink-0"
+                    >
+                        <KeyRound className="w-3.5 h-3.5 text-[#82F5C1]" />
+                        <span>{unlocking ? 'Membuka...' : 'Buka Kelas'}</span>
+                    </button>
+                </div>
+                {errorText && (
+                    <p className="text-[11px] font-semibold text-[#C41E1E]">{errorText}</p>
+                )}
+            </div>
+        </form>
+    );
+}
+
+function LockedOverviewCard({ sesi }) {
+    const { waktu, jamLabel, kelas, mapel, ruang } = formatSessionMeta(sesi);
+
+    return (
+        <div className="text-left w-full p-4 sm:p-5 rounded-[24px] border border-[#C5CEE3] bg-[#E8EEFF]/80 opacity-85 flex flex-col justify-between cursor-not-allowed">
+            <div className="flex items-start justify-between gap-3 w-full">
+                <div className="flex flex-col min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-extrabold text-lg leading-tight text-[#111C2D]">
+                            Kelas {kelas}
+                        </span>
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#CFD9F0] text-[#263147] text-[11px] font-bold">
+                            <Lock className="w-3 h-3 shrink-0" />
+                            Terkunci
+                        </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                        <span className="px-2 py-0.5 rounded bg-[#263147] text-white text-[11px] font-bold">
+                            {mapel}
+                        </span>
+                        <span className="text-[#C5CEE3]">|</span>
+                        <span className="text-xs text-[#3F463F]">{ruang}</span>
+                    </div>
+                    {sesi.guru?.nama && (
+                        <p className="text-[11px] text-[#3F463F] mt-1.5">
+                            Pengampu: {sesi.guru.nama}
+                        </p>
+                    )}
+                </div>
+                <Lock className="w-5 h-5 shrink-0 mt-0.5 text-[#263147]/65" />
+            </div>
+
+            <div className="mt-4 pt-3 border-t border-[#C5CEE3] flex items-center justify-between gap-2 flex-wrap">
+                <span className="text-xs font-bold tabular-nums text-[#111C2D]">
+                    {waktu} WIB
+                </span>
+                {jamLabel && (
+                    <span className="px-2 py-0.5 rounded-md bg-white border border-[#C5CEE3] text-[#143823] text-[10.5px] font-bold">
+                        {jamLabel}
+                    </span>
+                )}
+            </div>
+        </div>
+    );
+}
+
 /* ─────────────────── main page ─────────────────── */
-export default function Index({ sesi, sesiBerjalan = [], siswas = [], absenMap = {} }) {
+export default function Index({
+    sesi,
+    sesiBerjalan = [],
+    piketMode = { active: false, shift: 'pagi', shift_label: 'Pagi', has_piket_today: false, titipan_terkunci: [], kelas_terkunci: [] },
+    siswas = [],
+    absenMap = {},
+}) {
     const { errors } = usePage().props;
 
     const canAttend = sesi ? sesi.bisa_absen !== false : false;
@@ -286,6 +410,9 @@ export default function Index({ sesi, sesiBerjalan = [], siswas = [], absenMap =
     const [search, setSearch] = useState('');
     const [filterStatus, setFilterStatus] = useState('all');
     const [saving, setSaving] = useState(false);
+    const [pinInputs, setPinInputs] = useState({});
+    const [unlockingTarget, setUnlockingTarget] = useState(null);
+    const [pinErrorTarget, setPinErrorTarget] = useState(null);
 
     useEffect(() => {
         setAttendance(buildInitialAttendance(siswas, absenMap));
@@ -362,6 +489,50 @@ export default function Index({ sesi, sesiBerjalan = [], siswas = [], absenMap =
         router.get(route('guru.absen-sesi.show', s.id));
     };
 
+    const handleUnlockTitipan = (e, titipan) => {
+        e.preventDefault();
+        const targetSesiId = titipan.kode_sesi_id ?? titipan.id;
+        const kode = pinInputs[titipan.id] ?? '';
+        if (kode.length !== 6) return;
+
+        setUnlockingTarget(titipan.id);
+        setPinErrorTarget(null);
+        router.post(
+            route('piket.klaim-kode'),
+            { kode, sesi_id: targetSesiId },
+            {
+                preserveScroll: true,
+                onError: () => {
+                    setPinErrorTarget(titipan.id);
+                },
+                onFinish: () => {
+                    setUnlockingTarget(null);
+                },
+            }
+        );
+    };
+
+    const orderedTeachingSessions = useMemo(() => {
+        if (piketMode?.active) {
+            return sesiBerjalan;
+        }
+
+        const priority = (item) => {
+            if (item.bisa_absen !== false && !item.sudah_diabsen) return 0;
+            if (item.bisa_absen !== false && item.sudah_diabsen) return 1;
+            if (item.sudah_diabsen) return 2;
+            if (item.status_absen === 'belum_jamnya') return 3;
+            return 4;
+        };
+
+        return [...sesiBerjalan].sort((a, b) => priority(a) - priority(b));
+    }, [sesiBerjalan, piketMode?.active]);
+
+    const unlockedPiketSessions = useMemo(() => {
+        if (!piketMode?.active) return [];
+        return sesiBerjalan.filter((s) => Boolean(s.guru_pengganti_id));
+    }, [sesiBerjalan, piketMode?.active]);
+
     const listSummary = useMemo(() => {
         return sesiBerjalan.reduce(
             (acc, item) => {
@@ -420,7 +591,102 @@ export default function Index({ sesi, sesiBerjalan = [], siswas = [], absenMap =
                 {/* ══════════════ VIEW 1: DAFTAR KELAS SAAT BELUM KLIK KELAS ══════════════ */}
                 {!sesi && (
                     <>
-                        {sesiBerjalan.length === 0 ? (
+                        {piketMode?.active ? (
+                            <div className="space-y-5">
+                                <div className="rounded-[24px] border-2 border-[#143823] bg-[#143823] p-5 text-white shadow-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                                    <div className="flex items-start gap-3.5">
+                                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#006C4A] text-[#82F5C1]">
+                                            <ShieldCheck className="w-5 h-5" />
+                                        </div>
+                                        <div>
+                                            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#82F5C1] px-2.5 py-0.5 text-[10px] font-extrabold uppercase text-[#002114]">
+                                                Mode Tugas Piket ({piketMode.shift_label})
+                                            </span>
+                                            <h2 className="mt-1.5 text-base sm:text-lg font-extrabold text-white">
+                                                Seluruh Kelas Terkunci Saat Jadwal Piket
+                                            </h2>
+                                            <p className="text-xs text-[#E8EEFF]/80 mt-0.5 leading-relaxed">
+                                                Jadwal mengajar pribadi tidak dimunculkan ke atas. Masukkan PIN 6 digit dari guru yang menitipkan kelas untuk membuka absensi.
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <div className="shrink-0 rounded-xl border border-white/15 bg-[#002114]/70 px-3.5 py-2 text-center">
+                                        <div className="font-mono text-lg font-extrabold text-[#82F5C1] tabular-nums">
+                                            {(piketMode.titipan_terkunci?.length ?? 0) + unlockedPiketSessions.length}
+                                        </div>
+                                        <div className="text-[10px] font-bold uppercase text-[#E8EEFF]/80">
+                                            Kelas Titipan
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {(piketMode.titipan_terkunci?.length > 0 || unlockedPiketSessions.length > 0) && (
+                                    <div className="bg-[#E8EEFF] rounded-[24px] p-4 sm:p-6 shadow-border border border-[#C5CEE3] space-y-4">
+                                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                                            <div className="flex items-center gap-2">
+                                                <KeyRound className="w-5 h-5 text-[#143823] shrink-0" />
+                                                <h2 className="font-bold text-base text-[#111C2D]">
+                                                    Kelas Titipan (Di Atas • Butuh PIN 6 Digit)
+                                                </h2>
+                                            </div>
+                                            <span className="rounded-full bg-[#143823] px-3 py-1 text-[11px] font-bold text-[#82F5C1]">
+                                                {piketMode.titipan_terkunci?.length ?? 0} Terkunci PIN • {unlockedPiketSessions.length} Terbuka
+                                            </span>
+                                        </div>
+
+                                        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                                            {unlockedPiketSessions.map((s) => (
+                                                <SessionCard
+                                                    key={`open-${s.id}`}
+                                                    sesi={s}
+                                                    onClick={() => navigateToSesi(s)}
+                                                />
+                                            ))}
+
+                                            {(piketMode.titipan_terkunci ?? []).map((titipan) => (
+                                                <PinLockedTitipanCard
+                                                    key={`pin-${titipan.id}`}
+                                                    sesi={titipan}
+                                                    pinValue={pinInputs[titipan.id] ?? ''}
+                                                    onPinChange={(val) =>
+                                                        setPinInputs((prev) => ({ ...prev, [titipan.id]: val }))
+                                                    }
+                                                    onUnlock={(e) => handleUnlockTitipan(e, titipan)}
+                                                    unlocking={unlockingTarget === titipan.id}
+                                                    errorText={pinErrorTarget === titipan.id ? errors?.kode : null}
+                                                />
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+
+                                <div className="bg-[#E8EEFF] rounded-[24px] p-4 sm:p-6 shadow-border border border-[#C5CEE3] space-y-4">
+                                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                                        <div className="flex items-center gap-2">
+                                            <Lock className="w-5 h-5 text-[#263147] shrink-0" />
+                                            <h2 className="font-bold text-base text-[#111C2D]">
+                                                Semua Kelas Lainnya (Terkunci)
+                                            </h2>
+                                        </div>
+                                        <span className="rounded-full bg-[#CFD9F0] px-3 py-1 text-[11px] font-bold text-[#263147]">
+                                            {piketMode.kelas_terkunci?.length ?? 0} Kelas Terkunci
+                                        </span>
+                                    </div>
+
+                                    {(piketMode.kelas_terkunci?.length ?? 0) === 0 ? (
+                                        <p className="text-xs text-[#3F463F]">
+                                            Tidak ada kelas terkunci lainnya untuk hari ini.
+                                        </p>
+                                    ) : (
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3.5">
+                                            {(piketMode.kelas_terkunci ?? []).map((k) => (
+                                                <LockedOverviewCard key={`locked-${k.id}`} sesi={k} />
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        ) : orderedTeachingSessions.length === 0 ? (
                             <div className="bg-[#E8EEFF] rounded-[24px] p-8 shadow-border border border-[#C5CEE3] text-center">
                                 <CalendarX2 className="w-12 h-12 text-[#3F463F]/40 mb-3 mx-auto" />
                                 <p className="text-[#111C2D] font-bold">Tidak ada jadwal mengajar hari ini.</p>
@@ -432,7 +698,7 @@ export default function Index({ sesi, sesiBerjalan = [], siswas = [], absenMap =
                                     <div className="flex items-center gap-2">
                                         <CalendarDays className="w-5 h-5 text-[#006C4A] shrink-0" />
                                         <h2 className="font-bold text-base text-[#111C2D]">
-                                            Daftar Kelas Mengajar Hari Ini ({sesiBerjalan.length})
+                                            Daftar Kelas Mengajar Hari Ini ({orderedTeachingSessions.length})
                                         </h2>
                                     </div>
                                     <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold">
@@ -443,18 +709,13 @@ export default function Index({ sesi, sesiBerjalan = [], siswas = [], absenMap =
                                             Sudah Diabsen: {listSummary.sudah}
                                         </span>
                                         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#CFD9F0] text-[#263147]">
-                                            Belum Jamnya: {listSummary.belumJam}
+                                            Terkunci: {listSummary.belumJam + listSummary.selesai}
                                         </span>
-                                        {listSummary.selesai > 0 && (
-                                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-[#C5CEE3] text-[#3F463F]">
-                                                Jam Selesai: {listSummary.selesai}
-                                            </span>
-                                        )}
                                     </div>
                                 </div>
 
                                 <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3.5">
-                                    {sesiBerjalan.map((s) => (
+                                    {orderedTeachingSessions.map((s) => (
                                         <SessionCard
                                             key={s.id}
                                             sesi={s}

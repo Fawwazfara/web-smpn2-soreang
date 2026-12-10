@@ -6,7 +6,11 @@ use App\Events\AbsenSiswaRecorded;
 use App\Http\Controllers\Admin\JadwalController;
 use App\Http\Controllers\Controller;
 use App\Models\AbsenSiswa;
+use App\Models\GuruPiket;
+use App\Models\JamPelajaran;
 use App\Models\Sesi;
+use App\Models\TahunAjaran;
+use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -20,7 +24,9 @@ class AbsenSesiController extends Controller
         JadwalController::ensureTodaySessionsGenerated();
 
         $user = $request->user();
-        $today = Carbon::now(config('absensi.timezone', 'Asia/Jakarta'))->toDateString();
+        $tz = config('absensi.timezone', 'Asia/Jakarta');
+        $now = Carbon::now($tz);
+        $today = $now->toDateString();
 
         $sesiList = Sesi::with(['kelas', 'mapel', 'jamPelajaran', 'guru', 'guruPengganti'])
             ->whereDate('tanggal', $today)
@@ -34,9 +40,12 @@ class AbsenSesiController extends Controller
             static::mergeContiguousSessions($sesiList)
         );
 
+        $piketMode = $this->buildPiketContext($user, $now, $today);
+
         return Inertia::render('Guru/AbsenSiswa/Index', [
             'sesi' => null,
             'sesiBerjalan' => $sesiBerjalan->values(),
+            'piketMode' => $piketMode,
             'siswas' => [],
             'absenMap' => [],
             'auth' => ['user' => $user],
@@ -131,10 +140,126 @@ class AbsenSesiController extends Controller
         return Inertia::render('Guru/AbsenSiswa/Index', [
             'sesi' => $sesiPayload,
             'sesiBerjalan' => $sesiBerjalan->values(),
+            'piketMode' => $this->buildPiketContext(
+                $user,
+                Carbon::now(config('absensi.timezone', 'Asia/Jakarta')),
+                $today
+            ),
             'siswas' => $siswas,
             'absenMap' => $absenMap,
             'auth' => ['user' => $user],
         ]);
+    }
+
+    public static function resolveCurrentShift(Carbon $now): string
+    {
+        $hariIso = (int) $now->dayOfWeekIso;
+        $siangStart = JamPelajaran::query()
+            ->where('sesi', 'siang')
+            ->where(fn ($q) => $q->where('hari', $hariIso)->orWhereNull('hari'))
+            ->min('mulai');
+
+        if (! $siangStart) {
+            $siangStart = JamPelajaran::query()->where('sesi', 'siang')->min('mulai');
+        }
+
+        $cutoff = $siangStart ? min((string) $siangStart, '12:00:00') : '12:00:00';
+
+        return $now->format('H:i:s') >= $cutoff ? 'siang' : 'pagi';
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function buildPiketContext(User $user, Carbon $now, string $today): array
+    {
+        $shift = static::resolveCurrentShift($now);
+        $shiftLabel = $shift === 'siang' ? 'Siang' : 'Pagi';
+
+        if ($user->role !== 'guru') {
+            return [
+                'active' => false,
+                'shift' => $shift,
+                'shift_label' => $shiftLabel,
+                'has_piket_today' => false,
+                'titipan_terkunci' => [],
+                'kelas_terkunci' => [],
+            ];
+        }
+
+        $taAktifId = TahunAjaran::query()->where('aktif', true)->value('id');
+        $piketRowsToday = GuruPiket::query()
+            ->where('user_id', $user->id)
+            ->where('hari', (int) $now->dayOfWeekIso)
+            ->when($taAktifId, fn ($q) => $q->where('tahun_ajaran_id', $taAktifId))
+            ->get(['id', 'sesi']);
+
+        $isShiftActive = $piketRowsToday->contains(
+            fn (GuruPiket $gp) => ($gp->sesi ?? 'pagi') === $shift
+        );
+
+        if (! $isShiftActive) {
+            return [
+                'active' => false,
+                'shift' => $shift,
+                'shift_label' => $shiftLabel,
+                'has_piket_today' => $piketRowsToday->isNotEmpty(),
+                'titipan_terkunci' => [],
+                'kelas_terkunci' => [],
+            ];
+        }
+
+        $semuaSesiHariIni = Sesi::with([
+            'kelas',
+            'mapel',
+            'jamPelajaran',
+            'guru:id,nama,username',
+            'guruPengganti:id,nama,username',
+            'kodePengganti' => fn ($q) => $q->where('status', 'aktif')
+                ->where('berlaku_sampai', '>', $now)
+                ->latest(),
+        ])
+            ->whereDate('tanggal', $today)
+            ->get();
+
+        $allBlocks = static::enrichSessionBlocks(
+            static::mergeContiguousSessions($semuaSesiHariIni)
+        );
+
+        $titipanTerkunci = [];
+        $kelasTerkunci = [];
+
+        foreach ($allBlocks as $block) {
+            $kodeInfo = $block['active_kode'] ?? null;
+            unset($block['active_kode']);
+
+            $isClaimedByMe = (int) ($block['guru_pengganti_id'] ?? 0) === (int) $user->id;
+            if ($isClaimedByMe) {
+                continue;
+            }
+
+            $isOtherTeacher = (int) ($block['guru_id'] ?? 0) !== (int) $user->id;
+            $hasOpenKode = empty($block['guru_pengganti_id']) && $kodeInfo !== null;
+
+            if ($isOtherTeacher && $hasOpenKode) {
+                $block['has_active_kode'] = true;
+                $block['kode_sesi_id'] = $kodeInfo['sesi_id'] ?? $block['id'];
+                $block['kode_berlaku_sampai'] = $kodeInfo['berlaku_sampai'] ?? null;
+                $titipanTerkunci[] = $block;
+            } else {
+                $block['bisa_absen'] = false;
+                $kelasTerkunci[] = $block;
+            }
+        }
+
+        return [
+            'active' => true,
+            'shift' => $shift,
+            'shift_label' => $shiftLabel,
+            'has_piket_today' => true,
+            'titipan_terkunci' => array_values($titipanTerkunci),
+            'kelas_terkunci' => array_values($kelasTerkunci),
+        ];
     }
 
     /**
@@ -167,6 +292,7 @@ class AbsenSesiController extends Controller
                 $firstKode = $s->kodePengganti->first();
                 if ($firstKode) {
                     $activeKode = [
+                        'sesi_id' => (int) $s->id,
                         'kode' => $firstKode->kode,
                         'berlaku_sampai' => $firstKode->berlaku_sampai->toIso8601String(),
                     ];
