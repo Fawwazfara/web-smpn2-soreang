@@ -13,7 +13,8 @@ export default function Index({
     stats,
     filters = {},
 }) {
-    const { flash = {} } = usePage().props;
+    const { flash = {}, errors: pageErrors = {} } = usePage().props;
+    const fotoInputRef = useRef(null);
 
     // Normalisasi data dari props (mendukung naming siswas/siswa & kelases/kelasList)
     const studentData = siswas || siswa || { data: [], total: 0, from: 0, to: 0, links: [] };
@@ -54,7 +55,7 @@ export default function Index({
     };
 
     // Inertia Form Hook
-    const { data, setData, post, patch, processing, errors, reset, clearErrors } = useForm({
+    const { data, setData, post, patch, processing, errors: formErrors, reset, clearErrors } = useForm({
         id: null,
         nis: '',
         nama: '',
@@ -65,7 +66,9 @@ export default function Index({
         hapus_foto: false,
         aktif: true,
     });
+    const errors = { ...pageErrors, ...formErrors };
     const [fotoPreview, setFotoPreview] = useState(null);
+    const [brokenFotoIds, setBrokenFotoIds] = useState({});
 
     // Filter Handler ke Inertia Router
     const handleFilterChange = (newSearch, newKelas) => {
@@ -111,6 +114,7 @@ export default function Index({
         reset();
         clearErrors();
         setFotoPreview(null);
+        if (fotoInputRef.current) fotoInputRef.current.value = '';
         setIsEditing(false);
         setIsFormModalOpen(true);
     };
@@ -119,6 +123,7 @@ export default function Index({
     const openEditModal = (siswaItem) => {
         clearErrors();
         setIsEditing(true);
+        if (fotoInputRef.current) fotoInputRef.current.value = '';
 
         let cleanPhone = siswaItem.no_hp_ortu || '';
         if (cleanPhone.startsWith('+62')) cleanPhone = cleanPhone.substring(3);
@@ -558,7 +563,26 @@ export default function Index({
                                                     <tr key={item.id} className="hover:bg-[#f8fafc]/80 transition-colors group">
                                                         <td className="py-4 px-6 text-[16px] font-semibold text-[#0F172A]">{item.nis}</td>
                                                         <td className="py-4 px-6">
-                                                            <div className="text-[16px] font-semibold text-[#0F172A]">{item.nama}</div>
+                                                            <div className="flex items-center gap-3">
+                                                                {item.foto && !brokenFotoIds[item.id] ? (
+                                                                    <img
+                                                                        src={item.foto}
+                                                                        alt={item.nama}
+                                                                        onError={() => setBrokenFotoIds((prev) => ({ ...prev, [item.id]: true }))}
+                                                                        className="w-9 h-9 rounded-xl object-cover border border-[#C5CEE3] shrink-0 bg-white"
+                                                                    />
+                                                                ) : (
+                                                                    <div className="w-9 h-9 rounded-xl bg-[#143823] text-[#82F5C1] text-xs font-bold flex items-center justify-center shrink-0 uppercase">
+                                                                        {(item.nama || 'S')
+                                                                            .split(' ')
+                                                                            .filter(Boolean)
+                                                                            .slice(0, 2)
+                                                                            .map((part) => part[0])
+                                                                            .join('')}
+                                                                    </div>
+                                                                )}
+                                                                <div className="text-[16px] font-semibold text-[#0F172A]">{item.nama}</div>
+                                                            </div>
                                                         </td>
                                                         <td className="py-4 px-6 text-center">
                                                             {gender === 'P' ? (
@@ -1041,6 +1065,7 @@ export default function Index({
                                     )}
                                     <div className="flex-1 flex flex-col gap-1.5 min-w-0">
                                         <input
+                                            ref={fotoInputRef}
                                             type="file"
                                             accept=".jpg,.jpeg,.png,.webp"
                                             onChange={(e) => {
@@ -1060,6 +1085,7 @@ export default function Index({
                                                     setData('foto', null);
                                                     setData('hapus_foto', true);
                                                     setFotoPreview(null);
+                                                    if (fotoInputRef.current) fotoInputRef.current.value = '';
                                                 }}
                                                 className="self-start text-[11px] font-semibold text-[#C41E1E] hover:underline cursor-pointer"
                                             >

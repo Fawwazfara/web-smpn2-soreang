@@ -348,6 +348,8 @@ class SiswaManagementTest extends TestCase
         $this->assertStringStartsWith('/uploads/siswa/', $siswa->foto);
         $this->assertFileExists(public_path(ltrim($siswa->foto, '/')));
 
+        $this->actingAs($admin)->get($siswa->foto)->assertStatus(200);
+
         $oldPath = public_path(ltrim($siswa->foto, '/'));
 
         $this->actingAs($admin)->patch("/admin/siswa/{$siswa->id}", [

@@ -99,7 +99,9 @@ class AbsenSesiController extends Controller
             $sesiPayload['sudah_diabsen'] = AbsenSiswa::where('sesi_id', $sesi->id)->exists();
             $sesiPayload['status_absen'] = $sesiPayload['sudah_diabsen']
                 ? 'sudah_diabsen'
-                : ($timing['bisa_absen'] ? 'bisa_mulai' : 'belum_jamnya');
+                : ($timing['bisa_absen']
+                    ? 'bisa_mulai'
+                    : ($timing['status_waktu'] === 'selesai' ? 'terlewat' : 'belum_jamnya'));
         }
 
         $siswas = $sesi->kelas
@@ -269,7 +271,9 @@ class AbsenSesiController extends Controller
 
             $statusAbsen = $sudahDiabsen
                 ? 'sudah_diabsen'
-                : ($timing['bisa_absen'] ? 'bisa_mulai' : 'belum_jamnya');
+                : ($timing['bisa_absen']
+                    ? 'bisa_mulai'
+                    : ($timing['status_waktu'] === 'selesai' ? 'terlewat' : 'belum_jamnya'));
 
             $block['sudah_diabsen'] = $sudahDiabsen;
             $block['status_waktu'] = $timing['status_waktu'];
@@ -314,7 +318,7 @@ class AbsenSesiController extends Controller
             return ['status_waktu' => 'sedang_berlangsung', 'bisa_absen' => true];
         }
 
-        return ['status_waktu' => 'selesai', 'bisa_absen' => true];
+        return ['status_waktu' => 'selesai', 'bisa_absen' => false];
     }
 
     public function store(Request $request, Sesi $sesi)
@@ -323,14 +327,31 @@ class AbsenSesiController extends Controller
         $this->authorize($user, $sesi);
 
         $sesi->loadMissing('jamPelajaran');
+        $tanggalStr = $sesi->tanggal?->toDateString()
+            ?? Carbon::now(config('absensi.timezone', 'Asia/Jakarta'))->toDateString();
+
+        $sameDaySessions = Sesi::with('jamPelajaran')
+            ->whereDate('tanggal', $tanggalStr)
+            ->where('kelas_id', $sesi->kelas_id)
+            ->where('mapel_id', $sesi->mapel_id)
+            ->where('guru_id', $sesi->guru_id)
+            ->get();
+
+        $activeBlock = static::mergeContiguousSessions($sameDaySessions)
+            ->first(fn (array $block) => in_array((int) $sesi->id, $block['sesi_ids'] ?? [], true));
+
         $timing = static::resolveBlockTiming(
-            $sesi->tanggal?->toDateString(),
-            $sesi->jamPelajaran?->toArray()
+            $tanggalStr,
+            $activeBlock['jam_pelajaran'] ?? $sesi->jamPelajaran?->toArray()
         );
 
         if (!$timing['bisa_absen']) {
+            $msg = $timing['status_waktu'] === 'belum_mulai'
+                ? 'Presensi belum dapat disimpan karena jadwal kelas ini belum dimulai.'
+                : 'Presensi tidak dapat disimpan karena jam jadwal kelas ini telah berakhir.';
+
             return back()->withErrors([
-                'sesi' => 'Presensi belum dapat disimpan karena jadwal kelas ini belum dimulai.',
+                'sesi' => $msg,
             ]);
         }
 

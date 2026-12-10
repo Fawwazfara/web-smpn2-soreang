@@ -33,7 +33,7 @@ class AbsenSesiTest extends TestCase
     {
         parent::setUp();
 
-        Carbon::setTestNow(Carbon::today(config('absensi.timezone', 'Asia/Jakarta'))->setTime(8, 0));
+        Carbon::setTestNow(Carbon::today(config('absensi.timezone', 'Asia/Jakarta'))->setTime(7, 15));
 
         $ta = TahunAjaran::create([
             'nama'           => '2026/2027',
@@ -385,8 +385,8 @@ class AbsenSesiTest extends TestCase
 
         $jamOngoing = JamPelajaran::create([
             'jam_ke' => 2,
-            'mulai' => '07:45:00',
-            'selesai' => '08:30:00',
+            'mulai' => '07:05:00',
+            'selesai' => '07:45:00',
             'kelompok_hari' => 'senin-kamis',
         ]);
         $jamFuture = JamPelajaran::create([
@@ -518,6 +518,39 @@ class AbsenSesiTest extends TestCase
             'id' => $this->sesi->id,
             'alasan' => 'Catatan revisi',
         ]);
+    }
+
+    public function test_guru_cannot_store_absen_after_session_ended_e_g_at_night(): void
+    {
+        $tz = config('absensi.timezone', 'Asia/Jakarta');
+        Carbon::setTestNow(Carbon::today($tz)->setTime(21, 0));
+
+        $this->actingAs($this->guru)
+            ->get(route('guru.absen-sesi.index'))
+            ->assertStatus(200)
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('sesiBerjalan.0.status_waktu', 'selesai')
+                ->where('sesiBerjalan.0.bisa_absen', false)
+                ->where('sesiBerjalan.0.status_absen', 'terlewat')
+            );
+
+        $this->actingAs($this->guru)
+            ->get(route('guru.absen-sesi.show', $this->sesi))
+            ->assertStatus(200)
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('sesi.status_waktu', 'selesai')
+                ->where('sesi.bisa_absen', false)
+            );
+
+        $this->actingAs($this->guru)
+            ->post(route('guru.absen-sesi.store', $this->sesi), [
+                'absen' => [
+                    ['siswa_id' => $this->siswa1->id, 'status' => 'H', 'catatan' => ''],
+                ],
+            ])
+            ->assertSessionHasErrors('sesi');
+
+        $this->assertDatabaseMissing('absen_siswa', ['sesi_id' => $this->sesi->id]);
     }
 }
 

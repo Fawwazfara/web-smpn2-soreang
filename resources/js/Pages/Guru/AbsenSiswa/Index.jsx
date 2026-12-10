@@ -19,7 +19,6 @@ import {
     HeartPulse,
     KeyRound,
     Lock,
-    MessageSquareText,
     Pencil,
     RefreshCw,
     Save,
@@ -75,16 +74,33 @@ function formatSessionMeta(sesi) {
     return { mulai, selesai, waktu, jamLabel, kelas, mapel, ruang };
 }
 
-function getStatusBadge(sesi, mulai) {
+function getStatusBadge(sesi, mulai, selesai) {
     if (sesi.status_absen === 'sudah_diabsen' || sesi.sudah_diabsen) {
         return {
             key: 'sudah_diabsen',
             label: 'Sudah Diabsen',
-            subtext: 'Ketuk untuk lihat rekap & edit absen',
+            subtext: sesi.bisa_absen === false
+                ? 'Jam selesai • Ketuk untuk lihat rekap'
+                : 'Ketuk untuk lihat rekap & edit absen',
             cardClass: 'border-[#006C4A]/40 bg-[#F5F8FF] hover:bg-white',
             badgeClass: 'bg-[#82F5C1] text-[#002114]',
             Icon: CheckCircle2,
             iconClass: 'text-[#006C4A]',
+            pulse: false,
+        };
+    }
+
+    if (sesi.status_absen === 'terlewat' || sesi.status_waktu === 'selesai') {
+        return {
+            key: 'terlewat',
+            label: 'Jam Selesai',
+            subtext: mulai && selesai
+                ? `Jadwal ${mulai}–${selesai} WIB berakhir • Ketuk lihat siswa`
+                : 'Jam jadwal telah berakhir • Ketuk lihat siswa',
+            cardClass: 'border-[#C5CEE3] bg-[#E8EEFF] hover:bg-[#F5F8FF]',
+            badgeClass: 'bg-[#CFD9F0] text-[#3F463F]',
+            Icon: Clock,
+            iconClass: 'text-[#3F463F]/60',
             pulse: false,
         };
     }
@@ -102,16 +118,15 @@ function getStatusBadge(sesi, mulai) {
         };
     }
 
-    const isOngoing = sesi.status_waktu === 'sedang_berlangsung';
     return {
         key: 'bisa_mulai',
-        label: isOngoing ? 'Bisa Mulai Absen' : 'Siap Diabsen',
-        subtext: isOngoing ? 'Sedang jam mengajar • Ketuk untuk absen' : 'Jam selesai (belum diabsen) • Ketuk untuk absen',
+        label: 'Bisa Mulai Absen',
+        subtext: 'Sedang jam mengajar • Ketuk untuk absen',
         cardClass: 'border-[#006C4A] bg-white hover:bg-[#F5F8FF] shadow-border-hover',
         badgeClass: 'bg-[#006C4A] text-white',
         Icon: Clock,
         iconClass: 'text-[#006C4A]',
-        pulse: isOngoing,
+        pulse: true,
     };
 }
 
@@ -129,8 +144,8 @@ function buildInitialAttendance(siswas, absenMap) {
 
 /* ─────────────────── sub-components ─────────────────── */
 function SessionCard({ sesi, onClick }) {
-    const { mulai, waktu, jamLabel, kelas, mapel, ruang } = formatSessionMeta(sesi);
-    const meta = getStatusBadge(sesi, mulai);
+    const { mulai, selesai, waktu, jamLabel, kelas, mapel, ruang } = formatSessionMeta(sesi);
+    const meta = getStatusBadge(sesi, mulai, selesai);
     const StatusIcon = meta.Icon;
 
     return (
@@ -271,7 +286,6 @@ export default function Index({ sesi, sesiBerjalan = [], siswas = [], absenMap =
     const [search, setSearch] = useState('');
     const [filterStatus, setFilterStatus] = useState('all');
     const [saving, setSaving] = useState(false);
-    const [expandedNotes, setExpandedNotes] = useState({});
 
     useEffect(() => {
         setAttendance(buildInitialAttendance(siswas, absenMap));
@@ -279,12 +293,7 @@ export default function Index({ sesi, sesiBerjalan = [], siswas = [], absenMap =
         setIsEditing(Boolean(sesi && sesi.bisa_absen !== false && !sesi.sudah_diabsen));
         setSearch('');
         setFilterStatus('all');
-        setExpandedNotes({});
     }, [sesi?.id, sesi?.sudah_diabsen, sesi?.bisa_absen, sesi?.alasan, siswas, absenMap]);
-
-    const toggleNoteInput = useCallback((siswaId) => {
-        setExpandedNotes((prev) => ({ ...prev, [siswaId]: !prev[siswaId] }));
-    }, []);
 
     const handleStatusChange = useCallback((siswaId, status) => {
         setAttendance((prev) => ({
@@ -357,16 +366,17 @@ export default function Index({ sesi, sesiBerjalan = [], siswas = [], absenMap =
         return sesiBerjalan.reduce(
             (acc, item) => {
                 if (item.status_absen === 'sudah_diabsen' || item.sudah_diabsen) acc.sudah++;
+                else if (item.status_absen === 'terlewat' || item.status_waktu === 'selesai') acc.selesai++;
                 else if (item.status_absen === 'belum_jamnya' || item.bisa_absen === false) acc.belumJam++;
                 else acc.siap++;
                 return acc;
             },
-            { siap: 0, sudah: 0, belumJam: 0 }
+            { siap: 0, sudah: 0, belumJam: 0, selesai: 0 }
         );
     }, [sesiBerjalan]);
 
     const sesiMeta = sesi ? formatSessionMeta(sesi) : null;
-    const sesiBadge = sesi ? getStatusBadge(sesi, sesiMeta?.mulai) : null;
+    const sesiBadge = sesi ? getStatusBadge(sesi, sesiMeta?.mulai, sesiMeta?.selesai) : null;
     const canModifyForm = Boolean(sesi && canAttend && isEditing);
 
     /* ── Render ── */
@@ -435,6 +445,11 @@ export default function Index({ sesi, sesiBerjalan = [], siswas = [], absenMap =
                                         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#CFD9F0] text-[#263147]">
                                             Belum Jamnya: {listSummary.belumJam}
                                         </span>
+                                        {listSummary.selesai > 0 && (
+                                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-[#C5CEE3] text-[#3F463F]">
+                                                Jam Selesai: {listSummary.selesai}
+                                            </span>
+                                        )}
                                     </div>
                                 </div>
 
@@ -502,7 +517,9 @@ export default function Index({ sesi, sesiBerjalan = [], siswas = [], absenMap =
                                                 {sesi.guru_pengganti
                                                     ? `Diwakilkan oleh ${sesi.guru_pengganti.nama}`
                                                     : !canAttend
-                                                      ? `Jadwal belum dimulai (mulai pukul ${sesiMeta.mulai || '—'} WIB)`
+                                                      ? sesi.status_waktu === 'selesai'
+                                                          ? `Jam jadwal telah berakhir (${sesiMeta.waktu} WIB)`
+                                                          : `Jadwal belum dimulai (mulai pukul ${sesiMeta.mulai || '—'} WIB)`
                                                       : isAlreadyRecorded && !isEditing
                                                         ? 'Presensi telah disimpan — mode lihat rekap'
                                                         : isAlreadyRecorded && isEditing
@@ -564,11 +581,23 @@ export default function Index({ sesi, sesiBerjalan = [], siswas = [], absenMap =
                         {/* Banner Informasi Mode */}
                         {!canAttend && (
                             <div className="rounded-2xl border border-[#C5CEE3] bg-[#E8EEFF] px-4 py-3.5 flex items-start gap-3">
-                                <Lock className="w-5 h-5 text-[#263147] shrink-0 mt-0.5" />
+                                {sesi.status_waktu === 'selesai' ? (
+                                    <Clock className="w-5 h-5 text-[#3F463F] shrink-0 mt-0.5" />
+                                ) : (
+                                    <Lock className="w-5 h-5 text-[#263147] shrink-0 mt-0.5" />
+                                )}
                                 <div className="text-xs sm:text-sm text-[#111C2D]">
-                                    <p className="font-bold">Jadwal kelas belum dimulai (mulai pukul {sesiMeta.mulai || '—'} WIB).</p>
+                                    <p className="font-bold">
+                                        {sesi.status_waktu === 'selesai'
+                                            ? `Jam pelajaran kelas ini telah berakhir (${sesiMeta.waktu} WIB).`
+                                            : `Jadwal kelas belum dimulai (mulai pukul ${sesiMeta.mulai || '—'} WIB).`}
+                                    </p>
                                     <p className="text-[#3F463F] mt-0.5">
-                                        Anda dapat melihat rekap daftar siswa kelas ini, namun pengisian absensi baru dibuka saat jam pelajaran dimulai.
+                                        {sesi.status_waktu === 'selesai'
+                                            ? isAlreadyRecorded
+                                                ? 'Anda sedang melihat rekap presensi kelas ini.'
+                                                : 'Pengisian presensi hanya dapat dilakukan saat jam pelajaran berlangsung.'
+                                            : 'Anda dapat melihat rekap daftar siswa kelas ini, namun pengisian absensi baru dibuka saat jam pelajaran dimulai.'}
                                     </p>
                                 </div>
                             </div>
@@ -663,54 +692,39 @@ export default function Index({ sesi, sesiBerjalan = [], siswas = [], absenMap =
                                         const existing = absenMap[siswa.id];
                                         const statusMeta = att.status ? STATUS_CONFIG[att.status] : null;
                                         const hasToken = existing?.konfirmasi_token && ['A', 'S', 'I'].includes(existing?.status);
-                                        const showNoteRow = Boolean(expandedNotes[siswa.id] || att.catatan);
 
                                         return (
                                             <div
                                                 key={siswa.id}
-                                                className={`px-3 py-2.5 space-y-2 ${['A', 'S', 'I'].includes(att.status) ? 'bg-[#E8EEFF]/50' : ''}`}
+                                                className={`px-3.5 py-2.5 space-y-1.5 ${['A', 'S', 'I'].includes(att.status) ? 'bg-[#E8EEFF]/50' : ''}`}
                                             >
-                                                <div className="flex items-center justify-between gap-2">
+                                                <div className="flex items-center justify-between gap-2.5">
                                                     <div className="min-w-0 flex-1 flex items-baseline gap-1.5">
                                                         <span className="text-[11px] font-bold text-[#3F463F] tabular-nums shrink-0">
                                                             {idx + 1}.
                                                         </span>
-                                                        <span className="font-semibold text-[13px] text-[#111C2D] truncate">
+                                                        <span className="font-semibold text-[13.5px] text-[#111C2D] truncate">
                                                             {siswa.nama}
                                                         </span>
                                                     </div>
 
                                                     {canModifyForm ? (
-                                                        <div className="flex items-center gap-1 shrink-0">
-                                                            <div className="flex items-center gap-0.5 bg-[#E8EEFF] border border-[#C5CEE3] p-0.5 rounded-lg">
-                                                                {Object.entries(STATUS_CONFIG).map(([code, cfg]) => (
-                                                                    <button
-                                                                        key={code}
-                                                                        type="button"
-                                                                        onClick={() => handleStatusChange(siswa.id, code)}
-                                                                        title={cfg.title}
-                                                                        className={`w-7 h-7 rounded-md text-[11px] font-bold transition-[transform,background-color,color] duration-150 ease-out motion-safe:enabled:active:scale-[0.95] ${
-                                                                            att.status === code
-                                                                                ? cfg.activeClass
-                                                                                : 'text-[#3F463F] hover:text-[#111C2D]'
-                                                                        }`}
-                                                                    >
-                                                                        {cfg.label}
-                                                                    </button>
-                                                                ))}
-                                                            </div>
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => toggleNoteInput(siswa.id)}
-                                                                title="Catatan siswa"
-                                                                className={`w-7 h-7 rounded-lg border flex items-center justify-center transition-colors ${
-                                                                    showNoteRow
-                                                                        ? 'bg-[#143823] text-[#82F5C1] border-[#143823]'
-                                                                        : 'bg-white text-[#3F463F] border-[#C5CEE3]'
-                                                                }`}
-                                                            >
-                                                                <MessageSquareText className="w-3.5 h-3.5" />
-                                                            </button>
+                                                        <div className="flex items-center gap-0.5 bg-[#E8EEFF] border border-[#C5CEE3] p-0.5 rounded-lg shrink-0">
+                                                            {Object.entries(STATUS_CONFIG).map(([code, cfg]) => (
+                                                                <button
+                                                                    key={code}
+                                                                    type="button"
+                                                                    onClick={() => handleStatusChange(siswa.id, code)}
+                                                                    title={cfg.title}
+                                                                    className={`w-8 h-8 rounded-md text-xs font-bold transition-[transform,background-color,color] duration-150 ease-out motion-safe:enabled:active:scale-[0.95] ${
+                                                                        att.status === code
+                                                                            ? cfg.activeClass
+                                                                            : 'text-[#3F463F] hover:text-[#111C2D]'
+                                                                    }`}
+                                                                >
+                                                                    {cfg.label}
+                                                                </button>
+                                                            ))}
                                                         </div>
                                                     ) : (
                                                         <span className={`px-2.5 py-1 rounded-lg text-[11px] font-bold shrink-0 ${
@@ -721,22 +735,10 @@ export default function Index({ sesi, sesiBerjalan = [], siswas = [], absenMap =
                                                     )}
                                                 </div>
 
-                                                {showNoteRow && (
-                                                    <div>
-                                                        {canModifyForm ? (
-                                                            <input
-                                                                type="text"
-                                                                value={att.catatan}
-                                                                onChange={(e) => handleCatatanChange(siswa.id, e.target.value)}
-                                                                placeholder={`Catatan untuk ${siswa.nama}...`}
-                                                                className="w-full px-2.5 py-1.5 text-xs bg-white rounded-lg border border-[#C5CEE3] focus:border-[#006C4A] focus:outline-none text-[#111C2D]"
-                                                            />
-                                                        ) : (
-                                                            <p className="text-[11px] text-[#3F463F] pl-4">
-                                                                Catatan: {att.catatan}
-                                                            </p>
-                                                        )}
-                                                    </div>
+                                                {att.catatan && (
+                                                    <p className="text-[11px] text-[#3F463F] pl-4">
+                                                        Catatan: {att.catatan}
+                                                    </p>
                                                 )}
 
                                                 {hasToken && (

@@ -57,12 +57,12 @@ class TendikFeatureTest extends TestCase
 
         $tendik = User::factory()->create(['role' => 'tendik', 'jenis_pegawai' => 'tenaga_kependidikan']);
 
-        // Kegiatan ke-1 di hari yang sama (dengan lampiran foto)
+        // Kegiatan ke-1 di hari yang sama (dengan lampiran foto, format jam diketik pakai titik seperti "07.30")
         $foto = UploadedFile::fake()->create('arsip-pagi.jpg', 120, 'image/jpeg');
         $res1 = $this->actingAs($tendik)->post(route('tendik.kegiatan.store'), [
             'tanggal' => '2026-12-07',
-            'waktu_mulai' => '07:30',
-            'waktu_selesai' => '09:00',
+            'waktu_mulai' => '07.30',
+            'waktu_selesai' => '09.00',
             'judul' => 'Pengarsipan Surat Masuk',
             'keterangan' => 'Mencatat 12 surat dinas masuk ke buku agenda tata usaha.',
             'lampiran' => $foto,

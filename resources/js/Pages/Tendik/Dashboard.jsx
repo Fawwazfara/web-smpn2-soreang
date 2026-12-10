@@ -609,6 +609,7 @@ export default function Dashboard({
                                 value={form.waktu_selesai}
                                 onChange={(val) => setForm({ ...form, waktu_selesai: val })}
                                 ariaLabel="Jam Selesai"
+                                placeholder="09.00"
                             />
                             {errors.waktu_selesai && <p className="mt-1 text-[11px] text-[#C41E1E]">{errors.waktu_selesai}</p>}
                         </div>

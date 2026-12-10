@@ -14,6 +14,32 @@ class StoreTendikKegiatanRequest extends FormRequest
         return $user !== null && $user->role === 'tendik';
     }
 
+    protected function prepareForValidation(): void
+    {
+        $normalize = static function ($val): ?string {
+            if ($val === null) {
+                return null;
+            }
+            $trimmed = trim((string) $val);
+            if ($trimmed === '') {
+                return null;
+            }
+            if (preg_match('/^(\d{1,2})[:.,-](\d{1,2})$/', $trimmed, $m)) {
+                return sprintf('%02d:%02d', (int) $m[1], (int) $m[2]);
+            }
+            if (preg_match('/^(\d{2})(\d{2})$/', $trimmed, $m)) {
+                return "{$m[1]}:{$m[2]}";
+            }
+
+            return str_replace('.', ':', $trimmed);
+        };
+
+        $this->merge([
+            'waktu_mulai' => $normalize($this->input('waktu_mulai')),
+            'waktu_selesai' => $normalize($this->input('waktu_selesai')),
+        ]);
+    }
+
     /**
      * @return array<string, mixed>
      */

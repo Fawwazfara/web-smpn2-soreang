@@ -149,7 +149,8 @@ class SiswaController extends Controller
 
     private function storeFoto(\Illuminate\Http\UploadedFile $file, string $nis): string
     {
-        $filename = time() . '_' . Str::slug($nis) . '.' . $file->getClientOriginalExtension();
+        $ext = strtolower($file->getClientOriginalExtension() ?: $file->extension() ?: 'jpg');
+        $filename = time() . '_' . Str::slug($nis) . '.' . $ext;
         $destination = public_path('uploads/siswa');
 
         if (! File::isDirectory($destination)) {
