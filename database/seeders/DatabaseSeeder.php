@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Models\GuruPiket;
 use App\Models\JadwalSlot;
 use App\Models\JadwalVersi;
 use App\Models\JamPelajaran;
@@ -10,6 +9,7 @@ use App\Models\Kelas;
 use App\Models\Mapel;
 use App\Models\Pengumuman;
 use App\Models\Sesi;
+use App\Models\Siswa;
 use App\Models\TahunAjaran;
 use App\Models\User;
 use Carbon\Carbon;
@@ -43,22 +43,6 @@ class DatabaseSeeder extends Seeder
                 'jenis_pegawai' => 'guru',
             ],
             [
-                'username' => 'tendik',
-                'nama' => 'Tenaga Kependidikan',
-                'email' => 'tendik@smpn2soreang.sch.id',
-                'no_wa' => null,
-                'role' => 'tendik',
-                'jenis_pegawai' => 'tenaga_kependidikan',
-            ],
-            [
-                'username' => 'guru2',
-                'nama' => 'Guru Pengampu & Piket',
-                'email' => 'guru2@smpn2soreang.sch.id',
-                'no_wa' => '6281234567890',
-                'role' => 'guru',
-                'jenis_pegawai' => 'guru',
-            ],
-            [
                 'username' => 'kepsek',
                 'nama' => 'Kepala Sekolah',
                 'email' => 'kepsek@smpn2soreang.sch.id',
@@ -84,42 +68,94 @@ class DatabaseSeeder extends Seeder
             );
         }
 
-        $adminUser = User::where('role', 'admin')->first();
+        $adminUser = User::where('username', 'admin')->first();
         $guruUser = User::where('username', 'guru')->first();
-        $piketUser = User::where('username', 'guru2')->first();
 
         $tahunAjaran = TahunAjaran::updateOrCreate(
             ['nama' => '2025/2026', 'semester' => 'Ganjil'],
             [
                 'tanggal_mulai' => '2025-07-14',
-                'tanggal_selesai' => '2026-12-20',
+                'tanggal_selesai' => '2026-12-31',
                 'aktif' => true,
             ],
         );
 
-        $kelasData = [
-            ['nama' => 'VII-A', 'tingkat' => 7],
-            ['nama' => 'VII-B', 'tingkat' => 7],
-            ['nama' => 'VIII-A', 'tingkat' => 8],
-            ['nama' => 'IX-A', 'tingkat' => 9],
+        $this->call(JamPelajaranSeeder::class);
+
+        $kelasConfigs = [
+            ['nama' => 'VII-A', 'tingkat' => 7, 'sesi' => 'pagi', 'wali_kelas_id' => $guruUser?->id],
+            ['nama' => 'VII-B', 'tingkat' => 7, 'sesi' => 'pagi', 'wali_kelas_id' => null],
+            ['nama' => 'VII-C', 'tingkat' => 7, 'sesi' => 'pagi', 'wali_kelas_id' => null],
+            ['nama' => 'VIII-A', 'tingkat' => 8, 'sesi' => 'pagi', 'wali_kelas_id' => null],
+            ['nama' => 'VIII-B', 'tingkat' => 8, 'sesi' => 'pagi', 'wali_kelas_id' => null],
+            ['nama' => 'VIII-C', 'tingkat' => 8, 'sesi' => 'pagi', 'wali_kelas_id' => null],
+            ['nama' => 'IX-A', 'tingkat' => 9, 'sesi' => 'siang', 'wali_kelas_id' => null],
+            ['nama' => 'IX-B', 'tingkat' => 9, 'sesi' => 'siang', 'wali_kelas_id' => null],
+            ['nama' => 'IX-C', 'tingkat' => 9, 'sesi' => 'siang', 'wali_kelas_id' => null],
         ];
 
         $kelasModels = [];
-        foreach ($kelasData as $kd) {
-            $kelasModels[$kd['nama']] = Kelas::updateOrCreate(
-                ['nama' => $kd['nama'], 'tahun_ajaran_id' => $tahunAjaran->id],
+        foreach ($kelasConfigs as $kc) {
+            $kelasModels[$kc['nama']] = Kelas::updateOrCreate(
+                ['nama' => $kc['nama'], 'tahun_ajaran_id' => $tahunAjaran->id],
                 [
-                    'tingkat' => $kd['tingkat'],
-                    'wali_kelas_id' => $guruUser?->id,
+                    'tingkat' => $kc['tingkat'],
+                    'sesi' => $kc['sesi'],
+                    'wali_kelas_id' => $kc['wali_kelas_id'],
                 ],
             );
         }
 
+        $namaDepanL = [
+            'Aditya', 'Bagas', 'Daffa', 'Fajar', 'Galang', 'Hafiz',
+            'Ilham', 'Kevin', 'Naufal', 'Rafi', 'Rizky', 'Zaki',
+        ];
+        $namaDepanP = [
+            'Aisyah', 'Aulia', 'Citra', 'Dewi', 'Fitri', 'Intan',
+            'Kayla', 'Nadia', 'Putri', 'Rania', 'Salsa', 'Zahra',
+        ];
+        $namaBelakang = [
+            'Pratama', 'Nugraha', 'Ramadhan', 'Saputra', 'Permana', 'Wijaya',
+            'Lestari', 'Safitri', 'Rahmawati', 'Puspita', 'Maulana', 'Hidayat',
+            'Kurniawan', 'Setiawan', 'Fauzan', 'Salsabila', 'Ananda', 'Cahya',
+        ];
+
+        $kelasIndex = 0;
+        foreach ($kelasModels as $kelas) {
+            $kelasIndex++;
+            for ($no = 1; $no <= 12; $no++) {
+                $isLaki = $no % 2 === 1;
+                $firstList = $isLaki ? $namaDepanL : $namaDepanP;
+                $first = $firstList[($kelasIndex + $no) % count($firstList)];
+                $last = $namaBelakang[($kelasIndex * 3 + $no) % count($namaBelakang)];
+                $nis = sprintf('2526%02d%02d%02d', $kelas->tingkat, $kelasIndex, $no);
+                $phone = sprintf('62812%02d%02d%04d', $kelasIndex, $no, 1000 + ($kelasIndex * 37 + $no * 13) % 8999);
+
+                Siswa::updateOrCreate(
+                    ['nis' => $nis],
+                    [
+                        'nama' => "{$first} {$last}",
+                        'jenis_kelamin' => $isLaki ? 'L' : 'P',
+                        'kelas_id' => $kelas->id,
+                        'no_hp_ortu' => $phone,
+                        'aktif' => true,
+                    ],
+                );
+            }
+        }
+
         $mapelData = [
+            ['kode' => 'PAI', 'nama' => 'Pendidikan Agama Islam', 'kelompok_kurikulum' => 'Umum'],
+            ['kode' => 'PKN', 'nama' => 'Pendidikan Pancasila', 'kelompok_kurikulum' => 'Umum'],
+            ['kode' => 'BIN', 'nama' => 'Bahasa Indonesia', 'kelompok_kurikulum' => 'Umum'],
             ['kode' => 'MAT', 'nama' => 'Matematika', 'kelompok_kurikulum' => 'Umum'],
             ['kode' => 'IPA', 'nama' => 'Ilmu Pengetahuan Alam', 'kelompok_kurikulum' => 'Umum'],
-            ['kode' => 'BIN', 'nama' => 'Bahasa Indonesia', 'kelompok_kurikulum' => 'Umum'],
             ['kode' => 'IPS', 'nama' => 'Ilmu Pengetahuan Sosial', 'kelompok_kurikulum' => 'Umum'],
+            ['kode' => 'BIG', 'nama' => 'Bahasa Inggris', 'kelompok_kurikulum' => 'Umum'],
+            ['kode' => 'PJOK', 'nama' => 'PJOK', 'kelompok_kurikulum' => 'Umum'],
+            ['kode' => 'INF', 'nama' => 'Informatika', 'kelompok_kurikulum' => 'Umum'],
+            ['kode' => 'SBD', 'nama' => 'Seni Budaya', 'kelompok_kurikulum' => 'Umum'],
+            ['kode' => 'SUN', 'nama' => 'Bahasa Sunda', 'kelompok_kurikulum' => 'Mulok'],
         ];
 
         $mapelModels = [];
@@ -133,153 +169,129 @@ class DatabaseSeeder extends Seeder
             );
         }
 
-        $jamData = [
-            ['jam_ke' => 1, 'mulai' => '07:00:00', 'selesai' => '08:30:00', 'kelompok_hari' => 'senin-kamis'],
-            ['jam_ke' => 2, 'mulai' => '08:30:00', 'selesai' => '10:00:00', 'kelompok_hari' => 'senin-kamis'],
-            ['jam_ke' => 3, 'mulai' => '10:15:00', 'selesai' => '11:45:00', 'kelompok_hari' => 'senin-kamis'],
-            ['jam_ke' => 4, 'mulai' => '12:30:00', 'selesai' => '14:30:00', 'kelompok_hari' => 'senin-kamis'],
-        ];
-
-        $jamModels = [];
-        foreach ($jamData as $jd) {
-            $jamModels[$jd['jam_ke']] = JamPelajaran::firstOrCreate(
-                [
-                    'jam_ke' => $jd['jam_ke'],
-                    'mulai' => $jd['mulai'],
-                    'selesai' => $jd['selesai'],
-                ],
-                [
-                    'kelompok_hari' => $jd['kelompok_hari'],
-                ],
-            );
-        }
-
-        if ($piketUser) {
-            for ($hari = 1; $hari <= 5; $hari++) {
-                GuruPiket::updateOrCreate(
-                    [
-                        'tahun_ajaran_id' => $tahunAjaran->id,
-                        'hari' => $hari,
-                        'user_id' => $piketUser->id,
-                    ],
-                );
-            }
-        }
-
         $jadwalVersi = JadwalVersi::updateOrCreate(
             ['nama' => 'Jadwal Reguler Semester Ganjil'],
             [
-                'berlaku_mulai' => '2025-07-14',
-                'berlaku_sampai' => '2026-12-20',
+                'berlaku_mulai' => '2025-07-01',
+                'berlaku_sampai' => '2026-12-31',
                 'status' => 'aktif',
             ],
         );
 
-        if ($guruUser) {
-            $slotConfigs = [
-                ['kelas' => 'VII-A', 'jam_ke' => 1, 'mapel' => 'MAT'],
-                ['kelas' => 'VII-B', 'jam_ke' => 2, 'mapel' => 'MAT'],
-                ['kelas' => 'VIII-A', 'jam_ke' => 3, 'mapel' => 'IPA'],
-                ['kelas' => 'IX-A', 'jam_ke' => 4, 'mapel' => 'BIN'],
-            ];
+        $mapelCycle = ['MAT', 'BIN', 'IPA', 'IPS', 'BIG', 'PKN', 'PAI', 'INF', 'PJOK', 'SBD', 'SUN'];
+        $guruClassByDayAndBlock = [
+            1 => ['pagi' => [0 => ['kelas' => 'VII-A', 'mapel' => 'MAT'], 1 => ['kelas' => 'VIII-A', 'mapel' => 'IPA']], 'siang' => [0 => ['kelas' => 'IX-A', 'mapel' => 'MAT']]],
+            2 => ['pagi' => [0 => ['kelas' => 'VII-B', 'mapel' => 'MAT'], 1 => ['kelas' => 'VII-A', 'mapel' => 'IPA']], 'siang' => [0 => ['kelas' => 'IX-B', 'mapel' => 'MAT']]],
+            3 => ['pagi' => [0 => ['kelas' => 'VII-A', 'mapel' => 'MAT'], 1 => ['kelas' => 'VIII-B', 'mapel' => 'IPA']], 'siang' => [0 => ['kelas' => 'IX-A', 'mapel' => 'IPA']]],
+            4 => ['pagi' => [0 => ['kelas' => 'VIII-A', 'mapel' => 'MAT'], 1 => ['kelas' => 'VII-C', 'mapel' => 'IPA']], 'siang' => [0 => ['kelas' => 'IX-C', 'mapel' => 'MAT']]],
+            5 => ['pagi' => [0 => ['kelas' => 'VII-A', 'mapel' => 'MAT'], 1 => ['kelas' => 'VIII-C', 'mapel' => 'IPA']], 'siang' => []],
+        ];
+
+        $classCursor = 0;
+        foreach ($kelasModels as $kelas) {
+            $classCursor++;
+            $sesiKelas = $kelas->sesi ?? 'pagi';
 
             for ($hari = 1; $hari <= 5; $hari++) {
-                foreach ($slotConfigs as $cfg) {
-                    JadwalSlot::updateOrCreate(
+                $kbmJams = JamPelajaran::query()
+                    ->where('sesi', $sesiKelas)
+                    ->where('hari', $hari)
+                    ->where('jenis_kegiatan', 'kbm')
+                    ->orderBy('jam_ke')
+                    ->get();
+
+                $chunks = $kbmJams->chunk(2)->values();
+
+                foreach ($chunks as $blockIdx => $pair) {
+                    $assigned = $guruClassByDayAndBlock[$hari][$sesiKelas][$blockIdx] ?? null;
+                    $isGuruSlot = $guruUser && $assigned && $assigned['kelas'] === $kelas->nama;
+                    $kodeMapel = $isGuruSlot
+                        ? $assigned['mapel']
+                        : $mapelCycle[($classCursor + $hari + $blockIdx) % count($mapelCycle)];
+                    $mapelId = $mapelModels[$kodeMapel]->id;
+
+                    foreach ($pair as $jam) {
+                        JadwalSlot::updateOrCreate(
+                            [
+                                'versi_id' => $jadwalVersi->id,
+                                'hari' => $hari,
+                                'kelas_id' => $kelas->id,
+                                'jam_pelajaran_id' => $jam->id,
+                            ],
+                            [
+                                'mapel_id' => $mapelId,
+                                'guru_id' => $isGuruSlot ? $guruUser->id : null,
+                                'durasi' => 1,
+                            ],
+                        );
+                    }
+                }
+            }
+        }
+
+        if ($guruUser) {
+            $tz = config('absensi.timezone', 'Asia/Jakarta');
+            $now = Carbon::now($tz);
+            $todayDate = $now->toDateString();
+            $todayIso = (int) $now->dayOfWeekIso;
+
+            if ($todayIso >= 1 && $todayIso <= 5) {
+                $todaySlots = JadwalSlot::query()
+                    ->where('versi_id', $jadwalVersi->id)
+                    ->where('hari', $todayIso)
+                    ->where('guru_id', $guruUser->id)
+                    ->get();
+
+                foreach ($todaySlots as $slot) {
+                    Sesi::firstOrCreate(
                         [
-                            'versi_id' => $jadwalVersi->id,
-                            'hari' => $hari,
-                            'kelas_id' => $kelasModels[$cfg['kelas']]->id,
-                            'jam_pelajaran_id' => $jamModels[$cfg['jam_ke']]->id,
+                            'tanggal' => $todayDate,
+                            'kelas_id' => $slot->kelas_id,
+                            'jam_pelajaran_id' => $slot->jam_pelajaran_id,
                         ],
                         [
-                            'mapel_id' => $mapelModels[$cfg['mapel']]->id,
+                            'mapel_id' => $slot->mapel_id,
                             'guru_id' => $guruUser->id,
+                            'slot_id' => $slot->id,
+                            'status' => 'terjadwal',
                         ],
                     );
                 }
-            }
-
-            $todayDate = Carbon::today()->toDateString();
-            $todayIso = min(5, max(1, Carbon::now()->dayOfWeekIso));
-
-            foreach ($slotConfigs as $cfg) {
-                $slot = JadwalSlot::where('versi_id', $jadwalVersi->id)
-                    ->where('hari', $todayIso)
-                    ->where('kelas_id', $kelasModels[$cfg['kelas']]->id)
-                    ->where('jam_pelajaran_id', $jamModels[$cfg['jam_ke']]->id)
-                    ->first();
-
-                Sesi::firstOrCreate(
-                    [
-                        'tanggal' => $todayDate,
-                        'kelas_id' => $kelasModels[$cfg['kelas']]->id,
-                        'jam_pelajaran_id' => $jamModels[$cfg['jam_ke']]->id,
-                    ],
-                    [
-                        'mapel_id' => $mapelModels[$cfg['mapel']]->id,
-                        'guru_id' => $guruUser->id,
-                        'slot_id' => $slot?->id,
-                        'status' => 'terjadwal',
-                    ],
-                );
             }
         }
 
         $articles = [
             [
                 'judul' => 'Siswa SMPN 2 Soreang Raih Medali Emas Olimpiade Sains Nasional (OSN) Tingkat Jawa Barat 2025',
-                'slug' => 'siswa-smpn-2-soreang-raih-medali-emas-osn-jabar-2025',
+                'slug' => 'siswa-smpn2-soreang-raih-medali-emas-osn-jabar-2025',
                 'kategori' => 'Prestasi Siswa',
-                'ringkasan' => 'Prestasi membanggakan kembali dipersembahkan oleh ananda Muhammad Rayhan (Kelas 9-A) dan Siti Aisyah (Kelas 9-D) yang berhasil menyabet gelar Juara 1 OSN Bidang IPA Terpadu dan Matematika. Keduanya resmi melaju sebagai perwakilan daerah ke ajang tingkat Nasional.',
-                'isi' => "Prestasi membanggakan kembali dipersembahkan oleh ananda Muhammad Rayhan (Kelas 9-A) dan Siti Aisyah (Kelas 9-D) yang berhasil menyabet gelar Juara 1 OSN Bidang IPA Terpadu dan Matematika tingkat Jawa Barat tahun 2025.\n\nKeberhasilan ini merupakan buah dari kerja keras, bimbingan intensif dewan guru pembina olimpiade sains, serta doa dan dukungan seluruh civitas akademika SMP Negeri 2 Soreang. Keduanya resmi melaju sebagai perwakilan daerah Jawa Barat ke ajang tingkat Nasional yang akan diselenggarakan akhir tahun ini.",
+                'ringkasan' => 'Prestasi membanggakan kembali dipersembahkan oleh siswa SMPN 2 Soreang pada ajang OSN Bidang IPA Terpadu dan Matematika tingkat Jawa Barat.',
+                'isi' => "Prestasi membanggakan kembali dipersembahkan oleh siswa SMPN 2 Soreang yang berhasil menyabet gelar Juara 1 OSN Bidang IPA Terpadu dan Matematika tingkat Jawa Barat.\n\nKeberhasilan ini merupakan buah dari kerja keras, bimbingan intensif dewan guru, serta dukungan seluruh civitas akademika SMP Negeri 2 Soreang.",
                 'tanggal' => '2025-11-18',
                 'status' => 'terbit',
                 'gambar_path' => 'https://images.unsplash.com/photo-1577896851231-70ef18881754?auto=format&fit=crop&w=1200&q=80',
                 'dibuat_oleh' => $adminUser?->id,
             ],
             [
-                'judul' => 'Peluncuran Sistem Presensi Digital Geofencing & Face Verification untuk Seluruh Civitas Akademika',
-                'slug' => 'peluncuran-sistem-presensi-digital-geofencing-face-verification',
+                'judul' => 'Peluncuran Sistem Presensi Digital Live Camera & Monitoring Wali Kelas SMPN 2 Soreang',
+                'slug' => 'peluncuran-sistem-presensi-digital-live-camera-smpn2-soreang',
                 'kategori' => 'Inovasi Sekolah',
-                'ringkasan' => 'Mengoptimalkan akuntabilitas kehadiran guru dan siswa dengan fitur live-kamera serta verifikasi kode unik pengganti dari guru piket saat berhalangan hadir.',
-                'isi' => "Dalam rangka mewujudkan tatakelola sekolah yang modern dan transparan, SMP Negeri 2 Soreang secara resmi meluncurkan Sistem Presensi Digital Terpadu berbasis Geofencing dan Face Verification.\n\nSistem ini memastikan ketepatan absensi harian guru dan staf tanpa opsi upload galeri serta memudahkan pelaporan presensi berkala secara akurat.",
+                'ringkasan' => 'Mengoptimalkan akuntabilitas kehadiran guru dan siswa dengan presensi kamera live, penugasan piket terpadu, dan monitoring wali kelas.',
+                'isi' => "Dalam rangka mewujudkan tata kelola sekolah yang modern dan transparan, SMP Negeri 2 Soreang resmi mengoperasikan Sistem Presensi Digital Terpadu SiSADA.\n\nSistem ini memudahkan pencatatan kehadiran guru harian berbasis kamera live serta presensi siswa per mata pelajaran.",
                 'tanggal' => '2025-11-14',
                 'status' => 'terbit',
                 'gambar_path' => 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=800&q=80',
                 'dibuat_oleh' => $adminUser?->id,
             ],
             [
-                'judul' => 'Jadwal Pelaksanaan Penilaian Akhir Semester (PAS) Genap T.A. 2024/2025',
-                'slug' => 'jadwal-pelaksanaan-penilaian-akhir-semester-pas-genap',
+                'judul' => 'Jadwal Pelaksanaan Penilaian Akhir Semester (PAS) T.A. 2025/2026',
+                'slug' => 'jadwal-pelaksanaan-penilaian-akhir-semester-pas-2025',
                 'kategori' => 'Agenda Akademik',
-                'ringkasan' => 'Diberitahukan kepada seluruh siswa kelas 7, 8, dan 9 untuk mempersiapkan tata tertib pendukung protokol CBT di lab komputer sekolah.',
-                'isi' => "Penilaian Akhir Semester (PAS) Genap Tahun Ajaran 2024/2025 akan diselenggarakan berbasis Computer Based Test (CBT) di laboratorium komputer sekolah.\n\nSeluruh siswa diharapkan memperhatikan jadwal sesi masing-masing dan mematuhi tata tertib pelaksanaan ujian.",
+                'ringkasan' => 'Pemberitahuan kepada seluruh siswa kelas VII, VIII, dan IX mengenai persiapan pelaksanaan evaluasi semester.',
+                'isi' => "Penilaian Akhir Semester Tahun Ajaran 2025/2026 akan dilaksanakan sesuai jadwal resmi kurikulum sekolah.\n\nSeluruh siswa diharapkan hadir tepat waktu dan mengikuti tata tertib ujian.",
                 'tanggal' => '2025-11-10',
                 'status' => 'terbit',
                 'gambar_path' => 'https://images.unsplash.com/photo-1434030216411-0b793f4b4173?auto=format&fit=crop&w=800&q=80',
-                'dibuat_oleh' => $adminUser?->id,
-            ],
-            [
-                'judul' => 'Pembiasaan Shalat Dhuha Berjamaah & Literasi Al-Qur\'an Jumat Berkah',
-                'slug' => 'pembiasaan-shalat-dhuha-berjamaah-dan-literasi-al-quran',
-                'kategori' => 'Kegiatan & Religi',
-                'ringkasan' => 'Membangun karakter spiritualitas siswa melalui pembiasaan ibadah rutin bersama para guru pengajar dan pembina OSIS di selasar koridor utama.',
-                'isi' => "Sebagai wujud pembentukan budi pekerti dan karakter religius, kegiatan Shalat Dhuha berjamaah dan tadarus Al-Qur'an diadakan setiap Jumat pagi.\n\nKegiatan ini diikuti oleh seluruh siswa dan dewan guru dengan khidmat sebelum kegiatan belajar mengajar dimulai.",
-                'tanggal' => '2025-11-07',
-                'status' => 'terbit',
-                'gambar_path' => 'https://images.unsplash.com/photo-1542810634-71277d95dcbb?auto=format&fit=crop&w=800&q=80',
-                'dibuat_oleh' => $adminUser?->id,
-            ],
-            [
-                'judul' => 'Rencana Pembangunan Ruang Terbuka Hijau & Pojok Baca Taman Sekolah',
-                'slug' => 'rencana-pembangunan-ruang-terbuka-hijau-pojok-baca',
-                'kategori' => 'Fasilitas',
-                'ringkasan' => 'Draf proposal peremajaan area taman belakang untuk pojok baca luar ruangan siswa.',
-                'isi' => "Proposal penataan ruang terbuka hijau dan gazebo literasi sekolah saat ini masih dalam tahap penyusunan dan peninjauan komite sekolah.",
-                'tanggal' => '2025-11-20',
-                'status' => 'draf',
-                'gambar_path' => 'https://images.unsplash.com/photo-1497633762265-9d179a990aa6?auto=format&fit=crop&w=800&q=80',
                 'dibuat_oleh' => $adminUser?->id,
             ],
         ];
