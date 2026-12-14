@@ -170,6 +170,22 @@ class WaliKelasMonitoringTest extends TestCase
                 ->where('ringkasan.total_hadir', 2)
                 ->where('ringkasan.total_sakit', 1)
                 ->where('ringkasan.total_alfa', 1)
+                ->where('selectedDayRecord.tanggal', $todayStr)
+                ->where('selectedDayRecord.prev_tanggal', $yesterdayStr)
+                ->where('selectedDayRecord.next_tanggal', null)
+                ->has('selectedDayRecord.sesi_list', 2)
+            );
+
+        // Navigasi ke hari sebelumnya (?tanggal=yesterday) -> hanya sesi hari kemarin dan tombol next terbuka
+        $this->actingAs($wali7A)
+            ->get(route('guru.wali-kelas.index', ['tanggal' => $yesterdayStr]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('selectedDayRecord.tanggal', $yesterdayStr)
+                ->where('selectedDayRecord.is_hari_ini', false)
+                ->where('selectedDayRecord.next_tanggal', $todayStr)
+                ->has('selectedDayRecord.sesi_list', 1)
+                ->where('selectedDayRecord.sesi_list.0.mapel.kode', 'IPS')
             );
 
         // Filter khusus Mapel IPS saja -> hanya sesi IPS (today + yesterday)
@@ -181,6 +197,7 @@ class WaliKelasMonitoringTest extends TestCase
                 ->where('ringkasan.sesi_terabsen', 1)
                 ->where('ringkasan.total_hadir', 1)
                 ->where('ringkasan.total_alfa', 1)
+                ->has('selectedDayRecord.sesi_list', 1)
             );
 
         // Pastikan endpoint write POST/PATCH/DELETE tidak tersedia pada /guru/wali-kelas

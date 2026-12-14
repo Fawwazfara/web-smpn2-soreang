@@ -53,8 +53,10 @@ class WaliKelasController extends Controller
             $selectedKelas = $kelasList->first();
         }
 
+        $selectedDate = $this->sanitizeDate((string) $request->query('tanggal', $today->toDateString()), $today->toDateString(), $tz);
+
         $defaultSelesai = $today->toDateString();
-        $defaultMulai = $today->copy()->subDays(6)->toDateString();
+        $defaultMulai = $today->copy()->startOfMonth()->toDateString();
 
         $tanggalMulai = $this->sanitizeDate((string) $request->query('tanggal_mulai', $defaultMulai), $defaultMulai, $tz);
         $tanggalSelesai = $this->sanitizeDate((string) $request->query('tanggal_selesai', $defaultSelesai), $defaultSelesai, $tz);
@@ -62,6 +64,9 @@ class WaliKelasController extends Controller
         if ($tanggalMulai > $tanggalSelesai) {
             [$tanggalMulai, $tanggalSelesai] = [$tanggalSelesai, $tanggalMulai];
         }
+
+        $queryStart = min($tanggalMulai, $selectedDate);
+        $queryEnd = max($tanggalSelesai, $selectedDate);
 
         $mapelFilterId = $request->query('mapel_id');
         $selectedMapelId = is_numeric($mapelFilterId) ? (int) $mapelFilterId : null;
@@ -74,8 +79,8 @@ class WaliKelasController extends Controller
 
         $sesiQuery = Sesi::query()
             ->where('kelas_id', $selectedKelas->id)
-            ->whereDate('tanggal', '>=', $tanggalMulai)
-            ->whereDate('tanggal', '<=', $tanggalSelesai)
+            ->whereDate('tanggal', '>=', $queryStart)
+            ->whereDate('tanggal', '<=', $queryEnd)
             ->with([
                 'mapel:id,kode,nama',
                 'guru:id,nama,username',
@@ -145,7 +150,17 @@ class WaliKelasController extends Controller
 
         $blocksByDate = [];
 
+        $selectedDaySesiList = [];
+
         foreach ($mergedBlocks as $block) {
+            $tanggalStr = (string) ($block['tanggal'] ?? '');
+            $inSummaryRange = $tanggalStr >= $tanggalMulai && $tanggalStr <= $tanggalSelesai;
+            $isSelectedDay = $tanggalStr === $selectedDate;
+
+            if (! $inSummaryRange && ! $isSelectedDay) {
+                continue;
+            }
+
             $sesiIds = $block['sesi_ids'] ?? [$block['id']];
             $sessionRecords = collect();
             foreach ($sesiIds as $sid) {
@@ -159,9 +174,11 @@ class WaliKelasController extends Controller
             $recordsBySiswa = $sessionRecords->keyBy('siswa_id');
             $sudahDiabsen = $sessionRecords->isNotEmpty();
 
-            $totalSesi++;
-            if ($sudahDiabsen) {
-                $sesiTerabsen++;
+            if ($inSummaryRange) {
+                $totalSesi++;
+                if ($sudahDiabsen) {
+                    $sesiTerabsen++;
+                }
             }
 
             $cH = 0;
@@ -178,24 +195,32 @@ class WaliKelasController extends Controller
 
                 if ($status === 'H') {
                     $cH++;
-                    $totalH++;
-                    $studentStats[$siswa->id]['H']++;
-                    $studentStats[$siswa->id]['total_rekaman']++;
+                    if ($inSummaryRange) {
+                        $totalH++;
+                        $studentStats[$siswa->id]['H']++;
+                        $studentStats[$siswa->id]['total_rekaman']++;
+                    }
                 } elseif ($status === 'S') {
                     $cS++;
-                    $totalS++;
-                    $studentStats[$siswa->id]['S']++;
-                    $studentStats[$siswa->id]['total_rekaman']++;
+                    if ($inSummaryRange) {
+                        $totalS++;
+                        $studentStats[$siswa->id]['S']++;
+                        $studentStats[$siswa->id]['total_rekaman']++;
+                    }
                 } elseif ($status === 'I') {
                     $cI++;
-                    $totalI++;
-                    $studentStats[$siswa->id]['I']++;
-                    $studentStats[$siswa->id]['total_rekaman']++;
+                    if ($inSummaryRange) {
+                        $totalI++;
+                        $studentStats[$siswa->id]['I']++;
+                        $studentStats[$siswa->id]['total_rekaman']++;
+                    }
                 } elseif ($status === 'A') {
                     $cA++;
-                    $totalA++;
-                    $studentStats[$siswa->id]['A']++;
-                    $studentStats[$siswa->id]['total_rekaman']++;
+                    if ($inSummaryRange) {
+                        $totalA++;
+                        $studentStats[$siswa->id]['A']++;
+                        $studentStats[$siswa->id]['total_rekaman']++;
+                    }
                 } else {
                     $cBelum++;
                 }
@@ -223,8 +248,7 @@ class WaliKelasController extends Controller
                 ? "Jam ke-{$jamKeMulai}–{$jamKeSelesai} ({$jumlahJam} JP)"
                 : ($jamKeMulai !== null ? "Jam ke-{$jamKeMulai}" : 'Jam -');
 
-            $tanggalStr = (string) ($block['tanggal'] ?? '');
-            $blocksByDate[$tanggalStr][] = [
+            $formattedBlock = [
                 'id' => (int) $block['id'],
                 'tanggal' => $tanggalStr,
                 'mapel' => $block['mapel'] ?? null,
@@ -245,6 +269,13 @@ class WaliKelasController extends Controller
                 ],
                 'siswa_records' => $siswaRecords,
             ];
+
+            if ($inSummaryRange) {
+                $blocksByDate[$tanggalStr][] = $formattedBlock;
+            }
+            if ($isSelectedDay) {
+                $selectedDaySesiList[] = $formattedBlock;
+            }
         }
 
         krsort($blocksByDate);
@@ -275,12 +306,44 @@ class WaliKelasController extends Controller
 
         $totalRekamanGlobal = $totalH + $totalS + $totalI + $totalA;
 
+        $selectedCarbon = Carbon::parse($selectedDate, $tz);
+        $selectedDayCounts = collect($selectedDaySesiList)->reduce(function (array $carry, array $item) {
+            if ($item['sudah_diabsen']) {
+                $carry['H'] += $item['counts']['H'];
+                $carry['S'] += $item['counts']['S'];
+                $carry['I'] += $item['counts']['I'];
+                $carry['A'] += $item['counts']['A'];
+            }
+
+            return $carry;
+        }, ['H' => 0, 'S' => 0, 'I' => 0, 'A' => 0]);
+
+        $selectedDayRecord = [
+            'tanggal' => $selectedDate,
+            'tanggal_label' => $selectedCarbon->locale('id')->translatedFormat('l, d M Y'),
+            'is_hari_ini' => $selectedDate === $today->toDateString(),
+            'prev_tanggal' => $selectedCarbon->copy()->subDay()->toDateString(),
+            'next_tanggal' => $selectedDate < $today->toDateString()
+                ? $selectedCarbon->copy()->addDay()->toDateString()
+                : null,
+            'total_sesi' => count($selectedDaySesiList),
+            'sesi_terabsen' => collect($selectedDaySesiList)->where('sudah_diabsen', true)->count(),
+            'counts' => $selectedDayCounts,
+            'sesi_list' => $selectedDaySesiList,
+        ];
+
+        $rekapPeriodLabel = Carbon::parse($tanggalMulai, $tz)->locale('id')->translatedFormat('d M Y')
+            .' – '
+            .Carbon::parse($tanggalSelesai, $tz)->locale('id')->translatedFormat('d M Y');
+
         return Inertia::render('Guru/WaliKelas/Index', [
             'kelasList' => $kelasList->values(),
             'selectedKelas' => $selectedKelas,
             'mapelOptions' => $mapelOptions,
             'dailyRecords' => $dailyRecords,
+            'selectedDayRecord' => $selectedDayRecord,
             'rekapSiswa' => $rekapSiswa,
+            'rekapPeriodLabel' => $rekapPeriodLabel,
             'ringkasan' => [
                 'total_sesi' => $totalSesi,
                 'sesi_terabsen' => $sesiTerabsen,
@@ -295,6 +358,7 @@ class WaliKelasController extends Controller
             ],
             'filters' => [
                 'kelas_id' => (int) $selectedKelas->id,
+                'tanggal' => $selectedDate,
                 'tanggal_mulai' => $tanggalMulai,
                 'tanggal_selesai' => $tanggalSelesai,
                 'mapel_id' => $selectedMapelId ? (string) $selectedMapelId : '',
