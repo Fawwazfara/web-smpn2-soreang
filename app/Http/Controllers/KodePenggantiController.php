@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Guru\AbsenSesiController;
 use App\Models\GuruPiket;
 use App\Models\KodePengganti;
 use App\Models\Sesi;
@@ -34,16 +35,31 @@ class KodePenggantiController extends Controller
             return back()->with('error', 'Kode pengganti tidak dapat dibuat untuk sesi yang sudah selesai, dibatalkan, atau libur.');
         }
 
-        if ($sesi->tanggal->isBefore(Carbon::today())) {
+        $tz = config('absensi.timezone', 'Asia/Jakarta');
+        $now = Carbon::now($tz);
+        $sesiDate = $sesi->tanggal->toDateString();
+
+        if ($sesiDate < $now->toDateString()) {
             return back()->with('error', 'Jam pelajaran untuk sesi ini telah selesai.');
         }
 
-        $sesiDate = $sesi->tanggal->toDateString();
-        $jamSelesai = $sesi->jamPelajaran?->selesai ?? '15:00:00';
-        $berlakuSampai = Carbon::parse("{$sesiDate} {$jamSelesai}");
+        $sameDaySessions = Sesi::with('jamPelajaran')
+            ->whereDate('tanggal', $sesiDate)
+            ->where('guru_id', $user->id)
+            ->get();
 
-        if ($berlakuSampai->isPast()) {
-            $berlakuSampai = Carbon::now()->endOfDay();
+        $mergedBlocks = AbsenSesiController::mergeContiguousSessions($sameDaySessions);
+        $matchingBlock = $mergedBlocks->first(
+            fn (array $block) => in_array((int) $sesi->id, $block['sesi_ids'] ?? [(int) $block['id']], true)
+        );
+
+        $jamSelesai = $matchingBlock['jam_pelajaran']['selesai']
+            ?? $sesi->jamPelajaran?->selesai
+            ?? '15:00:00';
+        $berlakuSampai = Carbon::parse("{$sesiDate} {$jamSelesai}", $tz);
+
+        if ($berlakuSampai->lessThanOrEqualTo($now)) {
+            return back()->with('error', 'Jam pelajaran untuk sesi ini telah selesai.');
         }
 
         KodePengganti::query()

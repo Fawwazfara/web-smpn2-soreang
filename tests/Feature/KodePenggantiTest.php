@@ -11,6 +11,7 @@ use App\Models\TahunAjaran;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class KodePenggantiTest extends TestCase
@@ -294,6 +295,171 @@ class KodePenggantiTest extends TestCase
         $blockedResponse->assertSessionHasErrors('kode');
         $this->assertEquals('aktif', $validKode->fresh()->status);
         $this->assertNull($this->sesi->fresh()->guru_pengganti_id);
+    }
+
+    public function test_cannot_generate_replacement_code_when_same_day_session_has_ended(): void
+    {
+        $tz = config('absensi.timezone', 'Asia/Jakarta');
+        Carbon::setTestNow(Carbon::create(2026, 12, 14, 16, 22, 0, $tz));
+
+        try {
+            $jamPagi = JamPelajaran::create([
+                'jam_ke' => 3,
+                'mulai' => '07:20:00',
+                'selesai' => '08:20:00',
+                'kelompok_hari' => 'senin-kamis',
+            ]);
+
+            $sesiPagi = Sesi::create([
+                'tanggal' => '2026-12-14',
+                'kelas_id' => $this->kelas->id,
+                'jam_pelajaran_id' => $jamPagi->id,
+                'mapel_id' => $this->mapel->id,
+                'guru_id' => $this->guruPemilik->id,
+                'status' => 'terjadwal',
+            ]);
+
+            $response = $this->actingAs($this->guruPemilik)->post(route('sesi.generate-kode', $sesiPagi->id));
+
+            $response->assertSessionHas('error');
+            $response->assertSessionMissing('generated_kode');
+            $this->assertDatabaseMissing('kode_pengganti', ['sesi_id' => $sesiPagi->id]);
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
+    public function test_generate_replacement_code_uses_merged_block_end_time(): void
+    {
+        $tz = config('absensi.timezone', 'Asia/Jakarta');
+        Carbon::setTestNow(Carbon::create(2026, 12, 14, 8, 0, 0, $tz));
+
+        try {
+            $jam1 = JamPelajaran::create([
+                'jam_ke' => 10,
+                'mulai' => '07:20:00',
+                'selesai' => '07:50:00',
+                'kelompok_hari' => 'senin-kamis',
+                'sesi' => 'pagi',
+            ]);
+
+            $jam2 = JamPelajaran::create([
+                'jam_ke' => 11,
+                'mulai' => '07:50:00',
+                'selesai' => '08:20:00',
+                'kelompok_hari' => 'senin-kamis',
+                'sesi' => 'pagi',
+            ]);
+
+            $sesi1 = Sesi::create([
+                'tanggal' => '2026-12-14',
+                'kelas_id' => $this->kelas->id,
+                'jam_pelajaran_id' => $jam1->id,
+                'mapel_id' => $this->mapel->id,
+                'guru_id' => $this->guruPemilik->id,
+                'status' => 'terjadwal',
+            ]);
+
+            Sesi::create([
+                'tanggal' => '2026-12-14',
+                'kelas_id' => $this->kelas->id,
+                'jam_pelajaran_id' => $jam2->id,
+                'mapel_id' => $this->mapel->id,
+                'guru_id' => $this->guruPemilik->id,
+                'status' => 'terjadwal',
+            ]);
+
+            $response = $this->actingAs($this->guruPemilik)->post(route('sesi.generate-kode', $sesi1->id));
+
+            $response->assertSessionHas('generated_kode');
+            $kodeRecord = KodePengganti::where('sesi_id', $sesi1->id)->firstOrFail();
+            $this->assertEquals('2026-12-14 08:20:00', $kodeRecord->berlaku_sampai->timezone($tz)->format('Y-m-d H:i:s'));
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
+    public function test_guru_dashboard_enriches_sesi_hari_ini_with_attendance_and_time_status(): void
+    {
+        $tz = config('absensi.timezone', 'Asia/Jakarta');
+        Carbon::setTestNow(Carbon::create(2026, 12, 14, 16, 20, 0, $tz));
+
+        try {
+            $guruTest = User::factory()->create([
+                'role' => 'guru',
+                'aktif' => true,
+            ]);
+
+            $jamSelesai = JamPelajaran::create([
+                'jam_ke' => 1,
+                'mulai' => '07:20:00',
+                'selesai' => '08:20:00',
+                'kelompok_hari' => 'senin-kamis',
+                'sesi' => 'pagi',
+            ]);
+
+            $jamBerlangsung = JamPelajaran::create([
+                'jam_ke' => 5,
+                'mulai' => '16:00:00',
+                'selesai' => '16:30:00',
+                'kelompok_hari' => 'senin-kamis',
+                'sesi' => 'siang',
+            ]);
+
+            $jamBelum = JamPelajaran::create([
+                'jam_ke' => 9,
+                'mulai' => '16:45:00',
+                'selesai' => '17:15:00',
+                'kelompok_hari' => 'senin-kamis',
+                'sesi' => 'siang',
+            ]);
+
+            Sesi::create([
+                'tanggal' => '2026-12-14',
+                'kelas_id' => $this->kelas->id,
+                'jam_pelajaran_id' => $jamSelesai->id,
+                'mapel_id' => $this->mapel->id,
+                'guru_id' => $guruTest->id,
+                'status' => 'terjadwal',
+            ]);
+
+            Sesi::create([
+                'tanggal' => '2026-12-14',
+                'kelas_id' => $this->kelas->id,
+                'jam_pelajaran_id' => $jamBerlangsung->id,
+                'mapel_id' => $this->mapel->id,
+                'guru_id' => $guruTest->id,
+                'status' => 'terjadwal',
+            ]);
+
+            Sesi::create([
+                'tanggal' => '2026-12-14',
+                'kelas_id' => $this->kelas->id,
+                'jam_pelajaran_id' => $jamBelum->id,
+                'mapel_id' => $this->mapel->id,
+                'guru_id' => $guruTest->id,
+                'status' => 'terjadwal',
+            ]);
+
+            $this->actingAs($guruTest)
+                ->get(route('dashboard'))
+                ->assertOk()
+                ->assertInertia(fn (Assert $page) => $page
+                    ->component('Guru/Dashboard')
+                    ->has('sesiHariIni', 3)
+                    ->where('sesiHariIni.0.status_waktu', 'selesai')
+                    ->where('sesiHariIni.0.bisa_absen', false)
+                    ->where('sesiHariIni.0.status_absen', 'terlewat')
+                    ->where('sesiHariIni.1.status_waktu', 'sedang_berlangsung')
+                    ->where('sesiHariIni.1.bisa_absen', true)
+                    ->where('sesiHariIni.1.status_absen', 'bisa_mulai')
+                    ->where('sesiHariIni.2.status_waktu', 'belum_mulai')
+                    ->where('sesiHariIni.2.bisa_absen', false)
+                    ->where('sesiHariIni.2.status_absen', 'belum_jamnya')
+                );
+        } finally {
+            Carbon::setTestNow();
+        }
     }
 }
 

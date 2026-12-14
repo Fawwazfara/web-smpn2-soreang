@@ -832,7 +832,7 @@ export default function Index({
                                         </button>
                                     )}
 
-                                    {!sesi.guru_pengganti_id && (
+                                    {!sesi.guru_pengganti_id && sesi.status_waktu !== 'selesai' && !['selesai', 'dibatalkan', 'libur', 'digantikan'].includes(sesi.status) && (
                                         <button
                                             type="button"
                                             onClick={() => router.post(route('sesi.generate-kode', sesi.id), {}, { preserveScroll: true })}

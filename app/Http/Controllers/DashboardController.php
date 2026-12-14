@@ -369,7 +369,9 @@ class DashboardController extends Controller
             ])
             ->get();
 
-        $sesiMengajarHariIni = AbsenSesiController::mergeContiguousSessions($sesiMengajarRaw);
+        $sesiMengajarHariIni = AbsenSesiController::enrichSessionBlocks(
+            AbsenSesiController::mergeContiguousSessions($sesiMengajarRaw)
+        );
 
         $piketHariIni = $tahunAjaranAktif
             ? GuruPiket::query()

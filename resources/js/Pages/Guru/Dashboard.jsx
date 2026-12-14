@@ -2,7 +2,7 @@ import { CetakJadwalModal, PrintJadwalSection } from '@/Components/GuruScheduleP
 import Modal from '@/Components/Modal';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { BookOpen, CalendarDays, ClipboardCheck, Clock, KeyRound, MessageCircle, Printer, ShieldCheck, UserCheck, Users } from 'lucide-react';
+import { BookOpen, CalendarDays, CheckCircle2, ClipboardCheck, Clock, Eye, KeyRound, Lock, MessageCircle, Printer, ShieldCheck, UserCheck, Users } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 export default function Dashboard({
@@ -89,8 +89,32 @@ export default function Dashboard({
         (s) => s.active_kode && !s.guru_pengganti && s.status !== 'digantikan'
     );
     const hasUnreplacedSession = sesiHariIni.some(
-        (s) => !s.guru_pengganti && s.status !== 'digantikan'
+        (s) => !s.guru_pengganti && s.status !== 'digantikan' && s.status_waktu !== 'selesai'
     );
+
+    const { orderedSesiHariIni, sesiCounts } = useMemo(() => {
+        const getPriority = (s) => {
+            const w = s.status_waktu ?? 'belum_mulai';
+            if (w === 'sedang_berlangsung') return s.sudah_diabsen ? 1 : 0;
+            if (w === 'belum_mulai') return 2;
+            return 3;
+        };
+
+        const sorted = [...sesiHariIni].sort((a, b) => getPriority(a) - getPriority(b));
+        const counts = sesiHariIni.reduce(
+            (acc, s) => {
+                const w = s.status_waktu ?? 'belum_mulai';
+                if (w === 'sedang_berlangsung') acc.berlangsung += 1;
+                else if (w === 'belum_mulai') acc.belum += 1;
+                else acc.selesai += 1;
+                if (s.sudah_diabsen) acc.sudahDiabsen += 1;
+                return acc;
+            },
+            { berlangsung: 0, belum: 0, selesai: 0, sudahDiabsen: 0 }
+        );
+
+        return { orderedSesiHariIni: sorted, sesiCounts: counts };
+    }, [sesiHariIni]);
 
     useEffect(() => {
         if (!hasUnreplacedSession) return;
@@ -632,6 +656,22 @@ export default function Dashboard({
                                     <h2 className="text-base font-bold text-[#111C2D]">
                                         Jadwal Sesi Mengajar Hari Ini
                                     </h2>
+                                    {sesiCounts.berlangsung > 0 && (
+                                        <span className="inline-flex items-center gap-1 rounded-full bg-[#82F5C1] px-2.5 py-0.5 text-[10px] font-bold text-[#002114]">
+                                            <span className="h-1.5 w-1.5 rounded-full bg-[#006C4A] motion-safe:animate-pulse" />
+                                            {sesiCounts.berlangsung} Bisa Absen
+                                        </span>
+                                    )}
+                                    {sesiCounts.belum > 0 && (
+                                        <span className="inline-flex items-center gap-1 rounded-full border border-[#C5CEE3] bg-[#F5F8FF] px-2.5 py-0.5 text-[10px] font-bold text-[#111C2D]">
+                                            {sesiCounts.belum} Belum Jamnya
+                                        </span>
+                                    )}
+                                    {sesiCounts.selesai > 0 && (
+                                        <span className="inline-flex items-center gap-1 rounded-full border border-[#C5CEE3] bg-[#DFE6F7] px-2.5 py-0.5 text-[10px] font-bold text-[#3F463F]">
+                                            {sesiCounts.selesai} Selesai
+                                        </span>
+                                    )}
                                     {hasPendingReplacement && (
                                         <span className="inline-flex items-center gap-1.5 rounded-full bg-[#82F5C1]/50 px-2.5 py-0.5 text-[10px] font-bold text-[#002114]">
                                             <span className="h-1.5 w-1.5 rounded-full bg-[#006C4A] motion-safe:animate-ping" />
@@ -670,23 +710,40 @@ export default function Dashboard({
                     )}
 
                     <div className="space-y-3">
-                        {sesiHariIni.length === 0 ? (
+                        {orderedSesiHariIni.length === 0 ? (
                             <div className="rounded-xl border border-dashed border-[#DCE5E1] bg-[#F8FAF9] p-6 text-center text-xs text-slate-500">
                                 Tidak ada jadwal sesi mengajar aktif untuk Anda pada hari ini.
                             </div>
                         ) : (
-                            sesiHariIni.map((sesi) => {
+                            orderedSesiHariIni.map((sesi) => {
                                 const jamMulai = sesi.jam_pelajaran?.mulai ? sesi.jam_pelajaran.mulai.slice(0, 5) : '-';
                                 const jamSelesai = sesi.jam_pelajaran?.selesai ? sesi.jam_pelajaran.selesai.slice(0, 5) : '-';
                                 const isReplaced = sesi.guru_pengganti !== null || sesi.status === 'digantikan';
+                                const statusWaktu = sesi.status_waktu ?? 'belum_mulai';
+                                const isOngoing = statusWaktu === 'sedang_berlangsung';
+                                const isUpcoming = statusWaktu === 'belum_mulai';
+                                const isEnded = statusWaktu === 'selesai' || ['selesai', 'dibatalkan', 'libur'].includes(sesi.status);
+                                const sudahDiabsen = Boolean(sesi.sudah_diabsen);
+
+                                const cardStyle = isOngoing
+                                    ? 'border-2 border-[#006C4A] bg-white shadow-sm'
+                                    : isUpcoming
+                                        ? 'border border-[#C5CEE3] bg-[#F5F8FF] hover:border-[#006C4A]'
+                                        : 'border border-[#C5CEE3]/80 bg-[#E8EEFF]/70 opacity-85';
+
+                                const jamBadgeStyle = isOngoing
+                                    ? 'bg-[#006C4A] text-white'
+                                    : isUpcoming
+                                        ? 'bg-[#0D3124] text-white'
+                                        : 'bg-[#263147]/80 text-[#E8EEFF]';
 
                                 return (
                                     <div
                                         key={sesi.id}
-                                        className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-[#C5CEE3] bg-[#F5F8FF] p-3.5 hover:border-[#006C4A] transition-colors duration-150"
+                                        className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl p-3.5 transition-colors duration-150 ${cardStyle}`}
                                     >
                                         <div className="flex items-center gap-3.5 min-w-0">
-                                            <div className="flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-xl bg-[#0D3124] text-white leading-none">
+                                            <div className={`flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-xl leading-none ${jamBadgeStyle}`}>
                                                 <span className="text-[8.5px] font-bold uppercase tracking-wider text-[#9BF6C8]">
                                                     JAM
                                                 </span>
@@ -696,7 +753,7 @@ export default function Dashboard({
                                             </div>
                                             <div className="min-w-0">
                                                 <div className="flex flex-wrap items-center gap-2">
-                                                    <span className="text-xs sm:text-[13.5px] font-bold text-slate-900">
+                                                    <span className="text-xs sm:text-[13.5px] font-bold text-[#111C2D]">
                                                         {sesi.mapel?.nama ?? 'Mata Pelajaran'} | Kelas {sesi.kelas?.nama ?? '-'}
                                                     </span>
                                                     {sesi.jumlah_jam > 1 && (
@@ -704,25 +761,48 @@ export default function Dashboard({
                                                             {sesi.jumlah_jam} JP
                                                         </span>
                                                     )}
-                                                    {isReplaced ? (
+                                                    {isOngoing && sudahDiabsen ? (
+                                                        <span className="inline-flex items-center gap-1 rounded-full bg-[#E5F6ED] border border-[#006C4A]/30 px-2.5 py-0.5 text-[10px] font-bold text-[#006C4A]">
+                                                            <CheckCircle2 className="w-3 h-3 shrink-0" />
+                                                            Sudah Diabsen • Bisa Edit
+                                                        </span>
+                                                    ) : isOngoing ? (
+                                                        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#82F5C1] border border-[#006C4A]/30 px-2.5 py-0.5 text-[10px] font-bold text-[#002114]">
+                                                            <span className="h-1.5 w-1.5 rounded-full bg-[#006C4A] motion-safe:animate-pulse" />
+                                                            Sedang Berlangsung • Bisa Absen
+                                                        </span>
+                                                    ) : isUpcoming ? (
+                                                        <span className="inline-flex items-center gap-1 rounded-full bg-[#E8EEFF] border border-[#C5CEE3] px-2.5 py-0.5 text-[10px] font-bold text-[#111C2D]">
+                                                            <Lock className="w-3 h-3 shrink-0 text-[#263147]" />
+                                                            Terkunci • Belum Jamnya
+                                                        </span>
+                                                    ) : sudahDiabsen ? (
+                                                        <span className="inline-flex items-center gap-1 rounded-full bg-[#E5F6ED] border border-[#006C4A]/20 px-2.5 py-0.5 text-[10px] font-bold text-[#0E7452]">
+                                                            <CheckCircle2 className="w-3 h-3 shrink-0" />
+                                                            Sudah Diabsen • Selesai
+                                                        </span>
+                                                    ) : (
+                                                        <span className="inline-flex items-center gap-1 rounded-full bg-[#DFE6F7] border border-[#C5CEE3] px-2.5 py-0.5 text-[10px] font-bold text-[#3F463F]">
+                                                            <Lock className="w-3 h-3 shrink-0" />
+                                                            Terkunci • Jam Selesai
+                                                        </span>
+                                                    )}
+                                                    {isReplaced && (
                                                         <span className="inline-flex items-center gap-1.5 rounded-full bg-[#82F5C1]/30 border border-[#006C4A]/30 px-2.5 py-0.5 text-[10px] font-bold text-[#002114]">
                                                             <svg className="w-3 h-3 shrink-0 text-[#006C4A]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M5 13l4 4L19 7" />
                                                             </svg>
                                                             Sudah Digantikan oleh: {sesi.guru_pengganti?.nama || 'Guru Piket'}
                                                         </span>
-                                                    ) : sesi.active_kode ? (
+                                                    )}
+                                                    {!isReplaced && sesi.active_kode && !isEnded && (
                                                         <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FEF3E2] border border-[#B45309]/30 px-2.5 py-0.5 text-[10px] font-bold text-[#B45309]">
                                                             <span className="h-1.5 w-1.5 rounded-full bg-[#B45309] motion-safe:animate-pulse" />
                                                             Kode: {sesi.active_kode.kode} (Sisa: {getRemainingTime(sesi.active_kode.berlaku_sampai)})
                                                         </span>
-                                                    ) : (
-                                                        <span className="rounded-md bg-[#E5F6ED] px-2 py-0.5 text-[10px] font-bold text-[#0E7452]">
-                                                            Sesi Terjadwal
-                                                        </span>
                                                     )}
                                                 </div>
-                                                <div className="mt-1 flex flex-wrap items-center gap-3 text-[11px] text-slate-500">
+                                                <div className="mt-1 flex flex-wrap items-center gap-3 text-[11px] text-[#3F463F]">
                                                     <span className="inline-flex items-center gap-1">
                                                         <Clock className="w-3.5 h-3.5 text-[#006C4A] shrink-0" />
                                                         {jamMulai} - {jamSelesai} WIB
@@ -736,18 +816,37 @@ export default function Dashboard({
                                         </div>
 
                                         <div className="flex flex-wrap items-center gap-2 shrink-0 sm:self-auto">
-                                            <Link
-                                                href={route('guru.absen-sesi.show', sesi.id)}
-                                                className="rounded-lg bg-[#006C4A] hover:bg-[#002114] text-white px-3.5 py-2 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition shadow-xs whitespace-nowrap"
-                                            >
-                                                <ClipboardCheck className="w-4 h-4 shrink-0 text-[#82F5C1]" />
-                                                <span>Absen Kelas</span>
-                                            </Link>
+                                            {isOngoing ? (
+                                                <Link
+                                                    href={route('guru.absen-sesi.show', sesi.id)}
+                                                    className="rounded-lg bg-[#006C4A] hover:bg-[#002114] text-white px-3.5 py-2 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition shadow-xs whitespace-nowrap"
+                                                >
+                                                    <ClipboardCheck className="w-4 h-4 shrink-0 text-[#82F5C1]" />
+                                                    <span>{sudahDiabsen ? 'Edit Absen' : 'Absen Kelas'}</span>
+                                                </Link>
+                                            ) : isUpcoming ? (
+                                                <Link
+                                                    href={route('guru.absen-sesi.show', sesi.id)}
+                                                    className="rounded-lg border border-[#C5CEE3] bg-white hover:bg-[#F5F8FF] text-[#111C2D] px-3.5 py-2 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition whitespace-nowrap"
+                                                >
+                                                    <Lock className="w-3.5 h-3.5 shrink-0 text-[#263147]" />
+                                                    <span>Lihat Siswa</span>
+                                                </Link>
+                                            ) : (
+                                                <Link
+                                                    href={route('guru.absen-sesi.show', sesi.id)}
+                                                    className="rounded-lg border border-[#C5CEE3] bg-white/80 hover:bg-white text-[#3F463F] px-3.5 py-2 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition whitespace-nowrap"
+                                                >
+                                                    <Eye className="w-3.5 h-3.5 shrink-0 text-[#3F463F]" />
+                                                    <span>Lihat Rekap</span>
+                                                </Link>
+                                            )}
+
                                             {isReplaced ? (
                                                 <span className="rounded-lg bg-[#E6F5EE] px-3 py-1.5 text-xs font-bold text-[#0E7452]">
                                                     ✓ Sudah Digantikan
                                                 </span>
-                                            ) : sesi.active_kode ? (
+                                            ) : isEnded ? null : sesi.active_kode ? (
                                                 <div className="flex flex-wrap items-center gap-1.5">
                                                     <button
                                                         type="button"
