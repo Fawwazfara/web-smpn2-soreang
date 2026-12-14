@@ -692,5 +692,50 @@ class AbsenSesiTest extends TestCase
                 ->where('piketMode.has_piket_today', true)
             );
     }
+
+    public function test_ensure_today_sessions_skips_slots_with_null_guru_id(): void
+    {
+        $tz = config('absensi.timezone', 'Asia/Jakarta');
+        Carbon::setTestNow(Carbon::create(2026, 12, 14, 9, 0, 0, $tz)); // Senin
+
+        $ta = TahunAjaran::where('aktif', true)->firstOrFail();
+        $versi = JadwalVersi::create([
+            'nama' => 'Versi Aktif Nullable Guru',
+            'berlaku_mulai' => '2026-07-01',
+            'berlaku_sampai' => '2026-12-31',
+            'status' => 'aktif',
+        ]);
+
+        $jamNullGuru = JamPelajaran::create([
+            'jam_ke' => 3,
+            'sesi' => 'pagi',
+            'hari' => 1,
+            'mulai' => '08:30:00',
+            'selesai' => '09:00:00',
+            'kelompok_hari' => 'senin-kamis',
+        ]);
+
+        $mapel = Mapel::create(['kode' => 'BIN', 'nama' => 'Bahasa Indonesia', 'kelompok_kurikulum' => 'A']);
+
+        \App\Models\JadwalSlot::create([
+            'versi_id' => $versi->id,
+            'hari' => 1,
+            'kelas_id' => $this->kelas->id,
+            'jam_pelajaran_id' => $jamNullGuru->id,
+            'mapel_id' => $mapel->id,
+            'guru_id' => null,
+        ]);
+
+        JadwalController::forgetTodaySessionsCache($versi->id);
+
+        $this->actingAs($this->guru)
+            ->get(route('dashboard'))
+            ->assertOk();
+
+        $this->assertDatabaseMissing('sesi', [
+            'kelas_id' => $this->kelas->id,
+            'jam_pelajaran_id' => $jamNullGuru->id,
+        ]);
+    }
 }
 

@@ -616,9 +616,14 @@ class JadwalController extends Controller
 
             $daySlots = $activeVersion->jadwalSlot()
                 ->where('hari', $dayOfWeek)
+                ->whereNotNull('guru_id')
                 ->get();
 
             foreach ($daySlots as $slot) {
+                if (! $slot->guru_id) {
+                    continue;
+                }
+
                 $exists = Sesi::query()
                     ->whereDate('tanggal', $todayStr)
                     ->where('kelas_id', $slot->kelas_id)
@@ -665,6 +670,7 @@ class JadwalController extends Controller
 
         $slotsQuery = $activeVersion->jadwalSlot()
             ->join('jam_pelajaran', 'jadwal_slot.jam_pelajaran_id', '=', 'jam_pelajaran.id')
+            ->whereNotNull('jadwal_slot.guru_id')
             ->select('jadwal_slot.*');
 
         if ($sesi) {
@@ -690,6 +696,10 @@ class JadwalController extends Controller
                 $daySlots = $slots->where('hari', $dayOfWeek);
 
                 foreach ($daySlots as $slot) {
+                    if (! $slot->guru_id) {
+                        continue;
+                    }
+
                     $dateStr = $current->toDateString();
                     $exists = Sesi::query()
                         ->whereDate('tanggal', $dateStr)
