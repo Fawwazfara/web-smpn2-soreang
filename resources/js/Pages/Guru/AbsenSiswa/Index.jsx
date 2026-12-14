@@ -131,6 +131,13 @@ function getStatusBadge(sesi, mulai, selesai) {
     };
 }
 
+function getCatatanPlaceholder(status) {
+    if (status === 'S') return 'Keterangan sakit (mis. Demam)...';
+    if (status === 'I') return 'Keterangan izin (mis. Lomba antar sekolah)...';
+    if (status === 'A') return 'Keterangan alfa (opsional)...';
+    return 'Tambah catatan (opsional)...';
+}
+
 function buildInitialAttendance(siswas, absenMap) {
     const init = {};
     siswas.forEach((s) => {
@@ -1030,10 +1037,22 @@ export default function Index({
                                                     )}
                                                 </div>
 
-                                                {att.catatan && (
-                                                    <p className="text-[11px] text-[#3F463F] pl-4">
-                                                        Catatan: {att.catatan}
-                                                    </p>
+                                                {canModifyForm && ['S', 'I', 'A'].includes(att.status) ? (
+                                                    <div className="pl-4">
+                                                        <input
+                                                            type="text"
+                                                            value={att.catatan}
+                                                            onChange={(e) => handleCatatanChange(siswa.id, e.target.value)}
+                                                            placeholder={getCatatanPlaceholder(att.status)}
+                                                            className="w-full rounded-lg border border-[#C5CEE3] bg-white px-2.5 py-1.5 text-xs text-[#111C2D] placeholder:text-[#3F463F]/55 focus:border-[#006C4A] focus:outline-none focus:ring-1 focus:ring-[#006C4A]"
+                                                        />
+                                                    </div>
+                                                ) : (
+                                                    att.catatan && (
+                                                        <p className="text-[11px] text-[#3F463F] pl-4">
+                                                            Keterangan: {att.catatan}
+                                                        </p>
+                                                    )
                                                 )}
 
                                                 {hasToken && (
@@ -1128,7 +1147,7 @@ export default function Index({
                                                                     type="text"
                                                                     value={att.catatan}
                                                                     onChange={(e) => handleCatatanChange(siswa.id, e.target.value)}
-                                                                    placeholder="Tambah catatan..."
+                                                                    placeholder={getCatatanPlaceholder(att.status)}
                                                                     className="w-full px-2.5 py-1 text-sm bg-transparent border-b border-transparent focus:border-[#006C4A] focus:outline-none placeholder:text-[#3F463F]/40 transition-colors text-[#111C2D]"
                                                                 />
                                                             ) : (
