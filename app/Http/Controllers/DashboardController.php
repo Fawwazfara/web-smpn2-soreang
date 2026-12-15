@@ -520,6 +520,7 @@ class DashboardController extends Controller
             ->with('waliKelas:id,nama')
             ->withCount('siswa')
             ->when($tahunAjaranAktif, fn ($q) => $q->where('tahun_ajaran_id', $tahunAjaranAktif->id))
+            ->orderBy('tingkat')
             ->orderBy('nama')
             ->get();
 

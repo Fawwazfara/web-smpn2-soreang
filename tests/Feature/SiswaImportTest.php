@@ -8,6 +8,7 @@ use App\Models\TahunAjaran;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Inertia\Testing\AssertableInertia as Assert;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
@@ -312,6 +313,28 @@ class SiswaImportTest extends TestCase
         $this->assertDatabaseMissing('siswa', [
             'nama' => 'ZAHRA NUR LATIFAH',
         ]);
+    }
+
+    public function test_admin_siswa_index_sorts_kelas_list_from_smallest_tingkat(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $ta = $this->createTahunAjaran();
+
+        Kelas::create(['nama' => 'IX-A', 'tingkat' => 9, 'sesi' => 'siang', 'tahun_ajaran_id' => $ta->id]);
+        Kelas::create(['nama' => 'VIII-A', 'tingkat' => 8, 'sesi' => 'pagi', 'tahun_ajaran_id' => $ta->id]);
+        Kelas::create(['nama' => 'VII-B', 'tingkat' => 7, 'sesi' => 'pagi', 'tahun_ajaran_id' => $ta->id]);
+        Kelas::create(['nama' => 'VII-A', 'tingkat' => 7, 'sesi' => 'pagi', 'tahun_ajaran_id' => $ta->id]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.siswa.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Siswa/Index')
+                ->where('kelasList.0.nama', 'VII-A')
+                ->where('kelasList.1.nama', 'VII-B')
+                ->where('kelasList.2.nama', 'VIII-A')
+                ->where('kelasList.3.nama', 'IX-A')
+            );
     }
 }
 

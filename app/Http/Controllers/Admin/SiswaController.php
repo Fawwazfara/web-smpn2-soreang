@@ -44,8 +44,9 @@ class SiswaController extends Controller
 
         $kelasList = Kelas::query()
             ->with('tahunAjaran:id,nama,semester,aktif')
+            ->orderBy('tingkat')
             ->orderBy('nama')
-            ->get(['id', 'nama', 'tahun_ajaran_id']);
+            ->get(['id', 'nama', 'tingkat', 'tahun_ajaran_id']);
 
         $tahunAjaranAktif = TahunAjaran::where('aktif', true)
             ->first(['id', 'nama', 'semester']);

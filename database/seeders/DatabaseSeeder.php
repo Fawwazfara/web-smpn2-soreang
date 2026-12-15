@@ -123,6 +123,9 @@ class DatabaseSeeder extends Seeder
         $kelasIndex = 0;
         foreach ($kelasModels as $kelas) {
             $kelasIndex++;
+            if (in_array($kelas->nama, ['VII-A', 'VII-B'], true)) {
+                continue;
+            }
             for ($no = 1; $no <= 12; $no++) {
                 $isLaki = $no % 2 === 1;
                 $firstList = $isLaki ? $namaDepanL : $namaDepanP;
