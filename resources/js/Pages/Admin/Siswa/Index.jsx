@@ -1196,7 +1196,7 @@ export default function Index({
                             <div>
                                 <h3 className="text-[20px] font-bold text-[#111C2D]">Import Data Siswa (Excel / CSV)</h3>
                                 <p className="text-[13px] text-[#3F463F] mt-0.5">
-                                    Tambahkan banyak data siswa per kelas atau multi-kelas sekaligus menggunakan kolom KELAS.
+                                    Mendukung file Template SiSADA maupun workbook Daftar Hadir Tatap Muka Sekolah (multi-sheet per kelas seperti 7A–9D).
                                 </p>
                             </div>
                             <button
@@ -1260,7 +1260,7 @@ export default function Index({
                                     />
                                 </div>
                                 <span className="text-[11px] text-[#3F463F]">
-                                    Kolom wajib: NIS, NAMA. Kolom opsional: JENIS_KELAMIN (L/P), NO_HP_ORTU, KELAS. Maksimal 2 MB.
+                                    Format 1 (Template): NIS, NAMA, JENIS_KELAMIN (L/P), NO_HP_ORTU, KELAS. Format 2 (Daftar Hadir Sekolah): file .xlsx multi-sheet dengan kolom INDUK, NAMA SISWA, J/K (kelas yang belum ada otomatis dibuat di Tahun Ajaran aktif). Maksimal 5 MB.
                                 </span>
                             </div>
 

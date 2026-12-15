@@ -191,5 +191,127 @@ class SiswaImportTest extends TestCase
             'kelas_id' => $kelasViiA->id,
         ]);
     }
+
+    public function test_admin_can_import_multi_sheet_school_attendance_excel_format(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $ta = $this->createTahunAjaran();
+        $kelasIxA = Kelas::create([
+            'nama' => 'IX-A',
+            'tingkat' => 9,
+            'sesi' => 'siang',
+            'tahun_ajaran_id' => $ta->id,
+        ]);
+        $kelasViiiA = Kelas::create([
+            'nama' => 'VIII-A',
+            'tingkat' => 8,
+            'sesi' => 'pagi',
+            'tahun_ajaran_id' => $ta->id,
+        ]);
+
+        $spreadsheet = new Spreadsheet();
+
+        $sheet9A = $spreadsheet->getActiveSheet();
+        $sheet9A->setTitle('9A');
+        $sheet9A->setCellValue('A7', 'DAFTAR HADIR TATAP MUKA PESERTA DIDIK');
+        $sheet9A->setCellValue('P10', '9A');
+        $sheet9A->setCellValue('A15', 'NOMOR');
+        $sheet9A->setCellValue('C15', 'NAMA SISWA');
+        $sheet9A->setCellValue('D15', 'J/K');
+        $sheet9A->setCellValue('A16', 'URT');
+        $sheet9A->setCellValue('B16', 'INDUK');
+        $sheet9A->setCellValue('A17', 1);
+        $sheet9A->setCellValueExplicit('B17', '2425.7.001', DataType::TYPE_STRING);
+        $sheet9A->setCellValue('C17', 'ABISHA ERNATA');
+        $sheet9A->setCellValue('D17', 'L');
+        $sheet9A->setCellValue('A18', 2);
+        $sheet9A->setCellValueExplicit('B18', '2425.7.002', DataType::TYPE_STRING);
+        $sheet9A->setCellValue('C18', 'ALSA NURRAHMADHANI');
+        $sheet9A->setCellValue('D18', 'P');
+        $sheet9A->setCellValue('L20', 'Soreang, …………');
+        $sheet9A->setCellValue('L21', 'Guru Mata Pelajaran');
+
+        $sheet8A = $spreadsheet->createSheet();
+        $sheet8A->setTitle('8A');
+        $sheet8A->setCellValue('A7', 'DAFTAR HADIR TATAP MUKA PESERTA DIDIK');
+        $sheet8A->setCellValue('P10', '8A');
+        $sheet8A->setCellValue('A15', 'NOMOR');
+        $sheet8A->setCellValue('C15', 'NAMA SISWA');
+        $sheet8A->setCellValue('D15', 'J/K');
+        $sheet8A->setCellValue('A16', 'URT');
+        $sheet8A->setCellValue('B16', 'INDUK');
+        $sheet8A->setCellValue('A17', 1);
+        $sheet8A->setCellValueExplicit('B17', '2526.7.001', DataType::TYPE_STRING);
+        $sheet8A->setCellValue('C17', 'BAGAS PRATAMA');
+        $sheet8A->setCellValue('D17', 'L');
+
+        $sheet7D = $spreadsheet->createSheet();
+        $sheet7D->setTitle('7D');
+        $sheet7D->setCellValue('A7', 'DAFTAR HADIR TATAP MUKA PESERTA DIDIK');
+        $sheet7D->setCellValue('P10', '7D');
+        $sheet7D->setCellValue('A15', 'NOMOR');
+        $sheet7D->setCellValue('C15', 'NAMA SISWA');
+        $sheet7D->setCellValue('D15', 'J/K');
+        $sheet7D->setCellValue('A16', 'URT');
+        $sheet7D->setCellValue('B16', 'INDUK');
+        $sheet7D->setCellValue('A17', 1);
+        $sheet7D->setCellValueExplicit('B17', '2627.7.001', DataType::TYPE_STRING);
+        $sheet7D->setCellValue('C17', 'ANANDA PRATAMA');
+        $sheet7D->setCellValue('D17', 'L');
+        $sheet7D->setCellValue('A18', 2);
+        $sheet7D->setCellValue('C18', 'ZAHRA NUR LATIFAH');
+        $sheet7D->setCellValue('D18', 'P');
+
+        $tmpPath = sys_get_temp_dir() . '/' . uniqid('siswa_sordu_', true) . '.xlsx';
+        $writer = new Xlsx($spreadsheet);
+        $writer->save($tmpPath);
+
+        $file = new UploadedFile(
+            $tmpPath,
+            'ABSEN SISWA SORDU TA 2026-2027.xlsx',
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            null,
+            true
+        );
+
+        $this->actingAs($admin)
+            ->post(route('admin.siswa.import'), ['file' => $file])
+            ->assertRedirect()
+            ->assertSessionHas('success')
+            ->assertSessionHas('import_errors');
+
+        $this->assertDatabaseHas('siswa', [
+            'nis' => '2425.7.001',
+            'nama' => 'ABISHA ERNATA',
+            'jenis_kelamin' => 'L',
+            'kelas_id' => $kelasIxA->id,
+        ]);
+
+        $this->assertDatabaseHas('siswa', [
+            'nis' => '2425.7.002',
+            'jenis_kelamin' => 'P',
+            'kelas_id' => $kelasIxA->id,
+        ]);
+
+        $this->assertDatabaseHas('siswa', [
+            'nis' => '2526.7.001',
+            'nama' => 'BAGAS PRATAMA',
+            'kelas_id' => $kelasViiiA->id,
+        ]);
+
+        $kelasViiD = Kelas::where('nama', 'VII-D')->firstOrFail();
+        $this->assertEquals(7, $kelasViiD->tingkat);
+        $this->assertEquals('pagi', $kelasViiD->sesi);
+
+        $this->assertDatabaseHas('siswa', [
+            'nis' => '2627.7.001',
+            'nama' => 'ANANDA PRATAMA',
+            'kelas_id' => $kelasViiD->id,
+        ]);
+
+        $this->assertDatabaseMissing('siswa', [
+            'nama' => 'ZAHRA NUR LATIFAH',
+        ]);
+    }
 }
 

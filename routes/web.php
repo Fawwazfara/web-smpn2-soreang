@@ -66,7 +66,7 @@ Route::get('/uploads/{path}', function (string $path) {
     if (
         count($segments) < 2
         || in_array('..', $segments, true)
-        || ! in_array($segments[0], ['berita', 'landing', 'guru', 'siswa'], true)
+        || ! in_array($segments[0], ['berita', 'landing', 'guru', 'siswa', 'kepsek'], true)
     ) {
         abort(404);
     }

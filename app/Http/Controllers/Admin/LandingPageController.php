@@ -39,7 +39,7 @@ class LandingPageController extends Controller
     public function storeMedia(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'section' => ['required', 'in:hero,galeri'],
+            'section' => ['required', 'in:hero,galeri,kepsek'],
             'judul' => ['required', 'string', 'max:255'],
             'kategori' => ['nullable', 'string', 'max:64'],
             'deskripsi' => ['nullable', 'string', 'max:1000'],
@@ -48,7 +48,8 @@ class LandingPageController extends Controller
             'aktif' => ['nullable', 'boolean'],
         ]);
 
-        $data['gambar_path'] = $this->uploadFile($request->file('gambar'), 'uploads/landing');
+        $folder = $data['section'] === 'kepsek' ? 'uploads/kepsek' : 'uploads/landing';
+        $data['gambar_path'] = $this->uploadFile($request->file('gambar'), $folder);
         $data['urutan'] = $data['urutan'] ?? 0;
         $data['aktif'] = $request->boolean('aktif', true);
 
@@ -60,7 +61,7 @@ class LandingPageController extends Controller
     public function updateMedia(Request $request, LandingMedia $landingMedia): RedirectResponse
     {
         $data = $request->validate([
-            'section' => ['required', 'in:hero,galeri'],
+            'section' => ['required', 'in:hero,galeri,kepsek'],
             'judul' => ['required', 'string', 'max:255'],
             'kategori' => ['nullable', 'string', 'max:64'],
             'deskripsi' => ['nullable', 'string', 'max:1000'],
@@ -71,7 +72,8 @@ class LandingPageController extends Controller
 
         if ($request->hasFile('gambar')) {
             $this->deleteLocalFile($landingMedia->gambar_path);
-            $data['gambar_path'] = $this->uploadFile($request->file('gambar'), 'uploads/landing');
+            $folder = $data['section'] === 'kepsek' ? 'uploads/kepsek' : 'uploads/landing';
+            $data['gambar_path'] = $this->uploadFile($request->file('gambar'), $folder);
         }
 
         $data['urutan'] = $data['urutan'] ?? $landingMedia->urutan;

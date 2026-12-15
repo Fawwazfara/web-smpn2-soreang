@@ -69,7 +69,7 @@ const getCategoryColor = (kategori) => {
     return colors[kategori] || 'bg-[#E8EEFF] text-[#111C2D] border-[#C5CEE3]';
 };
 
-export default function Welcome({ auth, berita = [], heroMedia = [], galeriMedia = [], guruList = [] }) {
+export default function Welcome({ auth, berita = [], heroMedia = [], galeriMedia = [], kepsekMedia = null, guruList = [] }) {
     const displayNews = useMemo(() => {
         return Array.isArray(berita) ? berita.slice(0, 4) : [];
     }, [berita]);
@@ -80,8 +80,14 @@ export default function Welcome({ auth, berita = [], heroMedia = [], galeriMedia
     const heroAlt = heroMedia?.[0]?.judul || 'Lingkungan Belajar SMP Negeri 2 Soreang';
 
     const principalImage =
+        kepsekMedia?.gambar_path ||
         heroMedia?.[1]?.gambar_path ||
         'https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=900&q=80';
+    const principalName = kepsekMedia?.judul || 'Drs. H. Ahmad Fauzi, M.Pd.';
+    const principalRole = kepsekMedia?.kategori || 'Kepala Sekolah SMPN 2 Soreang';
+    const principalQuote =
+        kepsekMedia?.deskripsi ||
+        'Pendidikan Berkualitas Bermula Dari Kedisiplinan yang Berkeadaban dan Akuntabel.';
 
     const galleryPreview = useMemo(() => {
         if (Array.isArray(galeriMedia) && galeriMedia.length > 0) {
@@ -236,16 +242,16 @@ export default function Welcome({ auth, berita = [], heroMedia = [], galeriMedia
                         <div className="relative h-full min-h-[360px] rounded-[28px] overflow-hidden border border-[#C5CEE3] bg-[#002114]">
                             <img
                                 src={principalImage}
-                                alt="Kepala Sekolah SMPN 2 Soreang"
+                                alt={principalName}
                                 className="w-full h-full object-cover object-top ui-content-image"
                             />
                             <div className="absolute inset-0 bg-gradient-to-t from-[#002114] via-[#002114]/40 to-transparent" />
                             <div className="absolute bottom-4 left-4 right-4 p-4 rounded-2xl bg-[#002114]/90 border border-[#82F5C1]/25 text-white">
                                 <p className="text-base sm:text-lg font-extrabold text-white">
-                                    Drs. H. Ahmad Fauzi, M.Pd.
+                                    {principalName}
                                 </p>
                                 <p className="text-[#82F5C1] text-xs font-semibold mt-0.5">
-                                    Kepala Sekolah SMPN 2 Soreang
+                                    {principalRole}
                                 </p>
                             </div>
                         </div>
@@ -259,7 +265,7 @@ export default function Welcome({ auth, berita = [], heroMedia = [], galeriMedia
                                     Sambutan Kepala Sekolah
                                 </span>
                                 <h2 className="mt-4 text-2xl sm:text-3xl font-extrabold text-[#111C2D] tracking-tight leading-snug">
-                                    &ldquo;Pendidikan Berkualitas Bermula Dari Kedisiplinan yang Berkeadaban dan Akuntabel.&rdquo;
+                                    &ldquo;{principalQuote}&rdquo;
                                 </h2>
                                 <p className="mt-3 text-[#3F463F] text-sm sm:text-base leading-relaxed">
                                     Kami mendedikasikan sekolah ini sebagai wadah tumbuh kembang insan muda Kabupaten Bandung yang tangguh dalam sains, berakhlak mulia, serta berakar luhur pada kearifan budaya Sunda.

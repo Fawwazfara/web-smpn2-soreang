@@ -10,6 +10,9 @@ export default function Index({ auth, media = [], guru = [], flash }) {
     const [guruModalOpen, setGuruModalOpen] = useState(false);
     const [editingGuru, setEditingGuru] = useState(null);
 
+    const heroGaleriMedia = media.filter((item) => item.section !== 'kepsek');
+    const kepsekMedia = media.filter((item) => item.section === 'kepsek');
+
     const mediaForm = useForm({
         section: 'hero',
         judul: '',
@@ -28,12 +31,12 @@ export default function Index({ auth, media = [], guru = [], flash }) {
         aktif: true,
     });
 
-    const openCreateMedia = () => {
+    const openCreateMedia = (defaultSection = 'hero') => {
         setEditingMedia(null);
         mediaForm.setData({
-            section: 'hero',
+            section: defaultSection,
             judul: '',
-            kategori: 'Fasilitas',
+            kategori: defaultSection === 'kepsek' ? 'Kepala Sekolah SMPN 2 Soreang' : 'Fasilitas',
             deskripsi: '',
             gambar: null,
             urutan: 0,
@@ -135,21 +138,30 @@ export default function Index({ auth, media = [], guru = [], flash }) {
                 <div className="bg-[#E8EEFF] border border-[#C5CEE3] rounded-3xl p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                     <div>
                         <h1 className="text-2xl font-bold text-[#111C2D]">
-                            Kelola Landing Page &amp; Informasi Guru
+                            Kelola Landing Page, Kepala Sekolah &amp; Guru
                         </h1>
                         <p className="text-sm text-[#3F463F] mt-1">
-                            Atur foto Hero/Banner, Galeri Fasilitas, serta daftar profil Guru yang tampil di halaman publik.
+                            Atur foto Hero/Banner, Galeri Fasilitas, Kepala Sekolah, serta daftar profil Guru yang tampil di halaman publik.
                         </p>
                     </div>
                     <div className="flex items-center gap-3">
                         {activeTab === 'media' ? (
                             <button
                                 type="button"
-                                onClick={openCreateMedia}
+                                onClick={() => openCreateMedia('hero')}
                                 className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#002114] text-white text-sm font-semibold hover:bg-[#143823] transition"
                             >
                                 <Plus className="w-4 h-4 text-[#82F5C1]" />
                                 Tambah Foto
+                            </button>
+                        ) : activeTab === 'kepsek' ? (
+                            <button
+                                type="button"
+                                onClick={() => openCreateMedia('kepsek')}
+                                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#002114] text-white text-sm font-semibold hover:bg-[#143823] transition"
+                            >
+                                <Plus className="w-4 h-4 text-[#82F5C1]" />
+                                Tambah Foto Kepsek
                             </button>
                         ) : (
                             <button
@@ -173,7 +185,7 @@ export default function Index({ auth, media = [], guru = [], flash }) {
                 )}
 
                     {/* Tabs */}
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                         <button
                             type="button"
                             onClick={() => setActiveTab('media')}
@@ -183,7 +195,18 @@ export default function Index({ auth, media = [], guru = [], flash }) {
                                     : 'bg-[#E8EEFF] text-[#111C2D] border border-[#C5CEE3]'
                             }`}
                         >
-                            Foto Hero & Galeri ({media.length})
+                            Foto Hero &amp; Galeri ({heroGaleriMedia.length})
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setActiveTab('kepsek')}
+                            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold transition ${
+                                activeTab === 'kepsek'
+                                    ? 'bg-[#002114] text-white'
+                                    : 'bg-[#E8EEFF] text-[#111C2D] border border-[#C5CEE3]'
+                            }`}
+                        >
+                            Kepala Sekolah ({kepsekMedia.length})
                         </button>
                         <button
                             type="button"
@@ -201,12 +224,12 @@ export default function Index({ auth, media = [], guru = [], flash }) {
                     {/* Tab Content: Media */}
                     {activeTab === 'media' && (
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                            {media.length === 0 ? (
+                            {heroGaleriMedia.length === 0 ? (
                                 <div className="col-span-full bg-[#E8EEFF] border border-[#C5CEE3] rounded-3xl p-10 text-center text-[#3F463F]">
                                     Belum ada foto landing page. Klik "Tambah Foto" untuk menambahkan foto Hero/Banner atau Galeri Fasilitas.
                                 </div>
                             ) : (
-                                media.map((item) => (
+                                heroGaleriMedia.map((item) => (
                                     <div
                                         key={item.id}
                                         className="bg-[#E8EEFF] border border-[#C5CEE3] rounded-3xl overflow-hidden flex flex-col"
@@ -241,6 +264,73 @@ export default function Index({ auth, media = [], guru = [], flash }) {
                                                 </h3>
                                                 {item.deskripsi && (
                                                     <p className="text-xs text-[#3F463F] mt-1 line-clamp-2">
+                                                        {item.deskripsi}
+                                                    </p>
+                                                )}
+                                            </div>
+                                            <div className="flex items-center gap-2 pt-2 border-t border-[#C5CEE3]">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => openEditMedia(item)}
+                                                    className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-[#263147] text-white text-xs font-semibold hover:opacity-90"
+                                                >
+                                                    <Pencil className="w-3.5 h-3.5" />
+                                                    Edit
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => deleteMedia(item.id)}
+                                                    className="inline-flex items-center justify-center p-2 rounded-lg bg-[#C41E1E] text-white hover:opacity-90"
+                                                    title="Hapus"
+                                                >
+                                                    <Trash2 className="w-3.5 h-3.5" />
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                ))
+                            )}
+                        </div>
+                    )}
+
+                    {/* Tab Content: Kepala Sekolah */}
+                    {activeTab === 'kepsek' && (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                            {kepsekMedia.length === 0 ? (
+                                <div className="col-span-full bg-[#E8EEFF] border border-[#C5CEE3] rounded-3xl p-10 text-center text-[#3F463F]">
+                                    Belum ada foto &amp; profil Kepala Sekolah. Klik &quot;Tambah Foto Kepsek&quot; untuk mengganti data default di Beranda dan Halaman Profil.
+                                </div>
+                            ) : (
+                                kepsekMedia.map((item) => (
+                                    <div
+                                        key={item.id}
+                                        className="bg-[#E8EEFF] border border-[#C5CEE3] rounded-3xl overflow-hidden flex flex-col"
+                                    >
+                                        <div className="aspect-[3/4] bg-[#CFD9F0] relative overflow-hidden">
+                                            <img
+                                                src={item.gambar_path}
+                                                alt={item.judul}
+                                                className="w-full h-full object-cover object-top"
+                                            />
+                                            <span className="absolute top-3 left-3 px-2.5 py-1 rounded-md text-xs font-semibold bg-[#002114] text-[#82F5C1] uppercase">
+                                                KEPSEK
+                                            </span>
+                                            {!item.aktif && (
+                                                <span className="absolute top-3 right-3 px-2.5 py-1 rounded-md text-xs font-semibold bg-[#C41E1E] text-white">
+                                                    Nonaktif
+                                                </span>
+                                            )}
+                                        </div>
+                                        <div className="p-5 flex-1 flex flex-col justify-between gap-4">
+                                            <div>
+                                                <h3 className="text-base font-bold text-[#111C2D]">
+                                                    {item.judul}
+                                                </h3>
+                                                <p className="text-xs font-medium text-[#006C4A] mt-0.5">
+                                                    {item.kategori || 'Kepala Sekolah SMPN 2 Soreang'}
+                                                </p>
+                                                {item.deskripsi && (
+                                                    <p className="text-xs text-[#3F463F] mt-2 line-clamp-3">
                                                         {item.deskripsi}
                                                     </p>
                                                 )}
@@ -345,7 +435,9 @@ export default function Index({ auth, media = [], guru = [], flash }) {
                     <div className="bg-[#E8EEFF] border border-[#C5CEE3] rounded-3xl max-w-lg w-full p-6 space-y-4">
                         <div className="flex items-center justify-between">
                             <h2 className="text-lg font-bold text-[#111C2D]">
-                                {editingMedia ? 'Edit Foto Landing Page' : 'Tambah Foto Landing Page'}
+                                {mediaForm.data.section === 'kepsek'
+                                    ? (editingMedia ? 'Edit Foto & Profil Kepala Sekolah' : 'Tambah Foto & Profil Kepala Sekolah')
+                                    : (editingMedia ? 'Edit Foto Landing Page' : 'Tambah Foto Landing Page')}
                             </h2>
                             <button
                                 type="button"
@@ -369,17 +461,18 @@ export default function Index({ auth, media = [], guru = [], flash }) {
                                     >
                                         <option value="hero">Hero / Banner</option>
                                         <option value="galeri">Galeri Fasilitas</option>
+                                        <option value="kepsek">Kepala Sekolah</option>
                                     </select>
                                 </div>
                                 <div>
                                     <label className="block text-xs font-semibold text-[#111C2D] mb-1">
-                                        Kategori
+                                        {mediaForm.data.section === 'kepsek' ? 'Jabatan / NIP (Opsional)' : 'Kategori'}
                                     </label>
                                     <input
                                         type="text"
                                         value={mediaForm.data.kategori}
                                         onChange={(e) => mediaForm.setData('kategori', e.target.value)}
-                                        placeholder="Fasilitas / Kegiatan"
+                                        placeholder={mediaForm.data.section === 'kepsek' ? 'Kepala Sekolah SMPN 2 Soreang' : 'Fasilitas / Kegiatan'}
                                         className="w-full rounded-lg border border-[#C5CEE3] bg-white px-3 py-2 text-sm text-[#111C2D]"
                                     />
                                 </div>
@@ -387,13 +480,14 @@ export default function Index({ auth, media = [], guru = [], flash }) {
 
                             <div>
                                 <label className="block text-xs font-semibold text-[#111C2D] mb-1">
-                                    Judul
+                                    {mediaForm.data.section === 'kepsek' ? 'Nama Lengkap & Gelar Kepala Sekolah' : 'Judul'}
                                 </label>
                                 <input
                                     type="text"
                                     required
                                     value={mediaForm.data.judul}
                                     onChange={(e) => mediaForm.setData('judul', e.target.value)}
+                                    placeholder={mediaForm.data.section === 'kepsek' ? 'Contoh: Drs. H. Ahmad Fauzi, M.Pd.' : ''}
                                     className="w-full rounded-lg border border-[#C5CEE3] bg-white px-3 py-2 text-sm text-[#111C2D]"
                                 />
                                 {mediaForm.errors.judul && (
@@ -403,7 +497,7 @@ export default function Index({ auth, media = [], guru = [], flash }) {
 
                             <div>
                                 <label className="block text-xs font-semibold text-[#111C2D] mb-1">
-                                    Deskripsi (Opsional)
+                                    {mediaForm.data.section === 'kepsek' ? 'Kutipan / Sambutan Singkat (Opsional)' : 'Deskripsi (Opsional)'}
                                 </label>
                                 <textarea
                                     rows={2}
@@ -424,6 +518,11 @@ export default function Index({ auth, media = [], guru = [], flash }) {
                                     onChange={(e) => mediaForm.setData('gambar', e.target.files[0])}
                                     className="w-full text-sm text-[#3F463F]"
                                 />
+                                {mediaForm.data.section === 'kepsek' && (
+                                    <p className="text-[11px] text-[#3F463F] mt-1">
+                                        Rekomendasi foto potret vertikal (rasio 3:4, kepala hingga atas perut).
+                                    </p>
+                                )}
                                 {mediaForm.errors.gambar && (
                                     <p className="text-xs text-[#C41E1E] mt-1">{mediaForm.errors.gambar}</p>
                                 )}

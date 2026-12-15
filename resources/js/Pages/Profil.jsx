@@ -1,7 +1,15 @@
 import PublicLayout from '@/Layouts/PublicLayout';
 import { Link } from '@inertiajs/react';
 
-export default function Profil({ auth }) {
+export default function Profil({ auth, kepsekMedia = null }) {
+    const principalImage =
+        kepsekMedia?.gambar_path ||
+        'https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=900&q=80';
+    const principalName = kepsekMedia?.judul || 'Drs. H. Ahmad Fauzi, M.Pd.';
+    const principalRole = kepsekMedia?.kategori || 'Kepala Sekolah SMPN 2 Soreang';
+    const principalQuote =
+        kepsekMedia?.deskripsi ||
+        'Pendidikan Berkualitas Bermula Dari Kedisiplinan yang Berkeadaban dan Akuntabel.';
     const identitasSekolah = [
         { label: 'Nama Sekolah', value: 'SMP Negeri 2 Soreang' },
         { label: 'NPSN', value: '20206128' },
@@ -91,23 +99,25 @@ export default function Profil({ auth }) {
                         <div className="lg:col-span-5">
                             <div className="relative rounded-2xl overflow-hidden shadow-xl border border-gray-100 bg-[#0d2e23]">
                                 <img
-                                    src="https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=900&q=80"
-                                    alt="Kepala Sekolah SMPN 2 Soreang"
+                                    src={principalImage}
+                                    alt={principalName}
                                     className="w-full h-[420px] sm:h-[480px] object-cover object-top ui-content-image"
                                 />
                                 <div className="absolute inset-0 bg-gradient-to-t from-[#0a241b] via-[#0a241b]/40 to-transparent" />
                                 <div className="absolute bottom-4 left-4 right-4 p-4 rounded-xl bg-black/60 backdrop-blur-md border border-white/10 text-white">
                                     <h3 className="text-lg font-bold">
-                                        Drs. H. Ahmad Fauzi, M.Pd.
+                                        {principalName}
                                     </h3>
                                     <p className="text-emerald-300 text-xs font-medium mt-0.5">
-                                        Kepala Sekolah SMPN 2 Soreang
+                                        {principalRole}
                                     </p>
-                                    <div className="mt-2 pt-2 border-t border-white/10 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-gray-300">
-                                        <span>Periode 2021 s.d. Sekarang</span>
-                                        <span>|</span>
-                                        <span>NIP. 19680720 199403 1 004</span>
-                                    </div>
+                                    {!kepsekMedia && (
+                                        <div className="mt-2 pt-2 border-t border-white/10 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-gray-300">
+                                            <span>Periode 2021 s.d. Sekarang</span>
+                                            <span>|</span>
+                                            <span>NIP. 19680720 199403 1 004</span>
+                                        </div>
+                                    )}
                                 </div>
                             </div>
                         </div>
@@ -118,7 +128,7 @@ export default function Profil({ auth }) {
                                 AMANAT KEPEMIMPINAN
                             </span>
                             <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0d2e23] tracking-tight leading-snug">
-                                "Pendidikan Berkualitas Bermula Dari Kedisiplinan yang Berkeadaban dan Akuntabel."
+                                &ldquo;{principalQuote}&rdquo;
                             </h2>
                             <div className="space-y-4 text-gray-600 text-sm sm:text-base leading-relaxed">
                                 <p>

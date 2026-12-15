@@ -109,5 +109,54 @@ class LandingPageCmsTest extends TestCase
             }
         }
     }
+
+    public function test_admin_can_manage_kepsek_photo_and_profile_displayed_on_welcome_and_profil(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'aktif' => true]);
+        $createdPaths = [];
+
+        try {
+            $this->actingAs($admin)
+                ->post(route('admin.landing-page.media.store'), [
+                    'section' => 'kepsek',
+                    'judul' => 'H. Dedi Supriatna, M.Pd.',
+                    'kategori' => 'Kepala Sekolah SMPN 2 Soreang | NIP. 19700101',
+                    'deskripsi' => 'Disiplin dan integritas adalah fondasi pendidikan bermutu.',
+                    'gambar' => $this->tinyPngUpload('kepsek.png'),
+                    'urutan' => 1,
+                    'aktif' => true,
+                ])
+                ->assertRedirect(route('admin.landing-page.index'));
+
+            $kepsek = LandingMedia::where('section', 'kepsek')->firstOrFail();
+            $createdPaths[] = public_path(ltrim($kepsek->gambar_path, '/'));
+            $this->assertStringStartsWith('/uploads/kepsek/', $kepsek->gambar_path);
+
+            $this->get(route('welcome'))
+                ->assertStatus(200)
+                ->assertInertia(fn (Assert $page) => $page
+                    ->component('Welcome')
+                    ->where('kepsekMedia.judul', 'H. Dedi Supriatna, M.Pd.')
+                    ->where('kepsekMedia.kategori', 'Kepala Sekolah SMPN 2 Soreang | NIP. 19700101')
+                    ->where('kepsekMedia.gambar_path', $kepsek->gambar_path)
+                );
+
+            $this->get(route('profil'))
+                ->assertStatus(200)
+                ->assertInertia(fn (Assert $page) => $page
+                    ->component('Profil')
+                    ->where('kepsekMedia.judul', 'H. Dedi Supriatna, M.Pd.')
+                    ->where('kepsekMedia.gambar_path', $kepsek->gambar_path)
+                );
+
+            $this->get($kepsek->gambar_path)->assertStatus(200);
+        } finally {
+            foreach ($createdPaths as $path) {
+                if (File::exists($path)) {
+                    File::delete($path);
+                }
+            }
+        }
+    }
 }
 

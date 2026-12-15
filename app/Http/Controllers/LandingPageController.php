@@ -62,6 +62,13 @@ class LandingPageController extends Controller
             ->orderBy('id')
             ->get();
 
+        $kepsekMedia = LandingMedia::query()
+            ->where('section', 'kepsek')
+            ->where('aktif', true)
+            ->orderBy('urutan')
+            ->orderBy('id')
+            ->first();
+
         $guruList = LandingGuru::query()
             ->where('aktif', true)
             ->orderBy('urutan')
@@ -72,6 +79,7 @@ class LandingPageController extends Controller
             'berita' => $berita,
             'heroMedia' => $heroMedia,
             'galeriMedia' => $galeriMedia,
+            'kepsekMedia' => $kepsekMedia,
             'guruList' => $guruList,
             'canLogin' => Route::has('login'),
             'laravelVersion' => Application::VERSION,
@@ -84,7 +92,15 @@ class LandingPageController extends Controller
      */
     public function profil(): Response
     {
+        $kepsekMedia = LandingMedia::query()
+            ->where('section', 'kepsek')
+            ->where('aktif', true)
+            ->orderBy('urutan')
+            ->orderBy('id')
+            ->first();
+
         return Inertia::render('Profil', [
+            'kepsekMedia' => $kepsekMedia,
             'canLogin' => Route::has('login'),
         ]);
     }

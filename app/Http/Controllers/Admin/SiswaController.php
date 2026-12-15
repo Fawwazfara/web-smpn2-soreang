@@ -178,16 +178,18 @@ class SiswaController extends Controller
     {
         $validated = $request->validate([
             'kelas_id' => ['nullable', 'integer', 'exists:kelas,id'],
-            'file'     => ['required', 'file', 'mimes:xlsx,xls,csv', 'max:2048'],
+            'file'     => ['required', 'file', 'mimes:xlsx,xls,csv', 'max:5120'],
         ]);
 
         $defaultKelasId = isset($validated['kelas_id']) ? (int) $validated['kelas_id'] : null;
         $import = new SiswaImport($defaultKelasId);
 
-        Excel::import($import, $request->file('file'));
+        $file = $request->file('file');
+        $import->importFile($file->getRealPath(), $file->getClientOriginalExtension());
 
         $imported = $import->getImportedCount();
         $skipped = $import->getSkippedCount();
+        $createdClasses = $import->getCreatedClasses();
 
         if ($imported === 0 && $skipped === 0) {
             return back()->with('error', 'File tidak berisi baris data siswa yang dapat diproses.');
@@ -200,6 +202,9 @@ class SiswaController extends Controller
         }
 
         $message = "Import selesai: {$imported} siswa berhasil ditambahkan";
+        if ($createdClasses !== []) {
+            $message .= ' (' . count($createdClasses) . ' kelas baru otomatis dibuat: ' . implode(', ', $createdClasses) . ')';
+        }
         if ($skipped > 0) {
             $message .= ", {$skipped} baris dilewati.";
         } else {
