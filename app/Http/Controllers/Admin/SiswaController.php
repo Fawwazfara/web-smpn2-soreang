@@ -10,8 +10,11 @@ use App\Imports\SiswaImport;
 use App\Models\Kelas;
 use App\Models\Siswa;
 use App\Models\TahunAjaran;
+use App\Services\WaliPhoneImportService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -40,10 +43,23 @@ class SiswaController extends Controller
             $query->where('kelas_id', $kelasId);
         }
 
+        $kontakStatus = $request->input('kontak_status');
+        if ($kontakStatus === 'ada') {
+            $query->whereNotNull('no_hp_ortu')->where('no_hp_ortu', '!=', '');
+        } elseif ($kontakStatus === 'belum') {
+            $query->where(function ($q) {
+                $q->whereNull('no_hp_ortu')->orWhere('no_hp_ortu', '');
+            });
+        }
+
         $siswa = $query->orderBy('nama')->paginate(15)->withQueryString();
 
         $kelasList = Kelas::query()
             ->with('tahunAjaran:id,nama,semester,aktif')
+            ->withCount([
+                'siswa as total_siswa',
+                'siswa as sudah_wa' => fn ($q) => $q->whereNotNull('no_hp_ortu')->where('no_hp_ortu', '!=', ''),
+            ])
             ->orderBy('tingkat')
             ->orderBy('nama')
             ->get(['id', 'nama', 'tingkat', 'tahun_ajaran_id']);
@@ -51,21 +67,34 @@ class SiswaController extends Controller
         $tahunAjaranAktif = TahunAjaran::where('aktif', true)
             ->first(['id', 'nama', 'semester']);
 
+        $totalSiswa = Siswa::count();
+        $kontakValid = Siswa::whereNotNull('no_hp_ortu')
+            ->where('no_hp_ortu', '!=', '')
+            ->count();
+
         $stats = [
-            'total'        => Siswa::count(),
+            'total'        => $totalSiswa,
             'aktif'        => Siswa::where('aktif', true)->count(),
             'nonaktif'     => Siswa::where('aktif', false)->count(),
-            'kontak_valid' => Siswa::whereNotNull('no_hp_ortu')
-                ->where('no_hp_ortu', '!=', '')
-                ->count(),
+            'kontak_valid' => $kontakValid,
+            'belum_kontak' => max(0, $totalSiswa - $kontakValid),
         ];
+
+        $kelasCoverage = $kelasList->map(fn (Kelas $k) => [
+            'id' => $k->id,
+            'nama' => $k->nama,
+            'total' => (int) $k->total_siswa,
+            'sudah_wa' => (int) $k->sudah_wa,
+            'belum_wa' => max(0, (int) $k->total_siswa - (int) $k->sudah_wa),
+        ])->values();
 
         return Inertia::render('Admin/Siswa/Index', [
             'siswa'            => $siswa,
             'kelasList'        => $kelasList,
+            'kelasCoverage'    => $kelasCoverage,
             'tahunAjaranAktif' => $tahunAjaranAktif,
             'stats'            => $stats,
-            'filters'          => $request->only(['search', 'kelas_id']),
+            'filters'          => $request->only(['search', 'kelas_id', 'kontak_status']),
         ]);
     }
 
@@ -133,9 +162,10 @@ class SiswaController extends Controller
     {
         $search = $request->input('search');
         $kelasId = $request->filled('kelas_id') ? (int) $request->input('kelas_id') : null;
+        $kontakStatus = $request->input('kontak_status');
         $filename = 'data-siswa-smpn2-soreang-'.now()->format('Ymd_His').'.xlsx';
 
-        return Excel::download(new SiswaExport($search, $kelasId), $filename);
+        return Excel::download(new SiswaExport($search, $kelasId, $kontakStatus), $filename);
     }
 
     public function template(): BinaryFileResponse
@@ -215,5 +245,83 @@ class SiswaController extends Controller
         return back()
             ->with('success', $message)
             ->with('import_errors', $import->getErrors());
+    }
+
+    public function previewWaImport(Request $request, WaliPhoneImportService $service): JsonResponse
+    {
+        $request->validate([
+            'file' => ['required', 'file', 'mimes:xlsx,xls,csv', 'max:5120'],
+        ]);
+
+        $file = $request->file('file');
+        $result = $service->preview($file->getRealPath(), $file->getClientOriginalExtension());
+
+        if (! ($result['ok'] ?? false)) {
+            return response()->json([
+                'message' => $result['message'] ?? 'File tidak dapat diproses.',
+            ], 422);
+        }
+
+        return response()->json($result);
+    }
+
+    public function applyWaImport(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'overwrite_existing' => ['sometimes', 'boolean'],
+            'items' => ['required', 'array', 'min:1'],
+            'items.*.siswa_id' => ['required', 'integer', 'exists:siswa,id'],
+            'items.*.no_hp_ortu' => ['required', 'string', 'regex:/^08[1-9][0-9]{7,11}$/'],
+        ], [
+            'items.required' => 'Pilih minimal satu siswa untuk diperbarui.',
+            'items.min' => 'Pilih minimal satu siswa untuk diperbarui.',
+            'items.*.no_hp_ortu.regex' => 'Format nomor WA harus diawali 08 dan valid.',
+        ]);
+
+        $overwrite = (bool) ($validated['overwrite_existing'] ?? false);
+        $items = $validated['items'];
+        $ids = array_values(array_unique(array_column($items, 'siswa_id')));
+
+        $updated = 0;
+        $skippedExisting = 0;
+        $unchanged = 0;
+
+        DB::transaction(function () use ($items, $ids, $overwrite, &$updated, &$skippedExisting, &$unchanged): void {
+            $students = Siswa::query()->whereIn('id', $ids)->get()->keyBy('id');
+
+            foreach ($items as $item) {
+                $siswa = $students->get((int) $item['siswa_id']);
+                if (! $siswa) {
+                    continue;
+                }
+
+                $newPhone = (string) $item['no_hp_ortu'];
+                $currentPhone = trim((string) ($siswa->no_hp_ortu ?? ''));
+
+                if ($currentPhone === $newPhone) {
+                    $unchanged++;
+                    continue;
+                }
+
+                if ($currentPhone !== '' && ! $overwrite) {
+                    $skippedExisting++;
+                    continue;
+                }
+
+                $siswa->update(['no_hp_ortu' => $newPhone]);
+                $updated++;
+            }
+        });
+
+        $parts = ["{$updated} nomor WA siswa berhasil diperbarui"];
+        if ($skippedExisting > 0) {
+            $parts[] = "{$skippedExisting} dilewati karena sudah punya nomor";
+        }
+        if ($unchanged > 0) {
+            $parts[] = "{$unchanged} sudah sama";
+        }
+
+        return redirect()->route('admin.siswa.index')
+            ->with('success', implode(', ', $parts) . '.');
     }
 }

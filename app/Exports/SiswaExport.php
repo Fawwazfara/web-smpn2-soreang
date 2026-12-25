@@ -13,7 +13,8 @@ class SiswaExport implements FromCollection, ShouldAutoSize, WithHeadings, WithM
 {
     public function __construct(
         protected ?string $search = null,
-        protected ?int $kelasId = null
+        protected ?int $kelasId = null,
+        protected ?string $kontakStatus = null
     ) {}
 
     public function collection(): Collection
@@ -30,6 +31,14 @@ class SiswaExport implements FromCollection, ShouldAutoSize, WithHeadings, WithM
 
         if ($this->kelasId) {
             $query->where('kelas_id', $this->kelasId);
+        }
+
+        if ($this->kontakStatus === 'ada') {
+            $query->whereNotNull('no_hp_ortu')->where('no_hp_ortu', '!=', '');
+        } elseif ($this->kontakStatus === 'belum') {
+            $query->where(function ($q) {
+                $q->whereNull('no_hp_ortu')->orWhere('no_hp_ortu', '');
+            });
         }
 
         return $query->orderBy('nama')->get();

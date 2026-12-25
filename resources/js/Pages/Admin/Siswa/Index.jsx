@@ -1,4 +1,5 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import ImportWaWaliModal from '@/Components/ImportWaWaliModal';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import React, { useMemo, useRef, useState } from 'react';
 import { BadgeCheck, Camera, Check, CheckCircle2, ChevronDown, CreditCard, Download, Edit3, Eye, FileUp, IdCard, Info, Lightbulb, MessageCircle, MessageSquareCheck, PieChart, Printer, RefreshCw, Search, Send, ToggleLeft, ToggleRight, Trash2, TrendingUp, User, UserPlus, Users, UserX, X, Zap } from 'lucide-react';
@@ -24,6 +25,7 @@ export default function Index({
     // State Filter & Search
     const [search, setSearch] = useState(filters.search || '');
     const [selectedKelas, setSelectedKelas] = useState(filters.kelas_id || '');
+    const [selectedKontak, setSelectedKontak] = useState(filters.kontak_status || '');
 
     // State Layout & UI
     const [isSyncRotating, setIsSyncRotating] = useState(false);
@@ -36,6 +38,7 @@ export default function Index({
     const [isDeleting, setIsDeleting] = useState(false);
     const [siswaToDelete, setSiswaToDelete] = useState(null);
     const [isImportModalOpen, setIsImportModalOpen] = useState(false);
+    const [isWaModalOpen, setIsWaModalOpen] = useState(false);
     const [importProcessing, setImportProcessing] = useState(false);
     const [importKelasId, setImportKelasId] = useState('');
     const [importFile, setImportFile] = useState(null);
@@ -71,10 +74,14 @@ export default function Index({
     const [brokenFotoIds, setBrokenFotoIds] = useState({});
 
     // Filter Handler ke Inertia Router
-    const handleFilterChange = (newSearch, newKelas) => {
+    const handleFilterChange = (newSearch, newKelas, newKontak = selectedKontak) => {
         router.get(
             route('admin.siswa.index'),
-            { search: newSearch || undefined, kelas_id: newKelas || undefined },
+            {
+                search: newSearch || undefined,
+                kelas_id: newKelas || undefined,
+                kontak_status: newKontak || undefined,
+            },
             { preserveState: true, replace: true }
         );
     };
@@ -106,6 +113,7 @@ export default function Index({
             aktif: stats?.aktif ?? studentList.filter((s) => s.aktif).length,
             nonaktif: stats?.nonaktif ?? studentList.filter((s) => !s.aktif).length,
             kontakValid: stats?.kontak_valid ?? studentList.filter((s) => s.no_hp_ortu && s.no_hp_ortu.trim() !== '').length,
+            belumKontak: stats?.belum_kontak ?? studentList.filter((s) => !s.no_hp_ortu || s.no_hp_ortu.trim() === '').length,
         };
     }, [stats, studentData.total, studentList]);
 
@@ -260,6 +268,7 @@ export default function Index({
         const params = {};
         if (search) params.search = search;
         if (selectedKelas) params.kelas_id = selectedKelas;
+        if (selectedKontak) params.kontak_status = selectedKontak;
         window.location.href = route('admin.siswa.export', params);
         triggerToast('Mengunduh Berkas', 'Laporan Master Data Siswa (.xlsx) sedang diunduh.');
     };
@@ -350,6 +359,13 @@ export default function Index({
                                 >
                                     <Download className="w-4 h-4 shrink-0 text-[#3F463F]" />
                                     <span>Export (.xlsx)</span>
+                                </button>
+                                <button
+                                    onClick={() => setIsWaModalOpen(true)}
+                                    className="flex items-center gap-2 ps-3.5 pe-4 py-2 rounded-lg bg-[#143823] hover:bg-[#002114] text-[#82F5C1] font-semibold text-[14px] shadow-border transition-[transform,background-color] duration-150 ease-out motion-safe:enabled:active:scale-[0.96] cursor-pointer"
+                                >
+                                    <MessageCircle className="w-4 h-4 shrink-0" />
+                                    <span>Update WA Wali</span>
                                 </button>
                                 <button
                                     onClick={openImportModal}
@@ -475,10 +491,22 @@ export default function Index({
                                         <MessageSquareCheck className="w-5 h-5 shrink-0 md:" />
                                     </div>
                                 </div>
-                                <div className="mt-3 md:mt-4 pt-2 md:pt-3 flex items-center gap-1.5 md:gap-2 bg-[#F5F8FF] -mx-4 md:-mx-5 -mb-4 md:-mb-5 px-4 md:px-5 py-2 md:py-2.5 border-t border-[#C5CEE3]">
-                                    <Zap className="w-3.5 h-3.5 shrink-0 text-[#006C4A] md:" />
-                                    <span className="text-[12px] text-[#006C4A] font-semibold truncate">WhatsApp Siap</span>
-                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        const next = selectedKontak === 'belum' ? '' : 'belum';
+                                        setSelectedKontak(next);
+                                        handleFilterChange(search, selectedKelas, next);
+                                    }}
+                                    className="mt-3 md:mt-4 pt-2 md:pt-3 flex items-center gap-1.5 md:gap-2 bg-[#F5F8FF] hover:bg-white -mx-4 md:-mx-5 -mb-4 md:-mb-5 px-4 md:px-5 py-2 md:py-2.5 border-t border-[#C5CEE3] text-left transition-colors cursor-pointer"
+                                >
+                                    <Zap className="w-3.5 h-3.5 shrink-0 text-[#006C4A]" />
+                                    <span className="text-[12px] text-[#006C4A] font-semibold truncate">
+                                        {metricSummary.belumKontak > 0
+                                            ? `${metricSummary.belumKontak} siswa belum ada WA`
+                                            : 'Semua WA Terisi'}
+                                    </span>
+                                </button>
                             </div>
                         </div>
 
@@ -506,7 +534,7 @@ export default function Index({
                                         value={selectedKelas}
                                         onChange={(e) => {
                                             setSelectedKelas(e.target.value);
-                                            handleFilterChange(search, e.target.value);
+                                            handleFilterChange(search, e.target.value, selectedKontak);
                                         }}
                                         className="w-full appearance-none bg-none bg-[#F5F8FF] border border-[#C5CEE3] px-3.5 py-2 pr-9 rounded-lg text-[13px] text-[#111C2D] focus:outline-none focus:bg-white focus:border-[#006C4A] focus:ring-1 focus:ring-[#006C4A] cursor-pointer transition-[border-color,background-color,box-shadow] duration-150"
                                     >
@@ -516,6 +544,23 @@ export default function Index({
                                                 Kelas {k.nama_kelas || k.nama}
                                             </option>
                                         ))}
+                                    </select>
+                                    <ChevronDown className="w-4 h-4 shrink-0 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#3F463F]" />
+                                </div>
+
+                                {/* Dropdown Filter Status WA */}
+                                <div className="relative min-w-[170px]">
+                                    <select
+                                        value={selectedKontak}
+                                        onChange={(e) => {
+                                            setSelectedKontak(e.target.value);
+                                            handleFilterChange(search, selectedKelas, e.target.value);
+                                        }}
+                                        className="w-full appearance-none bg-none bg-[#F5F8FF] border border-[#C5CEE3] px-3.5 py-2 pr-9 rounded-lg text-[13px] text-[#111C2D] focus:outline-none focus:bg-white focus:border-[#006C4A] focus:ring-1 focus:ring-[#006C4A] cursor-pointer transition-[border-color,background-color,box-shadow] duration-150"
+                                    >
+                                        <option value="">Semua Status WA</option>
+                                        <option value="ada">Sudah Ada WA</option>
+                                        <option value="belum">Belum Ada WA</option>
                                     </select>
                                     <ChevronDown className="w-4 h-4 shrink-0 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#3F463F]" />
                                 </div>
@@ -616,17 +661,30 @@ export default function Index({
                                                             <span className="text-[#111c2d] font-medium">{angkatanNama}</span>
                                                         </td>
                                                         <td className="py-4 px-6">
-                                                            {item.aktif ? (
-                                                                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E8F5E9] text-[#006c4a] text-[11px] uppercase font-bold">
-                                                                    <span className="w-1.5 h-1.5 rounded-full bg-[#006c4a]"></span>
-                                                                    Aktif
-                                                                </span>
-                                                            ) : (
-                                                                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#ffdad6] text-[#93000a] text-[11px] uppercase font-bold">
-                                                                    <span className="w-1.5 h-1.5 rounded-full bg-[#ba1a1a]"></span>
-                                                                    Nonaktif
-                                                                </span>
-                                                            )}
+                                                            <div className="flex flex-col items-start gap-1">
+                                                                {item.aktif ? (
+                                                                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E8F5E9] text-[#006c4a] text-[11px] uppercase font-bold">
+                                                                        <span className="w-1.5 h-1.5 rounded-full bg-[#006c4a]"></span>
+                                                                        Aktif
+                                                                    </span>
+                                                                ) : (
+                                                                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#ffdad6] text-[#93000a] text-[11px] uppercase font-bold">
+                                                                        <span className="w-1.5 h-1.5 rounded-full bg-[#ba1a1a]"></span>
+                                                                        Nonaktif
+                                                                    </span>
+                                                                )}
+                                                                {item.no_hp_ortu && item.no_hp_ortu.trim() !== '' ? (
+                                                                    <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#006C4A]">
+                                                                        <MessageCircle className="w-3 h-3 shrink-0" />
+                                                                        <span>WA Ada</span>
+                                                                    </span>
+                                                                ) : (
+                                                                    <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-700">
+                                                                        <MessageCircle className="w-3 h-3 shrink-0" />
+                                                                        <span>Belum WA</span>
+                                                                    </span>
+                                                                )}
+                                                            </div>
                                                         </td>
                                                         <td className="py-4 px-6 text-right">
                                                             <div className="flex items-center justify-end gap-2">
@@ -1334,6 +1392,12 @@ export default function Index({
                     </div>
                 </div>
             )}
+
+            <ImportWaWaliModal
+                isOpen={isWaModalOpen}
+                onClose={() => setIsWaModalOpen(false)}
+                onSuccess={(msg) => triggerToast('Update WA Selesai', msg)}
+            />
 
             {/* Notification Toast Container */}
             {toast.show && (

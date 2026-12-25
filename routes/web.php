@@ -182,6 +182,8 @@ Route::middleware(['auth', 'admin'])->group(function () {
     Route::patch('/admin/siswa/{siswa}/toggle-status', [SiswaController::class, 'toggleStatus'])->name('admin.siswa.toggle-status');
     Route::delete('/admin/siswa/{siswa}', [SiswaController::class, 'destroy'])->name('admin.siswa.destroy');
     Route::post('/admin/siswa/import', [SiswaController::class, 'import'])->name('admin.siswa.import');
+    Route::post('/admin/siswa/import-wa/preview', [SiswaController::class, 'previewWaImport'])->name('admin.siswa.import-wa.preview');
+    Route::post('/admin/siswa/import-wa/apply', [SiswaController::class, 'applyWaImport'])->name('admin.siswa.import-wa.apply');
 
     Route::get('/admin/berita', [BeritaController::class, 'index'])->name('admin.berita.index');
     Route::post('/admin/berita', [BeritaController::class, 'store'])->name('admin.berita.store');
